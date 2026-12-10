@@ -178,12 +178,19 @@ export {
   fetchGatewayProviders,
   validateProviderChain,
 } from './providers/gateway-discovery.js';
-export type { GenerateResult, GenerateTextFn } from './providers/generate-fn.js';
+export type {
+  GenerateResult,
+  GenerateTextFn,
+  OpenAICompatibleGenerateOptions,
+} from './providers/generate-fn.js';
 export {
   createCLIBridgeGenerateFn,
   createGatewayGenerateFn,
   createGroqGenerateFn,
   createOllamaGenerateFn,
+  createOpenAICompatibleGenerateFn,
+  GROQ_DEPRECATION_WARNING,
+  warnGroqProviderDeprecated,
 } from './providers/generate-fn.js';
 
 // ─── Issue-Triage Agent (issue-triage feature) ──────────────────

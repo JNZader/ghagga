@@ -41,6 +41,7 @@ export function buildProviderChainView(chain: DbProviderChainEntry[]) {
       maskedApiKey?: string;
       cliModel?: string;
       gatewayUrl?: string;
+      baseUrl?: string;
     } = {
       provider: entry.provider,
       model: entry.model,
@@ -54,6 +55,9 @@ export function buildProviderChainView(chain: DbProviderChainEntry[]) {
     // Only include gatewayUrl when present (gateway provider entries)
     if (entry.gatewayUrl) {
       view.gatewayUrl = entry.gatewayUrl;
+    }
+    if (entry.baseUrl) {
+      view.baseUrl = entry.baseUrl;
     }
     return view;
   });

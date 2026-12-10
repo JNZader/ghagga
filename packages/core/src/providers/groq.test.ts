@@ -1,47 +1,43 @@
-import { createOpenAI } from '@ai-sdk/openai';
-import { generateText } from 'ai';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createGroqGenerateFn, GROQ_BASE_URL } from './groq.js';
 
-vi.mock('@ai-sdk/openai', () => ({
-  createOpenAI: vi.fn(),
+const createOpenAICompatibleGenerateFn = vi.hoisted(() => vi.fn(() => vi.fn()));
+
+vi.mock('./openai-compatible.js', () => ({
+  createOpenAICompatibleGenerateFn,
 }));
 
-vi.mock('ai', () => ({
-  generateText: vi.fn(),
-}));
+import { createGroqGenerateFn, GROQ_BASE_URL, GROQ_DEPRECATION_WARNING } from './groq.js';
 
 describe('createGroqGenerateFn', () => {
-  const chat = vi.fn((modelId: string) => ({ modelId }));
-
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(createOpenAI).mockReturnValue(Object.assign(vi.fn(), { chat }) as never);
-    vi.mocked(generateText).mockResolvedValue({
-      text: 'STATUS: PASSED\nSUMMARY: ok\n',
-      usage: { inputTokens: 3, outputTokens: 4 },
-    } as never);
+    createOpenAICompatibleGenerateFn.mockClear();
   });
 
-  it('calls Groq chat completions with the API key and model', async () => {
-    const generate = createGroqGenerateFn('openai/gpt-oss-120b', 'gsk_test');
-    const result = await generate('system', 'prompt');
+  it('maps groq onto openai-compatible with the Groq base URL and does not log the key', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const apiKey = 'gsk_test_secret';
 
-    expect(createOpenAI).toHaveBeenCalledWith({
-      baseURL: GROQ_BASE_URL,
-      apiKey: 'gsk_test',
-    });
-    expect(chat).toHaveBeenCalledWith('openai/gpt-oss-120b');
-    expect(generateText).toHaveBeenCalledWith(
-      expect.objectContaining({ system: 'system', prompt: 'prompt' }),
-    );
-    expect(result).toEqual({
-      text: 'STATUS: PASSED\nSUMMARY: ok\n',
-      tokensUsed: 7,
-      inputTokens: 3,
-      outputTokens: 4,
-      provider: 'groq',
+    createGroqGenerateFn('openai/gpt-oss-120b', apiKey);
+
+    expect(createOpenAICompatibleGenerateFn).toHaveBeenCalledWith({
+      baseUrl: GROQ_BASE_URL,
+      apiKey,
       model: 'openai/gpt-oss-120b',
+      providerLabel: 'groq',
     });
+    expect(GROQ_BASE_URL).toBe('https://api.groq.com/openai/v1');
+
+    const deprecationCalls = warn.mock.calls.filter((call) =>
+      String(call[0]).includes('deprecated'),
+    );
+    expect(deprecationCalls).toHaveLength(1);
+    expect(deprecationCalls[0]?.[0]).toBe(GROQ_DEPRECATION_WARNING);
+    expect(String(deprecationCalls[0]?.[0])).not.toContain(apiKey);
+
+    createGroqGenerateFn('openai/gpt-oss-120b', apiKey);
+    const after = warn.mock.calls.filter((call) => String(call[0]).includes('deprecated'));
+    expect(after).toHaveLength(1);
+
+    warn.mockRestore();
   });
 });

@@ -173,9 +173,10 @@ export function createInstallationsRouter(db: Database) {
         apiKey?: string;
         cliModel?: string;
         gatewayUrl?: string;
+        baseUrl?: string;
       }>;
 
-      const VALID_SAAS_PROVIDERS = ['cli-bridge', 'gateway'];
+      const VALID_SAAS_PROVIDERS = ['cli-bridge', 'gateway', 'openai-compatible'];
       for (const entry of incomingChain) {
         if (!VALID_SAAS_PROVIDERS.includes(entry.provider)) {
           return c.json(
@@ -188,12 +189,37 @@ export function createInstallationsRouter(db: Database) {
         }
       }
 
-      // Strip cliModel for gateway entries (not applicable) and gatewayUrl for non-gateway
+      // Strip fields that do not apply to the selected provider.
       for (const entry of incomingChain) {
         if (entry.provider === 'gateway') {
           entry.cliModel = undefined;
         } else {
           entry.gatewayUrl = undefined;
+        }
+        if (entry.provider !== 'openai-compatible') {
+          entry.baseUrl = undefined;
+        }
+      }
+
+      for (const entry of incomingChain) {
+        if (entry.provider !== 'openai-compatible') continue;
+        if (!entry.model?.trim()) {
+          return c.json(
+            {
+              error: 'VALIDATION_ERROR',
+              message: 'openai-compatible provider requires a model',
+            },
+            400,
+          );
+        }
+        if (!entry.baseUrl?.trim()) {
+          return c.json(
+            {
+              error: 'VALIDATION_ERROR',
+              message: 'openai-compatible provider requires a base URL',
+            },
+            400,
+          );
         }
       }
 
@@ -212,6 +238,16 @@ export function createInstallationsRouter(db: Database) {
               'Rejected gateway URL at persist time (SSRF guard)',
             );
             return c.json({ error: 'VALIDATION_ERROR', message: 'Gateway URL not allowed' }, 400);
+          }
+        }
+        if (entry.provider === 'openai-compatible' && entry.baseUrl) {
+          const urlCheck = await validateOutboundUrl(entry.baseUrl);
+          if (!urlCheck.ok) {
+            logger.warn(
+              { installationId, user: user.githubLogin, reason: urlCheck.reason },
+              'Rejected base URL at persist time (SSRF guard)',
+            );
+            return c.json({ error: 'VALIDATION_ERROR', message: 'Base URL not allowed' }, 400);
           }
         }
       }
@@ -289,12 +325,27 @@ export function createInstallationsRouter(db: Database) {
         'Chain merge debug',
       );
 
+      for (const entry of incomingChain) {
+        if (entry.provider !== 'openai-compatible') continue;
+        if (!entry.apiKey && !keysByProvider.has(entry.provider)) {
+          return c.json(
+            {
+              error: 'VALIDATION_ERROR',
+              message: 'openai-compatible provider requires an API key',
+            },
+            400,
+          );
+        }
+      }
+
       const mergedChain: DbProviderChainEntry[] = incomingChain.map((entry, idx) => {
         const provider = entry.provider as SaaSProvider;
         // Resolve cliModel: only meaningful for cli-bridge entries
         const cliModel = provider === 'cli-bridge' ? entry.cliModel : undefined;
         // Resolve gatewayUrl: only meaningful for gateway entries
         const gatewayUrl = provider === 'gateway' ? entry.gatewayUrl : undefined;
+        const baseUrl =
+          provider === 'openai-compatible' ? entry.baseUrl?.trim() || undefined : undefined;
 
         if (entry.apiKey) {
           const encrypted = encrypt(entry.apiKey);
@@ -307,6 +358,7 @@ export function createInstallationsRouter(db: Database) {
           };
           if (cliModel) result.cliModel = cliModel;
           if (gatewayUrl) result.gatewayUrl = gatewayUrl;
+          if (baseUrl) result.baseUrl = baseUrl;
           return result;
         }
         const resolved = keysByProvider.get(provider) ?? null;
@@ -321,6 +373,7 @@ export function createInstallationsRouter(db: Database) {
         };
         if (cliModel) result.cliModel = cliModel;
         if (gatewayUrl) result.gatewayUrl = gatewayUrl;
+        if (baseUrl) result.baseUrl = baseUrl;
         return result;
       });
 

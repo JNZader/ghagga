@@ -307,7 +307,7 @@ export function useCopySettingsToGlobal() {
 
 export function useValidateProvider() {
   return useMutation({
-    mutationFn: (payload: { provider: SaaSProvider; apiKey?: string }) =>
+    mutationFn: (payload: { provider: SaaSProvider; apiKey?: string; baseUrl?: string }) =>
       fetchApi<ValidationResponse>('/api/providers/validate', {
         method: 'POST',
         body: JSON.stringify(payload),

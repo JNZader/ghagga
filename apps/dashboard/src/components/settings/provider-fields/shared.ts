@@ -8,7 +8,16 @@ export const KNOWN_MODELS: Record<SaaSProvider, string[]> = {
   'cli-bridge': ['auto', 'opencode', 'copilot', 'gemini'],
   gateway: ['auto'],
   ollama: ['llama3', 'llama3.1', 'codellama', 'mistral', 'gemma3', 'qwen2.5-coder'],
+  'openai-compatible': [
+    'gpt-4o-mini',
+    'openai/gpt-oss-120b',
+    'deepseek-chat',
+    'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+  ],
 };
+
+/** Suggestions for the openai-compatible model field. Same list as KNOWN_MODELS. */
+export const OPENAI_COMPATIBLE_MODEL_SUGGESTIONS = KNOWN_MODELS['openai-compatible'];
 
 // ─── Saved-key reuse helper ─────────────────────────────────────
 

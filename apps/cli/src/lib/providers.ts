@@ -1,7 +1,8 @@
 /**
  * Provider resolution helpers.
  *
- * Direct providers: gateway, cli-bridge, ollama, and groq.
+ * Direct providers: gateway, openai-compatible, cli-bridge, ollama, and groq
+ * (`groq` is a deprecated alias of `openai-compatible`, not a legacy remap).
  * Older versions of "ghagga login" stored direct SDK providers (most
  * commonly 'github') in the user config. Those stored values are migrated
  * at read time so existing users don't get a hard failure on first run.

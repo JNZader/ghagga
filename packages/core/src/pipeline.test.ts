@@ -227,6 +227,35 @@ describe('reviewPipeline', () => {
       ).rejects.toThrow('Groq 401');
     });
 
+    it('openai-compatible review errors reject the pipeline', async () => {
+      (runSimpleReview as MockedFunction<typeof runSimpleReview>).mockRejectedValueOnce(
+        new Error('provider 401'),
+      );
+      await expect(
+        reviewPipeline(
+          makeInput({
+            provider: 'openai-compatible',
+            model: 'vendor/model',
+            apiKey: 'sk-test',
+            openaiCompatibleBaseUrl: 'https://api.example.com/v1',
+          }),
+        ),
+      ).rejects.toThrow('provider 401');
+    });
+
+    it('openai-compatible without a base URL fails before the agent runs', async () => {
+      await expect(
+        reviewPipeline(
+          makeInput({
+            provider: 'openai-compatible',
+            model: 'vendor/model',
+            apiKey: 'sk-test',
+          }),
+        ),
+      ).rejects.toThrow('openai-compatible provider requires a base URL');
+      expect(runSimpleReview).not.toHaveBeenCalled();
+    });
+
     it('dispatches to simple agent in simple mode', async () => {
       await reviewPipeline(makeInput({ mode: 'simple' }));
       expect(runSimpleReview).toHaveBeenCalledOnce();

@@ -399,11 +399,19 @@ describe('CLI input validation', () => {
     expect(validModes).not.toContain('turbo');
   });
 
-  it('valid providers are: gateway, cli-bridge, ollama', () => {
-    const validProviders: LLMProvider[] = ['gateway', 'cli-bridge', 'ollama'];
+  it('valid providers are: gateway, openai-compatible, cli-bridge, ollama, groq', () => {
+    const validProviders: LLMProvider[] = [
+      'gateway',
+      'openai-compatible',
+      'cli-bridge',
+      'ollama',
+      'groq',
+    ];
     expect(validProviders).toContain('gateway');
+    expect(validProviders).toContain('openai-compatible');
     expect(validProviders).toContain('cli-bridge');
     expect(validProviders).toContain('ollama');
+    expect(validProviders).toContain('groq');
     expect(validProviders as string[]).not.toContain('anthropic');
     expect(validProviders as string[]).not.toContain('openai');
   });

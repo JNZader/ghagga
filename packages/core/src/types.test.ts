@@ -49,9 +49,9 @@ describe('DEFAULT_SETTINGS', () => {
 describe('DEFAULT_MODELS', () => {
   it('should have an entry for every LLMProvider', () => {
     // DEFAULT_MODELS is typed `Record<LLMProvider, string>`. Direct providers
-    // are gateway, cli-bridge, ollama, and groq. Other vendor names are not
-    // first-class types.
-    const providers = ['gateway', 'cli-bridge', 'ollama', 'groq'] as const;
+    // are gateway, openai-compatible, cli-bridge, ollama, and groq (deprecated
+    // alias). Other vendor names are not first-class types.
+    const providers = ['gateway', 'cli-bridge', 'ollama', 'openai-compatible', 'groq'] as const;
     for (const provider of providers) {
       expect(DEFAULT_MODELS).toHaveProperty(provider);
       expect(typeof DEFAULT_MODELS[provider]).toBe('string');

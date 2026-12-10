@@ -102,15 +102,15 @@ See [Architecture — Inline Static-Analysis Workflow](architecture.md#inline-st
 
 ## BYOK — Bring Your Own Key
 
-> **Mode note**: GHAGGA is MIT-licensed. The model call is separate: `gateway`, `cli-bridge`, `ollama`, or `groq`.
+> **Mode note**: GHAGGA is MIT-licensed. The model call is separate: `gateway`, `openai-compatible`, `cli-bridge`, or `ollama`. `groq` is a deprecated alias of `openai-compatible`.
 
 GHAGGA stores provider credentials encrypted with AES-256-GCM. The provider modes are:
 
 | Mode         | What it calls                                          |
 | ------------ | ------------------------------------------------------ |
-| `gateway`    | mcp-llm-bridge. This is what `ghagga login` saves      |
-| `cli-bridge` | A local CLI (Claude, Codex, OpenCode, Gemini, Copilot) |
-| `ollama`     | A local Ollama model                                   |
-| `groq`       | Groq chat completions (`api.groq.com`, `GROQ_API_KEY`) |
+| `gateway`             | mcp-llm-bridge. This is what `ghagga login` saves                                                                 |
+| `openai-compatible`   | Any OpenAI-compatible chat API. Needs a base URL, an API key, and a model. `groq` is a deprecated alias (`api.groq.com`, `GROQ_API_KEY`) |
+| `cli-bridge`          | A local CLI (Claude, Codex, OpenCode, Gemini, Copilot)                                                                |
+| `ollama`              | A local Ollama model                                                                                                  |
 
 Static analysis tools (Semgrep, Trivy, CPD) are always free — they run on GitHub Actions runners (unlimited free minutes for public repos).

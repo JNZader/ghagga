@@ -81,6 +81,11 @@ export interface ReviewOptions {
   provider: LLMProvider;
   model: string;
   apiKey: string;
+  /**
+   * Base URL for provider `openai-compatible`.
+   * Flag / OPENAI_COMPATIBLE_BASE_URL wins; `.ghagga.json` `baseUrl` fills the gap.
+   */
+  baseUrl?: string;
   /** Output format. When set, TUI decorations are suppressed. */
   outputFormat?: 'json' | 'sarif' | 'markdown';
   /** Package version for SARIF output. */
@@ -216,6 +221,11 @@ interface GhaggaConfig {
    */
   providerChain?: GhaggaConfigProviderChainEntry[];
   /**
+   * OpenAI-compatible API root. Used when `--provider openai-compatible`
+   * and `--base-url` / OPENAI_COMPATIBLE_BASE_URL are omitted.
+   */
+  baseUrl?: string;
+  /**
    * Enable blast-radius filtering (design v2 D7). `true`/`false` override
    * auto-detection (`.ghagga/graph.json` presence); omit to auto-detect.
    * `--no-blast-radius` (ReviewOptions.blastRadius === false) always wins
@@ -335,6 +345,16 @@ export async function reviewCommand(targetPath: string, options: ReviewOptions):
     // Operator flags (--disable-tool, --lenses, --lens-dir) still apply.
     const trustHead = options.pr == null && options.mr == null;
     const fileConfig = trustHead ? loadConfigFile(repoPath, options.config) : {};
+
+    const configBaseUrl = typeof fileConfig.baseUrl === 'string' ? fileConfig.baseUrl.trim() : '';
+    const openaiCompatibleBaseUrl = options.baseUrl?.trim() || configBaseUrl;
+    if (!options.quick && options.provider === 'openai-compatible' && !openaiCompatibleBaseUrl) {
+      tui.log.error(
+        '❌ openai-compatible provider requires a base URL.\n' +
+          '   Pass --base-url, set OPENAI_COMPATIBLE_BASE_URL, or set "baseUrl" in .ghagga.json.',
+      );
+      process.exit(1);
+    }
 
     // Step 2.5: Fail-closed --anchor. CLI flag wins over `.ghagga.json`.
     // Omitted / "auto" skip the mismatch check. Anything else must be a
@@ -578,6 +598,7 @@ export async function reviewCommand(targetPath: string, options: ReviewOptions):
       provider: options.provider,
       model: options.model,
       apiKey: options.apiKey,
+      ...(openaiCompatibleBaseUrl ? { openaiCompatibleBaseUrl } : {}),
       settings,
       context: {
         repoFullName,

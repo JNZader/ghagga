@@ -78,13 +78,14 @@ export const DEFAULT_REPO_SETTINGS: RepoSettings = {
  * Shape of each entry stored in the provider_chain JSONB column.
  * Encrypted API keys are stored here (one per provider entry).
  *
- * Provider union mirrors `SaaSProvider` from `@ghagga/types`: only the v3
- * runtime targets (gateway / cli-bridge / ollama) are valid. Legacy entries
- * (anthropic/openai/google/etc.) are remapped at the runtime boundary by
- * `normalizeLegacyProvider` in `apps/server/src/queues/review.ts`.
+ * Provider union mirrors `SaaSProvider` from `@ghagga/types`: gateway,
+ * cli-bridge, ollama, and openai-compatible. Legacy entries
+ * (anthropic/openai/google/groq/etc.) are remapped at the runtime boundary by
+ * `normalizeLegacyProvider` in `apps/server/src/queues/review.ts`. A stored
+ * `groq` value stays on that remap; the CLI and Action alias is separate.
  */
 export interface DbProviderChainEntry {
-  provider: 'gateway' | 'cli-bridge' | 'ollama';
+  provider: 'gateway' | 'cli-bridge' | 'ollama' | 'openai-compatible';
   model: string;
   encryptedApiKey: string | null;
   /** OpenCode model in `provider/model` format. Only meaningful when provider === 'cli-bridge'. */
@@ -92,6 +93,12 @@ export interface DbProviderChainEntry {
 
   /** Gateway base URL. Only meaningful when provider === 'gateway'. */
   gatewayUrl?: string;
+
+  /**
+   * OpenAI-compatible API root. Only meaningful when provider === 'openai-compatible'.
+   * Stored in the schemaless `provider_chain` jsonb column — no migration.
+   */
+  baseUrl?: string;
 
   /**
    * Bridge-side provider id to route to (e.g. 'codex-cli'). Forwarded to the

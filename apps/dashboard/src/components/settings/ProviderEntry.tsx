@@ -7,6 +7,7 @@ import { CredentialBlock } from './provider-fields/CredentialBlock';
 import { GatewayFields } from './provider-fields/GatewayFields';
 import { ModelSelector } from './provider-fields/ModelSelector';
 import { OllamaFields } from './provider-fields/OllamaFields';
+import { OpenAICompatibleFields } from './provider-fields/OpenAICompatibleFields';
 import { KNOWN_MODELS } from './provider-fields/shared';
 
 // ─── Types ──────────────────────────────────────────────────────
@@ -29,6 +30,8 @@ export interface ProviderEntryState {
   cliModel?: string;
   /** Gateway base URL. Only for gateway provider. */
   gatewayUrl?: string;
+  /** OpenAI-compatible API root. Only for openai-compatible. */
+  baseUrl?: string;
 }
 
 interface ProviderEntryProps {
@@ -61,11 +64,15 @@ export function ProviderEntry({
   const isCLIBridge = entry.provider === 'cli-bridge';
   const isGateway = entry.provider === 'gateway';
   const isOllama = entry.provider === 'ollama';
-  // All 3 providers may optionally accept an API key / bearer token
+  const isOpenAICompatible = entry.provider === 'openai-compatible';
+  // All providers except ollama may accept an API key / bearer token
   const needsApiKey = !isOllama;
-  // Can validate if: key typed, existing key saved, ollama (keyless), or cli-bridge (keyless flow)
-  const canValidate =
-    isOllama || isCLIBridge || entry.apiKey.trim().length > 0 || entry.hasExistingKey;
+  const hasCompatibleUrl = (entry.baseUrl ?? '').trim().length > 0;
+  // Can validate if: key typed, existing key saved, ollama (keyless), or cli-bridge (keyless flow).
+  // openai-compatible also needs a base URL.
+  const canValidate = isOpenAICompatible
+    ? hasCompatibleUrl && (entry.apiKey.trim().length > 0 || entry.hasExistingKey)
+    : isOllama || isCLIBridge || entry.apiKey.trim().length > 0 || entry.hasExistingKey;
   // For opencode: cliModel is required to validate / show free banner
   const isOpencode = isCLIBridge && entry.model === 'opencode';
   // Free opencode/* models don't need API keys — used to hide the credential block
@@ -93,18 +100,20 @@ export function ProviderEntry({
    * Switch the entry to a different provider. Resets transient state
    * (apiKey, cliModel, gatewayUrl, validation) and seeds the new provider's
    * defaults. Each provider has its own initial model + validated state:
-   *   - gateway:    model 'auto', validated=false (token still needs validate)
-   *   - cli-bridge: model 'auto', validated=true (no validation flow)
-   *   - ollama:     model '',      validated=false (keyless but model required)
+   *   - gateway:             model 'auto', validated=false (token still needs validate)
+   *   - cli-bridge:          model 'auto', validated=true (no validation flow)
+   *   - ollama:              model '',      validated=false (keyless but model required)
+   *   - openai-compatible:   model '',      validated=false (base URL + key + model)
    */
   const handleProviderChange = (provider: SaaSProvider) => {
     // CredentialBlock uses key={entry.provider} → re-mounts and resets keyMode to 'reuse'.
     const isNewGateway = provider === 'gateway';
     const isNewCli = provider === 'cli-bridge';
+    const needsExplicitModel = provider === 'ollama' || provider === 'openai-compatible';
     onChange({
       ...entry,
       provider,
-      model: provider === 'ollama' ? '' : 'auto',
+      model: needsExplicitModel ? '' : 'auto',
       apiKey: '',
       validated: isNewCli, // cli-bridge starts pre-validated; others need explicit validation
       hasExistingKey: false,
@@ -112,6 +121,7 @@ export function ProviderEntry({
       availableModels: KNOWN_MODELS[provider] ?? [],
       cliModel: undefined,
       gatewayUrl: isNewGateway ? '' : undefined,
+      baseUrl: provider === 'openai-compatible' ? '' : undefined,
     });
   };
 
@@ -151,6 +161,7 @@ export function ProviderEntry({
         // Send apiKey only if the user typed a new one.
         // If hasExistingKey and no new key typed, send undefined — server resolves from saved chain.
         apiKey: needsApiKey && entry.apiKey.trim() ? entry.apiKey : undefined,
+        ...(isOpenAICompatible && entry.baseUrl?.trim() ? { baseUrl: entry.baseUrl.trim() } : {}),
       });
 
       if (result.valid) {
@@ -256,6 +267,17 @@ export function ProviderEntry({
             <span className="text-text-secondary">Ollama</span>
             <span className="text-[10px] text-green-400/70">(local — $0)</span>
           </label>
+          <label className="flex cursor-pointer items-center gap-1.5">
+            <input
+              type="radio"
+              name={`mode-${index}`}
+              checked={entry.provider === 'openai-compatible'}
+              onChange={() => handleProviderChange('openai-compatible')}
+              className="accent-primary-500"
+            />
+            <span className="text-text-secondary">OpenAI-compatible</span>
+            <span className="text-[10px] text-purple-400/70">(any /v1 API)</span>
+          </label>
         </div>
 
         {entry.provider === 'gateway' ? (
@@ -275,6 +297,13 @@ export function ProviderEntry({
                 validated: false, // Model changed — prior validation is stale
               })
             }
+          />
+        ) : entry.provider === 'openai-compatible' ? (
+          <OpenAICompatibleFields
+            index={index}
+            entry={entry}
+            onUrlChange={(baseUrl) => onChange({ ...entry, baseUrl, validated: false })}
+            onModelChange={(model) => onChange({ ...entry, model, validated: false })}
           />
         ) : (
           /* Ollama: free-text model input with suggestions */
@@ -314,7 +343,7 @@ export function ProviderEntry({
       )}
 
       {/* Model Selector — hidden for CLI Bridge (uses CLI dropdown) and Gateway (always 'auto') */}
-      <div className={isCLIBridge || isGateway ? 'hidden' : ''}>
+      <div className={isCLIBridge || isGateway || isOpenAICompatible ? 'hidden' : ''}>
         <ModelSelector
           index={index}
           entry={entry}

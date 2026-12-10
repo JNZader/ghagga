@@ -161,13 +161,21 @@ export async function execute(state: PipelineStateBase): Promise<ReviewResult> {
 
     // Step 2: Resolve effective mode (diagnostic → simple for non-SDK backends; ollama keeps it)
     let effectiveMode = resolveEffectiveMode(resolvedInputMode, isCliBridge, isGateway);
-    // Diagnostic builds an Ollama client. Groq must stay on its own generateFn.
-    if (activeProvider === 'groq' && resolvedInputMode === 'diagnostic') {
+    // Diagnostic builds an Ollama client. Direct chat providers stay on their generateFn.
+    const isDirectChat = activeProvider === 'groq' || activeProvider === 'openai-compatible';
+    if (isDirectChat && resolvedInputMode === 'diagnostic') {
       effectiveMode = 'simple';
     }
 
     if (effectiveMode !== resolvedInputMode) {
-      const backend = activeProvider === 'groq' ? 'groq' : isCliBridge ? 'CLI bridge' : 'gateway';
+      const backend =
+        activeProvider === 'groq'
+          ? 'groq'
+          : activeProvider === 'openai-compatible'
+            ? 'openai-compatible'
+            : isCliBridge
+              ? 'CLI bridge'
+              : 'gateway';
       emit({
         step: 'mode-fallback',
         message: `Diagnostic mode not supported with ${backend} — falling back to simple mode`,
@@ -318,8 +326,8 @@ export async function execute(state: PipelineStateBase): Promise<ReviewResult> {
         }
       }
     } catch (error) {
-      // Groq errors propagate so callers (the Action check) fail the run.
-      if (activeProvider === 'groq') throw error;
+      // Direct chat providers propagate errors so callers (the Action check) fail the run.
+      if (activeProvider === 'groq' || activeProvider === 'openai-compatible') throw error;
 
       // Agent failed — return static results with NEEDS_HUMAN_REVIEW
       console.warn(

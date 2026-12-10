@@ -158,18 +158,12 @@ Each entry in a `provider_chain` JSONB column. Encrypted API keys are stored per
 
 ```typescript
 interface DbProviderChainEntry {
-  provider:
-    | 'anthropic'
-    | 'openai'
-    | 'google'
-    | 'github'
-    | 'qwen'
-    | 'groq'
-    | 'cerebras'
-    | 'deepseek'
-    | 'openrouter';
+  provider: 'gateway' | 'cli-bridge' | 'ollama' | 'openai-compatible';
   model: string;
   encryptedApiKey: string | null; // null when the mode does not store a key (ollama)
+  cliModel?: string; // cli-bridge only
+  gatewayUrl?: string; // gateway only
+  baseUrl?: string; // openai-compatible only
 }
 ```
 
