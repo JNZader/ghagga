@@ -14,8 +14,8 @@
   },
   "dependencies": {
     "@ghagga/types": "workspace:*",
-    "@tanstack/react-query": "^5.108.0",
-    "@tanstack/react-virtual": "^3.14.26",
+    "@tanstack/react-query": "^5.108.5",
+    "@tanstack/react-virtual": "^3.14.32",
     "clsx": "^2.1.1",
     "focus-trap-react": "^12.0.4",
     "mermaid": "^12.3.0",
