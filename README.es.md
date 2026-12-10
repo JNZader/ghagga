@@ -39,7 +39,7 @@ Cada review pasa por el mismo pipeline, se inicie por donde se inicie:
 1. **Leer y preparar el diff.** GHAGGA valida el diff, filtra archivos generados o irrelevantes, detecta los stacks tecnológicos y fija un presupuesto de tokens.
 2. **Primero el análisis estático (capa 0).** Un registro de 17 herramientas deterministas corre antes de cualquier llamada al LLM (7 siempre activas, 10 que se activan solas según el stack). Sus hallazgos se agregan al prompt del review, así el modelo se puede concentrar en la lógica y la arquitectura.
 3. **Búsqueda en memoria.** Se recuperan de la memoria del proyecto las observaciones relevantes de reviews anteriores (decisiones, patrones, bugfixes, arquitectura) y se suman como contexto.
-4. **Agentes de IA.** Corre uno de 6 modos de orquestación, desde una sola pasada (`simple`) hasta fan-out multi-agente con lentes (`fan-out`, `hybrid-4r`). A los modelos se llega por `gateway` ([mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge)), `cli-bridge` (CLIs locales), `ollama` o `groq`.
+4. **Agentes de IA.** Corre uno de 6 modos de orquestación, desde una sola pasada (`simple`) hasta fan-out multi-agente con lentes (`fan-out`, `hybrid-4r`). A los modelos se llega por `gateway` ([mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge)), `openai-compatible` (cualquier API de chat compatible con OpenAI; `groq` es un alias deprecado), `cli-bridge` (CLIs locales) u `ollama`.
 5. **Publicar y aprender.** Los hallazgos se combinan en un solo resultado y se publican en el pull request: comentarios inline solo para hallazgos críticos y altos, más un comentario de resumen que se edita en el lugar. En la GitHub App, GHAGGA además publica un check run `ghagga/security` y sube un reporte SARIF a GitHub code scanning. Los hallazgos significativos se guardan en memoria para el próximo review, después de que un filtro de privacidad saque los secretos.
 
 ```mermaid
@@ -163,9 +163,9 @@ En la GitHub App, un repositorio que lo habilita acepta `/ghagga explain <pregun
 | Proveedor | Cómo llega al modelo | Disponible en |
 | --- | --- | --- |
 | `gateway` | A través de [mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge), que centraliza credenciales y ruteo. `ghagga login` guarda este proveedor | App/dashboard, Action, CLI |
+| `openai-compatible` | Cualquier API de chat compatible con OpenAI (Groq, OpenRouter, Together, DeepSeek, LM Studio, vLLM). Necesita una base URL, una API key y un modelo. `groq` es un alias deprecado que usa `https://api.groq.com/openai/v1` y `GROQ_API_KEY` | App/dashboard, Action, CLI |
 | `cli-bridge` | CLIs locales como Claude, Codex, Gemini, Copilot u OpenCode | App/dashboard, Action, CLI |
 | `ollama` | Un modelo local de Ollama, sin API key | App/dashboard, Action, CLI |
-| `groq` | Chat completions de Groq, con `GROQ_API_KEY` | CLI, Action |
 
 En el server y el dashboard, una **cadena de proveedores** ordenada funciona como fallback: si un proveedor falla, se prueba el siguiente. Las cadenas se pueden definir por repo o globalmente para toda la instalación.
 
@@ -360,7 +360,7 @@ ghagga/
 
 Publicados en npm: [`ghagga`](https://www.npmjs.com/package/ghagga) (CLI), `ghagga-core`, `ghagga-db` y `ghagga-forge` en 3.9.0, y `ghagga-triage-engine` en 0.3.5.
 
-**Proveedores de LLM:** `gateway` (cualquier modelo vía [mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge)), `cli-bridge` (CLIs locales, incluidas Claude, Codex, Gemini y Copilot), `ollama` y `groq` (chat completions de Groq, clave `GROQ_API_KEY`). `ghagga login` guarda `gateway`. Los nombres viejos como `github`, `anthropic` y `openai` son legacy: la configuración guardada se remapea a `gateway`, y pasarlos explícitamente falla. `groq` no se remapea.
+**Proveedores de LLM:** `gateway` (cualquier modelo vía [mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge)), `openai-compatible` (cualquier API de chat compatible con OpenAI; `groq` es un alias deprecado que conserva la base URL de Groq y `GROQ_API_KEY`), `cli-bridge` (CLIs locales, incluidas Claude, Codex, Gemini y Copilot) y `ollama`. `ghagga login` guarda `gateway`. Los nombres viejos como `github`, `anthropic` y `openai` son legacy: la configuración guardada se remapea a `gateway`, y pasarlos explícitamente falla.
 
 ## Desarrollo
 

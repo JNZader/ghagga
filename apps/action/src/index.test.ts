@@ -463,7 +463,57 @@ describe('run() — integration', () => {
       }),
     );
     expect(mockWarning).not.toHaveBeenCalledWith(expect.stringContaining('no longer supported'));
+    expect(mockWarning).toHaveBeenCalledWith(expect.stringContaining('deprecated'));
     expect(mockSetFailed).not.toHaveBeenCalled();
+  });
+
+  it('provider openai-compatible is passed through with base url, api key, and model', async () => {
+    mockGetInput.mockImplementation((name: string) => {
+      const inputs: Record<string, string> = {
+        provider: 'openai-compatible',
+        model: 'vendor/model',
+        'base-url': 'https://api.example.com/v1/',
+        mode: 'simple',
+        'api-key': 'sk-test-secret',
+        'github-token': 'ghp_faketoken',
+        'enable-memory': 'false',
+      };
+      return inputs[name] ?? '';
+    });
+
+    await run();
+
+    expect(mockReviewPipeline).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'openai-compatible',
+        model: 'vendor/model',
+        apiKey: 'sk-test-secret',
+        openaiCompatibleBaseUrl: 'https://api.example.com/v1/',
+      }),
+    );
+    const logged = JSON.stringify(mockInfo.mock.calls);
+    expect(logged).not.toContain('sk-test-secret');
+    expect(mockSetFailed).not.toHaveBeenCalled();
+  });
+
+  it('provider openai-compatible without base-url fails the action', async () => {
+    mockGetInput.mockImplementation((name: string) => {
+      const inputs: Record<string, string> = {
+        provider: 'openai-compatible',
+        model: 'vendor/model',
+        'api-key': 'sk-test-secret',
+        'github-token': 'ghp_faketoken',
+        'enable-memory': 'false',
+      };
+      return inputs[name] ?? '';
+    });
+
+    await run();
+
+    expect(mockSetFailed).toHaveBeenCalledWith(expect.stringContaining('base-url'));
+    expect(mockReviewPipeline).not.toHaveBeenCalled();
+    const failed = JSON.stringify(mockSetFailed.mock.calls);
+    expect(failed).not.toContain('sk-test-secret');
   });
 
   it('provider groq without api-key fails the action', async () => {

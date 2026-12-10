@@ -43,7 +43,12 @@ beforeEach(() => {
 
 describe('CURATED_MODELS', () => {
   it('exposes only the v3 SaaS providers', () => {
-    expect(Object.keys(CURATED_MODELS).sort()).toEqual(['cli-bridge', 'gateway', 'ollama']);
+    expect(Object.keys(CURATED_MODELS).sort()).toEqual([
+      'cli-bridge',
+      'gateway',
+      'ollama',
+      'openai-compatible',
+    ]);
   });
 
   it('gateway resolves to a single auto entry', () => {
@@ -89,6 +94,15 @@ describe('validateProviderKey', () => {
       mockedGetAvailableCLIs.mockReturnValue(['gemini']);
       const result = await validateProviderKey('cli-bridge', '');
       expect(result.cliModelSuggestions).toEqual([]);
+    });
+  });
+
+  describe('openai-compatible', () => {
+    it('returns the curated model suggestions', async () => {
+      const result = await validateProviderKey('openai-compatible', 'sk-ignored');
+      expect(result.valid).toBe(true);
+      expect(result.models.length).toBeGreaterThan(0);
+      expect(JSON.stringify(result)).not.toContain('sk-ignored');
     });
   });
 

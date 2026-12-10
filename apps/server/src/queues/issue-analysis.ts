@@ -289,6 +289,7 @@ function buildRuntimeChain(
   model: string;
   apiKey: string;
   gatewayUrl?: string;
+  baseUrl?: string;
   cliModel?: string;
 }[] {
   if (!dbChain || dbChain.length === 0) return [];
@@ -297,6 +298,7 @@ function buildRuntimeChain(
     model: string;
     apiKey: string;
     gatewayUrl?: string;
+    baseUrl?: string;
     cliModel?: string;
   }[] = [];
   for (const entry of dbChain) {
@@ -314,6 +316,7 @@ function buildRuntimeChain(
       model: string;
       apiKey: string;
       gatewayUrl?: string;
+      baseUrl?: string;
       cliModel?: string;
     } = {
       // Normalise legacy/stale provider strings (review.ts parity) — never an
@@ -323,6 +326,7 @@ function buildRuntimeChain(
       apiKey,
     };
     if (entry.gatewayUrl) runtime.gatewayUrl = entry.gatewayUrl;
+    if (entry.baseUrl) runtime.baseUrl = entry.baseUrl;
     if (entry.cliModel) runtime.cliModel = entry.cliModel;
     mapped.push(runtime);
   }
@@ -344,6 +348,7 @@ function resolveTriageGenerateFn(
     model: string;
     apiKey: string;
     gatewayUrl?: string;
+    baseUrl?: string;
     cliModel?: string;
   }[],
 ): { generateFn: GenerateTextFn; provider: LLMProvider; model: string; apiKey: string } | null {

@@ -108,13 +108,27 @@ function validateInput(input: ReviewInput): void {
     return;
   }
 
-  // Groq calls api.groq.com directly and needs both a key and a model.
+  // Groq is a deprecated alias: fixed base URL, key + model required.
   if (input.provider === 'groq') {
     if (!input.apiKey) {
       throw new Error('Review input must include an API key');
     }
     if (!input.model) {
       throw new Error('Review input must specify a model');
+    }
+    return;
+  }
+
+  // Any OpenAI-compatible chat API: base URL, key, and model are all required.
+  if (input.provider === 'openai-compatible') {
+    if (!input.apiKey) {
+      throw new Error('Review input must include an API key');
+    }
+    if (!input.model) {
+      throw new Error('Review input must specify a model');
+    }
+    if (!input.openaiCompatibleBaseUrl) {
+      throw new Error('openai-compatible provider requires a base URL');
     }
     return;
   }

@@ -24,15 +24,17 @@ export type ReviewMode =
  * - gateway: delegates to mcp-llm-bridge (recommended for server/action)
  * - cli-bridge: calls local CLIs directly (Claude, OpenCode, Gemini, Copilot) — CLI only
  * - ollama: calls local Ollama instance directly (no subprocess, OpenAI-compatible)
- * - groq: calls Groq chat completions at https://api.groq.com/openai/v1
+ * - openai-compatible: any OpenAI-compatible chat API (base URL + API key + model)
+ * - groq: deprecated alias of openai-compatible pinned to https://api.groq.com/openai/v1
  *
  * Migration: 'anthropic', 'openai', 'google', etc. → set provider: 'gateway' and
- * configure credentials in mcp-llm-bridge vault. 'groq' is a direct provider.
+ * configure credentials in mcp-llm-bridge vault. 'groq' still works; prefer
+ * 'openai-compatible' with the Groq base URL.
  */
-export type LLMProvider = 'gateway' | 'cli-bridge' | 'ollama' | 'groq';
+export type LLMProvider = 'gateway' | 'cli-bridge' | 'ollama' | 'openai-compatible' | 'groq';
 
 /** Providers available in the SaaS dashboard */
-export type SaaSProvider = 'gateway' | 'cli-bridge' | 'ollama';
+export type SaaSProvider = 'gateway' | 'cli-bridge' | 'ollama' | 'openai-compatible';
 
 export type ReviewLevel = 'soft' | 'normal' | 'strict';
 
@@ -58,6 +60,12 @@ export interface ProviderChainEntry {
 
   /** Gateway base URL. Only meaningful when provider === 'gateway'. */
   gatewayUrl?: string;
+
+  /**
+   * OpenAI-compatible API root (for example `https://api.groq.com/openai/v1`).
+   * Only meaningful when provider === 'openai-compatible'.
+   */
+  baseUrl?: string;
 
   /**
    * Bridge-side provider id to route to (e.g. 'codex-cli', 'cli-claude').
@@ -134,6 +142,12 @@ export interface ReviewInput {
    * Only meaningful when provider === 'ollama'. Defaults to 'http://localhost:11434/v1'.
    */
   ollamaBaseURL?: string;
+
+  /**
+   * Base URL for provider `openai-compatible` when no chain entry supplies one.
+   * Ignored by the `groq` alias, which always uses the Groq API root.
+   */
+  openaiCompatibleBaseUrl?: string;
 
   /**
    * Optional progress callback for verbose/debug output.
@@ -1127,6 +1141,9 @@ export const DEFAULT_MODELS: Record<LLMProvider, string> = {
   gateway: 'auto',
   'cli-bridge': 'auto',
   ollama: 'llama3',
+  // Fallback only. Callers should pass an explicit model; there is no
+  // universal id across OpenAI-compatible servers.
+  'openai-compatible': 'gpt-4o-mini',
   // Production Groq model. llama-3.3-70b-versatile shut down 2026-08-16.
   groq: 'openai/gpt-oss-120b',
 };

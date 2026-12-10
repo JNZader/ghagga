@@ -8,18 +8,28 @@ branding:
 inputs:
   provider:
     description: >-
-      LLM provider. gateway (default — mcp-llm-bridge), cli-bridge (local CLIs),
-      ollama (local), or groq (https://api.groq.com/openai/v1 chat completions;
-      requires api-key). Legacy values (github, anthropic, openai, google, qwen,
-      etc.) are remapped to "gateway". groq is not remapped.
+      LLM provider. gateway (default — mcp-llm-bridge), openai-compatible
+      (any OpenAI-compatible chat API; requires base-url, api-key, and model),
+      cli-bridge (local CLIs), or ollama (local). groq is a deprecated alias of
+      openai-compatible pinned to https://api.groq.com/openai/v1 (requires
+      api-key; base-url is ignored). Legacy values (github, anthropic, openai,
+      google, qwen, etc.) are remapped to "gateway". groq is not remapped.
     required: false
     default: "gateway"
 
   model:
     description: >-
       LLM model identifier. For gateway/cli-bridge, use "auto" to let the
-      provider select the best available model. For groq, a Groq model id
-      such as "openai/gpt-oss-120b" (default when omitted).
+      provider select the best available model. Required for openai-compatible.
+      For groq, a Groq model id such as "openai/gpt-oss-120b" (default when omitted).
+    required: false
+
+  base-url:
+    description: >-
+      Base URL for provider openai-compatible (OpenAI-compatible /v1 root,
+      for example https://api.groq.com/openai/v1, https://openrouter.ai/api/v1,
+      or a local LM Studio / vLLM server). Required for openai-compatible.
+      Ignored by other providers, including the deprecated groq alias.
     required: false
 
   mode:
@@ -31,9 +41,10 @@ inputs:
 
   api-key:
     description: >-
-      LLM provider credential. Required for groq (Groq API key). For gateway:
-      bearer token. For cli-bridge: tool API key (optional). For ollama: not
-      required.
+      LLM provider credential. Required for openai-compatible and for the
+      deprecated groq alias (Groq API key, GROQ_API_KEY). For gateway: bearer
+      token. For cli-bridge: tool API key (optional). For ollama: not required.
+      The value is never logged.
     required: false
 
   github-token:

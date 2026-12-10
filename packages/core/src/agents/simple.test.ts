@@ -478,6 +478,14 @@ describe('runSimpleReview untrusted framing', () => {
     await expect(runSimpleReview(input)).rejects.toThrow('Groq 401');
   });
 
+  it('rethrows when the openai-compatible call fails', async () => {
+    const { input } = makeInput({ provider: 'openai-compatible', model: 'vendor/model' });
+    input.generateFn = vi.fn(async () => {
+      throw new Error('provider 401');
+    });
+    await expect(runSimpleReview(input)).rejects.toThrow('provider 401');
+  });
+
   it('does NOT emit an untrusted fence when staticContext is empty', async () => {
     const { input, calls } = makeInput({ staticContext: '' });
     await runSimpleReview(input);

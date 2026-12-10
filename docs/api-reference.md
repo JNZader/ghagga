@@ -527,13 +527,14 @@ Updates configuration for a repository. Supports partial updates — only includ
 
 | Field      | Type     | Required | Description                                                                                                                 |
 | ---------- | -------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `provider` | `string` | Yes      | One of: `gateway`, `cli-bridge`, `ollama`                                                                                   |
-| `model`    | `string` | Yes      | Model identifier (e.g., `auto`, `claude-sonnet-4-20250514`). Use `auto` to let the provider select the best available model |
-| `apiKey`   | `string` | No       | API key (omit to keep existing key; `cli-bridge` and `ollama` do not require one)                                           |
+| `provider` | `string` | Yes      | One of: `gateway`, `cli-bridge`, `ollama`, `openai-compatible`. `ollama` is rejected on save. `openai-compatible` requires `baseUrl`, `model`, and an API key (or a previously stored key) |
+| `model`    | `string` | Yes      | Model identifier (e.g., `auto`, `claude-sonnet-4-20250514`). Use `auto` to let the provider select the best available model. Required and explicit for `openai-compatible` |
+| `apiKey`   | `string` | No       | API key (omit to keep existing key; `cli-bridge` and `ollama` do not require one). Never logged                            |
+| `baseUrl`  | `string` | No       | OpenAI-compatible `/v1` root. Required when `provider` is `openai-compatible`. Checked with the same outbound-URL guard as `gatewayUrl` |
 
 > **API Key Behavior**: When you send a `providerChain` entry without an `apiKey`, the server preserves the previously stored encrypted key for that provider. Send a new `apiKey` to rotate it. The `cli-bridge` and `ollama` providers do not require an API key.
 
-> **Valid Providers**: SaaS chain entries are `gateway`, `cli-bridge`, `ollama`. Pre-v2 legacy provider values stored on an installation are remapped to `gateway`. `groq` is a direct provider on the CLI and GitHub Action (not a SaaS chain entry). The `ollama` provider is stored as a valid setting but is **not** accepted by `POST /api/providers/validate` — see that endpoint for runtime restrictions.
+> **Valid Providers**: SaaS chain entries saved by the API are `gateway`, `cli-bridge`, and `openai-compatible`. Pre-v2 legacy provider values stored on an installation, including a historical `groq` row, are remapped to `gateway` at review time. `groq` remains a deprecated alias of `openai-compatible` on the CLI and GitHub Action (not a SaaS chain id). The `ollama` provider is stored as a valid setting but is **not** accepted by `POST /api/providers/validate` — see that endpoint for runtime restrictions. `openai-compatible` validation checks `baseUrl` (SSRF guard) and then `GET {baseUrl}/models` with the API key; failures return a generic message and the key is never logged.
 
 **Response** `200`:
 

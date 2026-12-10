@@ -39,7 +39,7 @@ Every review goes through the same pipeline, whichever way it is started:
 1. **Read and prepare the diff.** GHAGGA validates the diff, filters generated or irrelevant files, detects the tech stacks and sets a token budget.
 2. **Static analysis first (layer 0).** A registry of 17 deterministic tools runs before any LLM call (7 always on, 10 turned on automatically by stack). Their findings go into the review prompt, so the model can focus on logic and architecture.
 3. **Memory search.** Relevant observations from earlier reviews (decisions, patterns, bugfixes, architecture) are pulled from project memory and added as context.
-4. **AI agents.** One of 6 orchestration modes runs, from a single pass (`simple`) to multi-agent fan-out with lenses (`fan-out`, `hybrid-4r`). Models are reached through `gateway` ([mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge)), `cli-bridge` (local CLIs), `ollama` or `groq`.
+4. **AI agents.** One of 6 orchestration modes runs, from a single pass (`simple`) to multi-agent fan-out with lenses (`fan-out`, `hybrid-4r`). Models are reached through `gateway` ([mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge)), `openai-compatible` (any OpenAI-compatible chat API; `groq` is a deprecated alias), `cli-bridge` (local CLIs) or `ollama`.
 5. **Publish and learn.** Findings are merged into one result and posted on the pull request: inline comments only for critical and high findings, plus a summary comment that is edited in place. On the GitHub App, GHAGGA also publishes a `ghagga/security` check run and uploads a SARIF report to GitHub code scanning. Significant findings are saved to memory for the next review, after a privacy filter removes secrets.
 
 ```mermaid
@@ -163,9 +163,9 @@ On the GitHub App, a repository that opts in accepts `/ghagga explain <question>
 | Provider | How it reaches the model | Available in |
 | --- | --- | --- |
 | `gateway` | Through [mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge), which centralizes credentials and routing. `ghagga login` saves this provider | App/dashboard, Action, CLI |
+| `openai-compatible` | Any OpenAI-compatible chat API (Groq, OpenRouter, Together, DeepSeek, LM Studio, vLLM). Needs a base URL, an API key and a model. `groq` is a deprecated alias that uses `https://api.groq.com/openai/v1` and `GROQ_API_KEY` | App/dashboard, Action, CLI |
 | `cli-bridge` | Local CLIs such as Claude, Codex, Gemini, Copilot or OpenCode | App/dashboard, Action, CLI |
 | `ollama` | A local Ollama model, no API key | App/dashboard, Action, CLI |
-| `groq` | Groq chat completions, with `GROQ_API_KEY` | CLI, Action |
 
 On the server and the dashboard, an ordered **provider chain** acts as a fallback: if one provider fails, the next one is tried. Chains can be set per repo or globally for the whole installation.
 
@@ -360,7 +360,7 @@ ghagga/
 
 Published on npm: [`ghagga`](https://www.npmjs.com/package/ghagga) (CLI), `ghagga-core`, `ghagga-db` and `ghagga-forge` at 3.9.0, and `ghagga-triage-engine` at 0.3.5.
 
-**LLM providers:** `gateway` (any model via [mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge)), `cli-bridge` (local CLIs, including Claude, Codex, Gemini and Copilot), `ollama`, and `groq` (Groq chat completions, key `GROQ_API_KEY`). `ghagga login` saves `gateway`. Older names such as `github`, `anthropic` and `openai` are legacy: stored config is remapped to `gateway`, and passing them explicitly fails. `groq` is not remapped.
+**LLM providers:** `gateway` (any model via [mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge)), `openai-compatible` (any OpenAI-compatible chat API; `groq` is a deprecated alias that keeps the Groq base URL and `GROQ_API_KEY`), `cli-bridge` (local CLIs, including Claude, Codex, Gemini and Copilot), and `ollama`. `ghagga login` saves `gateway`. Older names such as `github`, `anthropic` and `openai` are legacy: stored config is remapped to `gateway`, and passing them explicitly fails.
 
 ## Development
 

@@ -418,9 +418,10 @@ Transitive re-export resolution (a barrel re-exporting from another barrel) and 
 | ------------------------- | ----- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `[path]`                  | —     | `.`            | Optional path to repository or subdirectory                                                                                                    |
 | `--mode <mode>`           | `-m`  | `simple`       | Review mode: `simple`, `workflow`, `consensus`, `fan-out`, `hybrid-4r`. The CLI rejects `diagnostic`.                                          |
-| `--provider <provider>`   | `-p`  | `gateway`      | LLM provider: `gateway`, `cli-bridge`, `ollama`, `groq`. Other legacy SDK names exit 1.                                                        |
-| `--model <model>`         | —     | Auto           | Model identifier (auto-selects best model per provider)                                                                                        |
-| `--api-key <key>`         | —     | —              | LLM provider API key (or use env vars)                                                                                                         |
+| `--provider <provider>`   | `-p`  | `gateway`      | LLM provider: `gateway`, `openai-compatible`, `cli-bridge`, `ollama`. `groq` is a deprecated alias of `openai-compatible`. Other legacy SDK names exit 1. |
+| `--model <model>`         | —     | Auto           | Model identifier. Required for `openai-compatible` (no universal default). `auto` lets gateway or CLI pick. Groq defaults to `openai/gpt-oss-120b` |
+| `--api-key <key>`         | —     | —              | LLM provider API key (or `GHAGGA_API_KEY`, `OPENAI_COMPATIBLE_API_KEY`, `GROQ_API_KEY`). Never logged                                          |
+| `--base-url <url>`        | —     | —              | Base URL for `openai-compatible` (`OPENAI_COMPATIBLE_BASE_URL` or `.ghagga.json` `baseUrl`). Ignored by `groq`                                 |
 | `--output <format>`       | `-o`  | `markdown`     | Output format: `markdown`, `json`, `sarif`                                                                                                     |
 | `--format <format>`       | `-f`  | —              | **Deprecated** — use `--output`                                                                                                                |
 | `--enhance`               | —     | —              | AI-powered post-analysis enhancement (groups findings, adds fix suggestions)                                                                   |
@@ -544,9 +545,19 @@ ghagga review
 
 The command uses `provider: gateway`. Point that gateway at mcp-llm-bridge. The login token is not an LLM credential.
 
-BYOK is a gateway credential, or `--provider groq` with `GROQ_API_KEY` / `--api-key`. `--provider openai` (or anthropic/google/qwen) still exits 1.
+BYOK is a gateway credential, or `--provider openai-compatible` with `--base-url`, `--model`, and `--api-key`. `--provider openai` (or anthropic/google/qwen) still exits 1.
 
-### Groq
+### OpenAI-compatible
+
+```bash
+export OPENAI_COMPATIBLE_API_KEY=sk-...
+export OPENAI_COMPATIBLE_BASE_URL=https://api.groq.com/openai/v1
+ghagga review --provider openai-compatible --model openai/gpt-oss-120b
+```
+
+The same flags reach OpenRouter, Together, DeepSeek, LM Studio, or vLLM by changing the base URL and model. The API key is never logged.
+
+### Groq (deprecated)
 
 ```bash
 export GROQ_API_KEY=gsk_...
@@ -554,7 +565,7 @@ ghagga review --provider groq
 ghagga review --provider groq --model openai/gpt-oss-120b
 ```
 
-Groq uses chat completions at `https://api.groq.com/openai/v1`. The default model is `openai/gpt-oss-120b`.
+`groq` is a deprecated alias of `openai-compatible` pinned to `https://api.groq.com/openai/v1`. The default model is `openai/gpt-oss-120b`. The CLI prints a one-time deprecation warning.
 
 ### Ollama (local, no API key)
 

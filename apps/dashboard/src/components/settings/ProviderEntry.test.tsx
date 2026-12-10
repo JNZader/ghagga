@@ -122,10 +122,11 @@ describe('ProviderEntry — provider selector', () => {
     renderEntry(createEntry({ provider: 'gateway' }));
 
     const radios = screen.getAllByRole('radio');
-    expect(radios).toHaveLength(3);
+    expect(radios).toHaveLength(4);
     expect(screen.getByLabelText(/llm gateway/i)).toBeChecked();
     expect(screen.getByLabelText(/local cli/i)).not.toBeChecked();
     expect(screen.getByLabelText(/ollama/i)).not.toBeChecked();
+    expect(screen.getByLabelText(/openai-compatible/i)).not.toBeChecked();
   });
 
   it('propagates provider=ollama via onChange and resets transient state', () => {
@@ -140,6 +141,31 @@ describe('ProviderEntry — provider selector', () => {
     expect(next.provider).toBe('ollama');
     expect(next.apiKey).toBe('');
     expect(next.model).toBe('');
+    expect(next.validated).toBe(false);
+  });
+
+  it('propagates provider=openai-compatible and clears the model and base URL', () => {
+    const onChange = vi.fn<(entry: ProviderEntryState) => void>();
+    renderEntry(
+      createEntry({
+        provider: 'gateway',
+        apiKey: 'sk-test',
+        model: 'auto',
+        gatewayUrl: 'https://gw',
+      }),
+      { onChange },
+    );
+
+    fireEvent.click(screen.getByLabelText(/openai-compatible/i));
+
+    expect(onChange).toHaveBeenCalledOnce();
+    const next = onChange.mock.calls[0]?.[0];
+    if (!next) throw new Error('onChange not called');
+    expect(next.provider).toBe('openai-compatible');
+    expect(next.apiKey).toBe('');
+    expect(next.model).toBe('');
+    expect(next.baseUrl).toBe('');
+    expect(next.gatewayUrl).toBeUndefined();
     expect(next.validated).toBe(false);
   });
 

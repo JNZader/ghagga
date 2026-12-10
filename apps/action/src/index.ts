@@ -41,6 +41,7 @@ import {
   DEFAULT_MODELS,
   DEFAULT_SETTINGS,
   formatReviewComment,
+  GROQ_DEPRECATION_WARNING,
   parseDiffFiles,
   REVIEW_COMMENT_MARKER,
   resolveEmbeddingConfig,
@@ -71,7 +72,13 @@ const ACTION_LEGACY_PROVIDERS = new Set([
 ]);
 
 function resolveActionProvider(raw: string): LLMProvider {
-  if (raw === 'cli-bridge' || raw === 'ollama' || raw === 'gateway' || raw === 'groq') {
+  if (
+    raw === 'cli-bridge' ||
+    raw === 'ollama' ||
+    raw === 'gateway' ||
+    raw === 'groq' ||
+    raw === 'openai-compatible'
+  ) {
     return raw as LLMProvider;
   }
   if (ACTION_LEGACY_PROVIDERS.has(raw)) {
@@ -230,8 +237,9 @@ async function run(): Promise<void> {
       return;
     }
 
-    // Step 3: Resolve API key
+    // Step 3: Resolve API key. The key itself is never written to the log.
     let apiKey: string;
+    let openaiCompatibleBaseUrl: string | undefined;
     if (provider === 'ollama') {
       apiKey = apiKeyInput || 'ollama';
     } else if (provider === 'gateway') {
@@ -241,9 +249,32 @@ async function run(): Promise<void> {
       // CLI bridge uses whatever credential the tool accepts (optional)
       apiKey = apiKeyInput || '';
     } else if (provider === 'groq') {
+      core.warning(GROQ_DEPRECATION_WARNING);
       if (!apiKeyInput) {
         core.setFailed(
           'api-key is required for provider groq. Pass a Groq API key (GROQ_API_KEY).',
+        );
+        return;
+      }
+      apiKey = apiKeyInput;
+    } else if (provider === 'openai-compatible') {
+      const baseUrl = core.getInput('base-url').trim();
+      openaiCompatibleBaseUrl = baseUrl;
+      if (!apiKeyInput) {
+        core.setFailed(
+          'api-key is required for provider openai-compatible. Pass the provider API key.',
+        );
+        return;
+      }
+      if (!baseUrl) {
+        core.setFailed(
+          'base-url is required for provider openai-compatible (OpenAI-compatible /v1 root).',
+        );
+        return;
+      }
+      if (!modelInput) {
+        core.setFailed(
+          'model is required for provider openai-compatible. There is no universal default model.',
         );
         return;
       }
@@ -444,6 +475,7 @@ async function run(): Promise<void> {
         provider,
         model,
         apiKey,
+        ...(openaiCompatibleBaseUrl ? { openaiCompatibleBaseUrl } : {}),
         settings: {
           ...DEFAULT_SETTINGS,
           enableSemgrep,

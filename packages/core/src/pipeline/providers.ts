@@ -10,6 +10,7 @@ import {
   createGatewayGenerateFn,
   createGroqGenerateFn,
   createOllamaGenerateFn,
+  createOpenAICompatibleGenerateFn,
   type GenerateTextFn,
 } from '../providers/generate-fn.js';
 import {
@@ -106,6 +107,8 @@ export function resolvePrimaryModel(input: ReviewInput): string {
  * - cli-bridge: single fn wrapping generateViaCLI
  * - gateway: one fn per gateway chain entry (for round-robin distribution)
  * - ollama: single fn wrapping local Ollama OpenAI-compatible API
+ * - openai-compatible: one fn per chain entry (base URL + key + model)
+ * - groq: deprecated alias — one fn pinned to the Groq base URL
  *
  * Providers that are no longer supported directly (anthropic, openai, etc.)
  * throw a migration error pointing users to gateway mode.
@@ -125,6 +128,38 @@ export function resolveGenerateTextFns(
       throw new Error('Groq provider requires an API key');
     }
     return [createGroqGenerateFn(model, apiKey)];
+  }
+
+  if (activeProvider === 'openai-compatible') {
+    const chain =
+      input.providerChain?.filter((entry) => entry.provider === 'openai-compatible') ?? [];
+    const entries =
+      chain.length > 0
+        ? chain
+        : [
+            {
+              provider: 'openai-compatible' as const,
+              model: input.model ?? '',
+              apiKey: input.apiKey ?? '',
+              baseUrl: input.openaiCompatibleBaseUrl,
+            },
+          ];
+
+    return entries.map((entry) => {
+      const model = entry.model && entry.model !== 'auto' ? entry.model : '';
+      const apiKey = entry.apiKey || input.apiKey || '';
+      const baseUrl = entry.baseUrl || input.openaiCompatibleBaseUrl || '';
+      if (!apiKey) {
+        throw new Error('openai-compatible provider requires an API key');
+      }
+      if (!baseUrl) {
+        throw new Error('openai-compatible provider requires a base URL');
+      }
+      if (!model) {
+        throw new Error('openai-compatible provider requires a model');
+      }
+      return createOpenAICompatibleGenerateFn({ baseUrl, apiKey, model });
+    });
   }
 
   if (isCliBridge) {

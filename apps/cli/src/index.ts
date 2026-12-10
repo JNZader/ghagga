@@ -13,11 +13,14 @@
  * You can override with --provider, --model, --api-key for other providers.
  *
  * Environment variables (override stored config):
- *   GHAGGA_API_KEY          API key for the LLM provider
- *   GHAGGA_PROVIDER         LLM provider: gateway, cli-bridge, ollama
- *   GHAGGA_MODEL            Model identifier
- *   GITHUB_TOKEN            GitHub token (fallback auth for gateway / cli-bridge)
- *   GHAGGA_MEMORY_BACKEND   Memory backend: sqlite (default) or engram
+ *   GHAGGA_API_KEY                 API key for the LLM provider
+ *   GHAGGA_PROVIDER                LLM provider: gateway, openai-compatible, cli-bridge, ollama
+ *   GHAGGA_MODEL                   Model identifier
+ *   OPENAI_COMPATIBLE_API_KEY      API key when provider is openai-compatible
+ *   OPENAI_COMPATIBLE_BASE_URL     Base URL when provider is openai-compatible
+ *   GROQ_API_KEY                   API key when provider is the deprecated groq alias
+ *   GITHUB_TOKEN                   GitHub token (fallback auth for gateway / cli-bridge)
+ *   GHAGGA_MEMORY_BACKEND          Memory backend: sqlite (default) or engram
  */
 
 import 'dotenv/config';
@@ -27,7 +30,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Command } from 'commander';
 import type { LLMProvider, ReviewMode } from 'ghagga-core';
-import { DEFAULT_MODELS } from 'ghagga-core';
+import { DEFAULT_MODELS, warnGroqProviderDeprecated } from 'ghagga-core';
 import { auditCommand } from './commands/audit.js';
 import { dismissCommand } from './commands/dismiss.js';
 import { feedbackCommand } from './commands/feedback.js';
@@ -104,11 +107,16 @@ program
   .option('-m, --mode <mode>', 'Review mode', 'simple')
   .option(
     '-p, --provider <provider>',
-    'LLM provider (auto-detected from login)',
+    'LLM provider: gateway, openai-compatible, cli-bridge, ollama. groq is a deprecated alias of openai-compatible (Groq base URL, GROQ_API_KEY)',
     process.env.GHAGGA_PROVIDER,
   )
   .option('--model <model>', 'LLM model identifier', process.env.GHAGGA_MODEL)
   .option('--api-key <key>', 'LLM provider API key', process.env.GHAGGA_API_KEY)
+  .option(
+    '--base-url <url>',
+    'Base URL for provider openai-compatible (OpenAI-compatible /v1 root)',
+    process.env.OPENAI_COMPATIBLE_BASE_URL,
+  )
   .option('-o, --output <format>', 'Output format: json | sarif | markdown')
   .option('-f, --format <format>', '(deprecated) Use --output instead')
   .option('--no-semgrep', '(deprecated) Use --disable-tool semgrep')
@@ -207,9 +215,12 @@ program
       }
     }
 
-    // Auto-resolve API key: CLI flag > env var > stored token (gateway/cli-bridge)
+    // Auto-resolve API key: CLI flag > GHAGGA_API_KEY > provider env > stored token
     if (!options.apiKey && options.provider === 'groq') {
       options.apiKey = process.env.GROQ_API_KEY;
+    }
+    if (!options.apiKey && options.provider === 'openai-compatible') {
+      options.apiKey = process.env.OPENAI_COMPATIBLE_API_KEY;
     }
 
     if (!options.apiKey) {
@@ -226,7 +237,13 @@ program
     }
 
     // ── Validate / migrate provider ───────────────────────────
-    const currentProviders: LLMProvider[] = ['gateway', 'cli-bridge', 'ollama', 'groq'];
+    const currentProviders: LLMProvider[] = [
+      'gateway',
+      'openai-compatible',
+      'cli-bridge',
+      'ollama',
+      'groq',
+    ];
 
     // Explicit legacy values (--provider flag / env var) are a hard error.
     // Stored-config legacy values were already remapped above.
@@ -243,6 +260,17 @@ program
     if (!currentProviders.includes(options.provider as LLMProvider)) {
       tui.log.error(
         `❌ Invalid provider "${options.provider}". Choose from: ${currentProviders.join(', ')}`,
+      );
+      process.exit(1);
+    }
+
+    if (options.provider === 'groq') {
+      warnGroqProviderDeprecated();
+    }
+
+    if (!options.quick && options.provider === 'openai-compatible' && !options.model?.trim()) {
+      tui.log.error(
+        '❌ openai-compatible provider requires --model (or GHAGGA_MODEL). There is no universal default model.',
       );
       process.exit(1);
     }
@@ -326,6 +354,7 @@ program
       provider,
       model,
       apiKey: options.apiKey ?? '',
+      baseUrl: options.baseUrl,
       outputFormat,
       version: pkg.version,
       semgrep: options.semgrep,
@@ -380,11 +409,16 @@ program
   .option('--quick', 'Static analysis only — skip LLM audit')
   .option(
     '-p, --provider <provider>',
-    'LLM provider (auto-detected from login)',
+    'LLM provider: gateway, openai-compatible, cli-bridge, ollama. groq is a deprecated alias of openai-compatible (Groq base URL, GROQ_API_KEY)',
     process.env.GHAGGA_PROVIDER,
   )
   .option('--model <model>', 'LLM model identifier', process.env.GHAGGA_MODEL)
   .option('--api-key <key>', 'LLM provider API key', process.env.GHAGGA_API_KEY)
+  .option(
+    '--base-url <url>',
+    'Base URL for provider openai-compatible (OpenAI-compatible /v1 root)',
+    process.env.OPENAI_COMPATIBLE_BASE_URL,
+  )
   .option('-o, --output <format>', 'Output format: text | json')
   .option('--save', 'Persist audit result to history file')
   .action(async (path: string, options: AuditCommandOptions) => {
@@ -393,6 +427,7 @@ program
       provider: options.provider,
       model: options.model,
       apiKey: options.apiKey,
+      baseUrl: options.baseUrl,
       output: options.output,
       save: options.save ?? false,
     });
@@ -471,6 +506,7 @@ interface ReviewCommandOptions {
   provider?: string;
   model?: string;
   apiKey?: string;
+  baseUrl?: string;
   format?: string;
   output?: string;
   semgrep: boolean;
@@ -514,6 +550,7 @@ interface AuditCommandOptions {
   provider?: string;
   model?: string;
   apiKey?: string;
+  baseUrl?: string;
   output?: string;
   save?: boolean;
 }

@@ -183,6 +183,7 @@ export function Settings() {
             entry.provider === 'gateway',
           cliModel: entry.cliModel,
           gatewayUrl: entry.gatewayUrl,
+          baseUrl: entry.baseUrl,
         })),
       );
 
@@ -215,6 +216,7 @@ export function Settings() {
             entry.provider === 'gateway',
           cliModel: entry.cliModel,
           gatewayUrl: entry.gatewayUrl,
+          baseUrl: entry.baseUrl,
         })),
       );
       if (settings.globalSettings) {
@@ -256,6 +258,9 @@ export function Settings() {
         ...(entry.provider === 'cli-bridge' && entry.cliModel ? { cliModel: entry.cliModel } : {}),
         ...(entry.provider === 'gateway' && entry.gatewayUrl
           ? { gatewayUrl: entry.gatewayUrl }
+          : {}),
+        ...(entry.provider === 'openai-compatible' && entry.baseUrl?.trim()
+          ? { baseUrl: entry.baseUrl.trim() }
           : {}),
       }));
 

@@ -105,12 +105,24 @@ const REVIEW_MARKER = { html: REVIEW_COMMENT_MARKER } as const;
 // echoing the URL). The policy lives in the server worker — the right trust
 // boundary — because packages/core (gateway.ts) cannot import the server's
 // safe-url module.
-export async function revalidateGatewayChain<T extends { provider: string; gatewayUrl?: string }>(
-  chain: T[],
-  log: { warn: (obj: object, msg: string) => void } = logger,
-): Promise<T[]> {
+export async function revalidateGatewayChain<
+  T extends { provider: string; gatewayUrl?: string; baseUrl?: string },
+>(chain: T[], log: { warn: (obj: object, msg: string) => void } = logger): Promise<T[]> {
   const out: T[] = [];
   for (const entry of chain) {
+    // Same policy for an OpenAI-compatible base URL: the worker fetches it
+    // server-side, so a private/loopback/metadata target is dropped. The
+    // warning never includes the URL or any credential.
+    if (entry.baseUrl) {
+      const baseCheck = await validateOutboundUrl(entry.baseUrl);
+      if (!baseCheck.ok) {
+        log.warn(
+          { reason: baseCheck.reason },
+          'Dropping provider chain entry with invalid baseUrl: failed SSRF re-validation at execution time',
+        );
+        continue;
+      }
+    }
     // Validate ANY entry that carries a gatewayUrl, regardless of provider.
     // gatewayUrl is "only meaningful when provider === 'gateway'" (see
     // DbProviderChainEntry), but the field is set per-entry and later re-assigned
@@ -368,23 +380,24 @@ const LEGACY_PROVIDER_TO_GATEWAY = new Set([
   'cerebras',
 ]);
 
-const VALID_PROVIDERS = new Set(['gateway', 'cli-bridge', 'ollama']);
+const VALID_PROVIDERS = new Set(['gateway', 'cli-bridge', 'ollama', 'openai-compatible']);
 
 /**
- * Normalise a provider string read from the DB (or any untrusted source) to
- * the 3-variant LLMProvider type used in the v3 pipeline.
+ * Normalise a provider string read from the DB (or any untrusted source).
  *
- * - Legacy providers ('anthropic', 'openai', etc.) → 'gateway' + console.warn
- * - 'cli-bridge' | 'ollama' | 'gateway' → pass through unchanged
+ * - Legacy providers ('anthropic', 'openai', 'groq', etc.) → 'gateway' + console.warn
+ *   A stored `groq` row is historical (pre-v3 direct SDK). The CLI and Action
+ *   `groq` alias never goes through this function.
+ * - 'cli-bridge' | 'ollama' | 'gateway' | 'openai-compatible' → pass through
  * - Unknown/empty → 'gateway' (safe fallback, never crashes)
  */
 export function normalizeLegacyProvider(
   raw: string | undefined | null,
-): 'gateway' | 'cli-bridge' | 'ollama' {
+): 'gateway' | 'cli-bridge' | 'ollama' | 'openai-compatible' {
   if (!raw) return 'gateway';
 
   if (VALID_PROVIDERS.has(raw)) {
-    return raw as 'gateway' | 'cli-bridge' | 'ollama';
+    return raw as 'gateway' | 'cli-bridge' | 'ollama' | 'openai-compatible';
   }
 
   if (LEGACY_PROVIDER_TO_GATEWAY.has(raw)) {
@@ -807,6 +820,11 @@ async function processReview(
         // whose URL resolves to a private/loopback/metadata address was already
         // dropped, so no unvalidated URL can reach the runtime provider chain here.
         if (entry.gatewayUrl) mapped.gatewayUrl = entry.gatewayUrl;
+        // baseUrl was re-validated above (any entry that carries one). Copy it
+        // only for the provider that reads it. Never log the value or the key.
+        if (normalizedProvider === 'openai-compatible' && entry.baseUrl) {
+          mapped.baseUrl = entry.baseUrl;
+        }
         mappedChain.push(mapped);
       }
 

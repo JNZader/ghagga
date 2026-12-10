@@ -258,9 +258,10 @@ export function createSettingsRouter(db: Database) {
         apiKey?: string;
         cliModel?: string;
         gatewayUrl?: string;
+        baseUrl?: string;
       }>;
 
-      const VALID_SAAS_PROVIDERS = ['cli-bridge', 'gateway'];
+      const VALID_SAAS_PROVIDERS = ['cli-bridge', 'gateway', 'openai-compatible'];
       for (const entry of incomingChain) {
         if (!VALID_SAAS_PROVIDERS.includes(entry.provider)) {
           return c.json(
@@ -273,12 +274,37 @@ export function createSettingsRouter(db: Database) {
         }
       }
 
-      // Strip cliModel for gateway entries (not applicable) and gatewayUrl for non-gateway
+      // Strip fields that do not apply to the selected provider.
       for (const entry of incomingChain) {
         if (entry.provider === 'gateway') {
           entry.cliModel = undefined;
         } else {
           entry.gatewayUrl = undefined;
+        }
+        if (entry.provider !== 'openai-compatible') {
+          entry.baseUrl = undefined;
+        }
+      }
+
+      for (const entry of incomingChain) {
+        if (entry.provider !== 'openai-compatible') continue;
+        if (!entry.model?.trim()) {
+          return c.json(
+            {
+              error: 'VALIDATION_ERROR',
+              message: 'openai-compatible provider requires a model',
+            },
+            400,
+          );
+        }
+        if (!entry.baseUrl?.trim()) {
+          return c.json(
+            {
+              error: 'VALIDATION_ERROR',
+              message: 'openai-compatible provider requires a base URL',
+            },
+            400,
+          );
         }
       }
 
@@ -295,6 +321,16 @@ export function createSettingsRouter(db: Database) {
               'Rejected gateway URL at persist time (SSRF guard)',
             );
             return c.json({ error: 'VALIDATION_ERROR', message: 'Gateway URL not allowed' }, 400);
+          }
+        }
+        if (entry.provider === 'openai-compatible' && entry.baseUrl) {
+          const urlCheck = await validateOutboundUrl(entry.baseUrl);
+          if (!urlCheck.ok) {
+            logger.warn(
+              { repo: repoFullName, user: user.githubLogin, reason: urlCheck.reason },
+              'Rejected base URL at persist time (SSRF guard)',
+            );
+            return c.json({ error: 'VALIDATION_ERROR', message: 'Base URL not allowed' }, 400);
           }
         }
       }
@@ -372,16 +408,32 @@ export function createSettingsRouter(db: Database) {
         }
       }
 
+      for (const entry of incomingChain) {
+        if (entry.provider !== 'openai-compatible') continue;
+        if (!entry.apiKey && !keysByProvider.has(entry.provider)) {
+          return c.json(
+            {
+              error: 'VALIDATION_ERROR',
+              message: 'openai-compatible provider requires an API key',
+            },
+            400,
+          );
+        }
+      }
+
       const mergedChain: DbProviderChainEntry[] = incomingChain.map((entry) => {
         const provider = entry.provider as SaaSProvider;
         // Resolve cliModel: only meaningful for cli-bridge entries
         const cliModel = provider === 'cli-bridge' ? entry.cliModel : undefined;
         // Resolve gatewayUrl: only meaningful for gateway entries
         const gatewayUrl = provider === 'gateway' ? entry.gatewayUrl : undefined;
+        const baseUrl =
+          provider === 'openai-compatible' ? entry.baseUrl?.trim() || undefined : undefined;
 
         if (entry.apiKey) {
           // New key provided → encrypt it and also update the lookup
-          // so subsequent entries of the same provider can reuse it
+          // so subsequent entries of the same provider can reuse it.
+          // The plaintext key is never logged.
           const encrypted = encrypt(entry.apiKey);
           keysByProvider.set(provider, encrypted);
           const result: DbProviderChainEntry = {
@@ -391,6 +443,7 @@ export function createSettingsRouter(db: Database) {
           };
           if (cliModel) result.cliModel = cliModel;
           if (gatewayUrl) result.gatewayUrl = gatewayUrl;
+          if (baseUrl) result.baseUrl = baseUrl;
           return result;
         }
 
@@ -402,6 +455,7 @@ export function createSettingsRouter(db: Database) {
         };
         if (cliModel) result.cliModel = cliModel;
         if (gatewayUrl) result.gatewayUrl = gatewayUrl;
+        if (baseUrl) result.baseUrl = baseUrl;
         return result;
       });
 
@@ -669,9 +723,58 @@ export function createSettingsRouter(db: Database) {
       );
     }
 
-    const validProviders = ['cli-bridge', 'gateway'];
+    const validProviders = ['cli-bridge', 'gateway', 'openai-compatible'];
     if (!validProviders.includes(provider)) {
       return c.json({ error: 'VALIDATION_ERROR', message: `Unknown provider: ${provider}` }, 400);
+    }
+
+    if (provider === 'openai-compatible') {
+      const baseUrlRaw = (body as Record<string, unknown>).baseUrl;
+      const apiKeyRaw = (body as Record<string, unknown>).apiKey;
+      const baseUrl = typeof baseUrlRaw === 'string' ? baseUrlRaw.trim() : '';
+      const apiKey = typeof apiKeyRaw === 'string' ? apiKeyRaw : '';
+      if (!baseUrl) {
+        return c.json({ valid: false, models: [], error: 'Base URL is required' });
+      }
+      const urlCheck = await validateOutboundUrl(baseUrl);
+      if (!urlCheck.ok) {
+        logger.warn(
+          { reason: urlCheck.reason, user: user.githubLogin },
+          'Base URL rejected by SSRF guard',
+        );
+        return c.json({ valid: false, models: [], error: 'Base URL not allowed' });
+      }
+      if (!apiKey) {
+        return c.json({ valid: false, models: [], error: 'API key is required' });
+      }
+      try {
+        const modelsUrl = `${baseUrl.replace(/\/+$/, '')}/models`;
+        const modelsResp = await fetch(modelsUrl, {
+          signal: AbortSignal.timeout(10_000),
+          redirect: 'manual',
+          headers: { Authorization: `Bearer ${apiKey}` },
+        });
+        if (!modelsResp.ok) {
+          return c.json({ valid: false, models: [], error: 'Provider unreachable' });
+        }
+        let models: string[] = [];
+        try {
+          const parsed = (await modelsResp.json()) as { data?: Array<{ id?: unknown }> };
+          if (Array.isArray(parsed.data)) {
+            models = parsed.data
+              .map((item) => (typeof item.id === 'string' ? item.id : ''))
+              .filter((id) => id.length > 0)
+              .slice(0, 50);
+          }
+        } catch {
+          models = [];
+        }
+        return c.json({ valid: true, models });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        logger.warn({ err: msg, user: user.githubLogin }, 'OpenAI-compatible models check failed');
+        return c.json({ valid: false, models: [], error: 'Provider unreachable' });
+      }
     }
 
     // Gateway: validate by checking the provided URL's /health endpoint (if URL is given)

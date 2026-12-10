@@ -21,6 +21,7 @@ describe('isLegacyProvider', () => {
     expect(isLegacyProvider('cli-bridge')).toBe(false);
     expect(isLegacyProvider('ollama')).toBe(false);
     expect(isLegacyProvider('groq')).toBe(false);
+    expect(isLegacyProvider('openai-compatible')).toBe(false);
   });
 
   it('returns false for undefined', () => {

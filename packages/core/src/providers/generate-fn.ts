@@ -9,6 +9,8 @@
  *   - createCLIBridgeGenerateFn — wraps generateViaCLI (child_process)
  *   - createGatewayGenerateFn   — wraps generateViaGateway (HTTP)
  *   - createOllamaGenerateFn    — wraps Ollama via OpenAI-compatible API
+ *   - createOpenAICompatibleGenerateFn — any OpenAI-compatible chat API
+ *   - createGroqGenerateFn — deprecated Groq preset of the compatible client
  */
 
 import { generateViaCLI } from './cli-bridge.js';
@@ -111,5 +113,11 @@ export function createGatewayGenerateFn(options: {
 }
 
 // ─── Factory: Ollama — re-exported from ollama.ts ───────────────
-export { createGroqGenerateFn } from './groq.js';
+export {
+  createGroqGenerateFn,
+  GROQ_DEPRECATION_WARNING,
+  warnGroqProviderDeprecated,
+} from './groq.js';
 export { createOllamaGenerateFn } from './ollama.js';
+export type { OpenAICompatibleGenerateOptions } from './openai-compatible.js';
+export { createOpenAICompatibleGenerateFn } from './openai-compatible.js';

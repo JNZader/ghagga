@@ -136,10 +136,11 @@ All configuration is done via Action inputs in the workflow YAML. The Action doe
 
 | Input            | Required | Default               | Description                                                                                                              |
 | ---------------- | -------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `provider`       | No       | `gateway`             | `gateway`, `cli-bridge`, `ollama`, or `groq`. Legacy names other than `groq` are remapped to `gateway`                   |
-| `model`          | No       | provider default      | Model id. `auto` lets the gateway or CLI pick. Groq defaults to `openai/gpt-oss-120b`                                    |
+| `provider`       | No       | `gateway`             | `gateway`, `openai-compatible`, `cli-bridge`, or `ollama`. `groq` is a deprecated alias of `openai-compatible`. Other legacy names are remapped to `gateway` |
+| `model`          | No       | provider default      | Model id. `auto` lets the gateway or CLI pick. Required for `openai-compatible`. Groq defaults to `openai/gpt-oss-120b` |
+| `base-url`       | No       | —                     | Required for `openai-compatible` (OpenAI-compatible `/v1` root). Ignored by other providers, including deprecated `groq` |
 | `mode`           | No       | `simple`              | `simple`, `workflow`, `consensus`, `diagnostic`, `fan-out`, or `hybrid-4r`                                               |
-| `api-key`        | No       | —                     | Required for `groq`. Credential for `gateway` or `cli-bridge`. Not used by `ollama`                                      |
+| `api-key`        | No       | —                     | Required for `openai-compatible` and deprecated `groq`. Credential for `gateway` or `cli-bridge`. Not used by `ollama`. Never logged |
 | `github-token`   | No       | `${{ github.token }}` | GitHub token for fetching PR diffs and posting comments. Automatic.                                                      |
 | `enabled-tools`  | No       | —                     | Comma-separated list of tools to force-enable (e.g., `ruff,bandit`). Properly forwarded through webhooks in SaaS mode.   |
 | `disabled-tools` | No       | —                     | Comma-separated list of tools to force-disable (e.g., `markdownlint`). Properly forwarded through webhooks in SaaS mode. |
@@ -232,11 +233,24 @@ Uses `node24` runtime (`action.yml` `using: node24`). Static analysis tools are 
     github-token: ${{ secrets.MY_GITHUB_TOKEN }}
 ```
 
-BYOK is `provider: gateway` plus `api-key`, or `provider: groq` plus a Groq API key. Do not set `provider` to `openai`, `anthropic`, `google`, or `qwen`.
+BYOK is `provider: gateway` plus `api-key`, or `provider: openai-compatible` plus `base-url`, `model`, and `api-key`. Do not set `provider` to `openai`, `anthropic`, `google`, or `qwen`.
 
-### Groq
+### OpenAI-compatible
 
-`groq` calls `https://api.groq.com/openai/v1` chat completions. It is not remapped to `gateway`. A failed Groq call fails the Action.
+`openai-compatible` calls any chat API that speaks `/chat/completions` (Groq, OpenRouter, Together, DeepSeek, LM Studio, vLLM). A failed call fails the Action. The API key is never logged.
+
+```yaml
+- uses: JNZader/ghagga@v3.7.0
+  with:
+    provider: openai-compatible
+    base-url: https://api.groq.com/openai/v1
+    model: openai/gpt-oss-120b
+    api-key: ${{ secrets.GROQ_API_KEY }}
+```
+
+### Groq (deprecated)
+
+`groq` is a deprecated alias of `openai-compatible` pinned to `https://api.groq.com/openai/v1`. It is not remapped to `gateway`. `base-url` is ignored. A failed Groq call fails the Action. The Action prints a deprecation warning.
 
 ```yaml
 - uses: JNZader/ghagga@v3.7.0

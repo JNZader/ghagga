@@ -1,10 +1,11 @@
 /**
  * Provider validation and model listing.
  *
- * In ghagga v3 only three providers exist:
- * - `gateway`    — delegates to mcp-llm-bridge (vault-managed credentials)
- * - `cli-bridge` — calls local CLIs directly (Claude, OpenCode, Gemini, Copilot)
- * - `ollama`     — calls a local Ollama instance directly
+ * Providers the dashboard can validate:
+ * - `gateway`             — delegates to mcp-llm-bridge (vault-managed credentials)
+ * - `cli-bridge`          — calls local CLIs directly (Claude, OpenCode, Gemini, Copilot)
+ * - `ollama`              — calls a local Ollama instance directly (rejected in SaaS)
+ * - `openai-compatible`   — any OpenAI-compatible chat API (base URL checked by the route)
  *
  * Legacy SaaS providers (anthropic/openai/google/github/qwen/groq/cerebras/
  * deepseek/openrouter) were removed when the SaaS server was torn down.
@@ -30,6 +31,12 @@ export const CURATED_MODELS: Record<SaaSProvider, string[]> = {
   'cli-bridge': ['auto', 'opencode', 'copilot', 'gemini'],
   gateway: ['auto'],
   ollama: ['llama3', 'llama3.1', 'codellama', 'mistral', 'gemma3', 'qwen2.5-coder'],
+  'openai-compatible': [
+    'gpt-4o-mini',
+    'openai/gpt-oss-120b',
+    'deepseek-chat',
+    'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+  ],
 };
 
 /**
@@ -71,7 +78,8 @@ export interface ValidationResult {
  * - `gateway`    : always valid; the gateway URL is health-checked separately by the
  *                  `/api/settings/validate-provider` route before this function runs.
  * - `cli-bridge` : reports detected local CLI tools + curated OpenCode model suggestions.
- * - `ollama`     : always rejected — Ollama is local-only (CLI/Action), never SaaS.
+ * - `ollama`              : always rejected — Ollama is local-only (CLI/Action), never SaaS.
+ * - `openai-compatible`   : valid here; the route checks the base URL before calling this.
  *
  * `apiKey` is accepted for API compatibility with prior versions but ignored —
  * none of the surviving providers consume one through this code path.
@@ -100,6 +108,9 @@ export async function validateProviderKey(
           models: [],
           error: 'Ollama is not available in the SaaS dashboard. Use CLI or Action instead.',
         };
+      }
+      case 'openai-compatible': {
+        return { valid: true, models: CURATED_MODELS['openai-compatible'] };
       }
       default: {
         const _exhaustive: never = provider;

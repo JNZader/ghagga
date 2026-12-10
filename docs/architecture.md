@@ -127,7 +127,7 @@ GHAGGA migrated from Inngest (SaaS) to BullMQ + Redis (self-hosted). BullMQ elim
 
 ### Provider chain in SaaS mode
 
-Provider chain entries are `gateway`, `cli-bridge`, or `ollama`. A legacy stored name such as `github` is normalized to `gateway` before the call. The CLI and GitHub Action also accept `groq` directly (`https://api.groq.com/openai/v1` chat completions). There is no GitHub Models path that uses the GitHub App installation token, and there is no `models:read` filter in the server. A review without a usable chain degrades to static analysis.
+Provider chain entries are `gateway`, `cli-bridge`, `ollama`, or `openai-compatible` (base URL + API key + model; the base URL is checked with the same outbound-URL guard as a gateway URL). A legacy stored name such as `github`, or a historical stored `groq` row, is normalized to `gateway` before the call. The CLI and GitHub Action also accept `groq` as a deprecated alias of `openai-compatible` (`https://api.groq.com/openai/v1` chat completions). There is no GitHub Models path that uses the GitHub App installation token, and there is no `models:read` filter in the server. A review without a usable chain degrades to static analysis.
 
 ### Binary Execution for Static Analysis
 

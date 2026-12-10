@@ -20,14 +20,16 @@ export type { BlastRadiusDiagram, ReviewFinding, ReviewMode, ReviewStatus };
  * - gateway: delegates to mcp-llm-bridge (recommended for server/action)
  * - cli-bridge: calls local CLIs directly (Claude, OpenCode, Gemini, Copilot) — CLI only
  * - ollama: calls local Ollama instance directly (no subprocess, OpenAI-compatible)
+ * - openai-compatible: any OpenAI-compatible chat API (base URL + API key + model)
  *
  * Migration: 'anthropic', 'openai', 'google', etc. → set provider: 'gateway' and
- * configure credentials in mcp-llm-bridge vault.
+ * configure credentials in mcp-llm-bridge vault. `groq` remains a deprecated
+ * CLI/Action alias of `openai-compatible` and is not a SaaS chain id.
  */
-export type LLMProvider = 'gateway' | 'cli-bridge' | 'ollama';
+export type LLMProvider = 'gateway' | 'cli-bridge' | 'ollama' | 'openai-compatible';
 
 /** Providers available in the SaaS dashboard */
-export type SaaSProvider = 'gateway' | 'cli-bridge' | 'ollama';
+export type SaaSProvider = 'gateway' | 'cli-bridge' | 'ollama' | 'openai-compatible';
 
 // ─── User ───────────────────────────────────────────────────────
 
@@ -140,6 +142,8 @@ export interface ProviderChainView {
   cliModel?: string;
   /** Gateway base URL. Only present for gateway entries. */
   gatewayUrl?: string;
+  /** OpenAI-compatible API root. Only present for openai-compatible entries. */
+  baseUrl?: string;
 }
 
 /** Chain entry for updates (sent to PUT /api/settings) */
@@ -151,6 +155,8 @@ export interface ProviderChainUpdate {
   cliModel?: string;
   /** Gateway base URL. Only meaningful when provider === 'gateway'. */
   gatewayUrl?: string;
+  /** OpenAI-compatible API root. Only meaningful when provider === 'openai-compatible'. */
+  baseUrl?: string;
 }
 
 /** Provider validation response from POST /api/providers/validate */

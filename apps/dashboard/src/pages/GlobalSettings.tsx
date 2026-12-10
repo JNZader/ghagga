@@ -113,6 +113,7 @@ export function GlobalSettings() {
             entry.provider === 'gateway',
           cliModel: entry.cliModel,
           gatewayUrl: entry.gatewayUrl,
+          baseUrl: entry.baseUrl,
         })),
       );
     }
@@ -129,6 +130,9 @@ export function GlobalSettings() {
       ...(entry.apiKey.trim() ? { apiKey: entry.apiKey.trim() } : {}),
       ...(entry.provider === 'cli-bridge' && entry.cliModel ? { cliModel: entry.cliModel } : {}),
       ...(entry.provider === 'gateway' && entry.gatewayUrl ? { gatewayUrl: entry.gatewayUrl } : {}),
+      ...(entry.provider === 'openai-compatible' && entry.baseUrl?.trim()
+        ? { baseUrl: entry.baseUrl.trim() }
+        : {}),
     }));
 
     await updateSettings.mutateAsync({
