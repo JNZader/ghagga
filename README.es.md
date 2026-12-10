@@ -2,24 +2,19 @@
   <img src="assets/logo.svg" alt="GHAGGA Logo" width="180" height="180" />
 </p>
 
-<h1 align="center">GHAGGA</h1>
-
-<p align="center">
-  <strong>Code review con IA que aprende tu proyecto — orquestación multi-agente, 17 herramientas de análisis estático y memoria de reviews persistente.</strong>
-</p>
+<h1 align="center">GHAGGA: code review con IA que corre primero el análisis estático y recuerda tu proyecto</h1>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/ghagga"><img src="https://img.shields.io/npm/v/ghagga?color=blue" alt="npm version" /></a>
   <a href="https://github.com/JNZader/ghagga/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/JNZader/ghagga/ci.yml?branch=main&label=CI" alt="CI status" /></a>
-  <img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT" />
-  <img src="https://img.shields.io/badge/node-%3E%3D22.22.2-black" alt="Node.js >= 22.22.2" />
-  <img src="https://img.shields.io/badge/TypeScript-strict-blue" alt="TypeScript strict" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT" /></a>
 </p>
 
 <p align="center">
   <a href="https://ghagga.javierzader.com/"><strong>Sitio web</strong></a> ·
   <a href="https://ghagga.javierzader.com/docs/"><strong>Documentación</strong></a> ·
   <a href="https://ghagga.javierzader.com/app/"><strong>Dashboard en vivo</strong></a> ·
+  <a href="https://www.npmjs.com/package/ghagga"><strong>npm</strong></a> ·
   <a href="https://github.com/apps/ghagga-review/installations/new"><strong>Instalar GitHub App</strong></a>
 </p>
 
@@ -27,95 +22,225 @@ Read this in: [English](README.md) · [Español](README.es.md)
 
 ---
 
-GHAGGA es un sistema de code review con IA listo para producción — no un wrapper de prompts. Un solo motor de review, cuatro superficies de entrega: una **GitHub App** hosteada, una **GitHub Action**, una **CLI** para review local antes del push y un despliegue **self-hosted** completo con Docker.
+## El problema
 
-Lo que lo hace distinto:
-- **El análisis estático corre primero.** 17 herramientas deterministas (Semgrep, Trivy, Gitleaks, Ruff, clippy, …) detectan problemas conocidos antes de gastar un solo token de LLM. Los hallazgos se inyectan en el prompt del review para que el modelo dedique su atención a la lógica y la arquitectura, no al lint.
-- **Recuerda.** Decisiones, bugfixes y patrones del pasado persisten entre reviews (PostgreSQL, SQLite o [Engram](https://github.com/Gentleman-Programming/engram)) y se realimentan hacia los siguientes — con búsqueda full-text, decaimiento de fuerza (strength decay) y limpieza de datos sensibles.
-- **Seis estrategias de orquestación.** Desde una única pasada rápida hasta fan-out multi-agente y `hybrid-4r`, elegida por review según el tradeoff costo/confianza que quieras.
-- **Preguntar por qué, aparte del review.** En la GitHub App, un repositorio con la opción activada acepta `/ghagga explain <pregunta>` en un comentario de maintainer y publica una respuesta sin hallazgos en ese pull request. No aprueba, no pide cambios y no añade un séptimo modo de review. Ver [PR explanations](docs/pr-explanations.md).
-- **Núcleo forge-agnóstico.** El motor de review habla mediante ports neutrales al proveedor. La CLI publica los hallazgos en **pull requests de GitHub** (`--pr`) y **merge requests de GitLab** (`--mr`). Gitea existe como kind en los tipos del port. No hay adapter de Gitea.
-- **Sin infraestructura de runners.** El modo server inyecta un workflow inline de GitHub Actions en cada repo objetivo y lo dispara — el análisis pesado corre sobre los minutos de CI gratuitos del propio repo, asegurado con secrets HMAC por despacho.
+Revisar a mano cada pull request no escala, y pasarle el diff a un LLM tiene dos problemas que se repiten: el modelo gasta atención en lint, estilo y vulnerabilidades conocidas que las herramientas deterministas ya detectan, y arranca de cero en cada PR porque no recuerda las decisiones, los patrones y los bugs encontrados en reviews anteriores.
 
-## En números
+## Contexto
 
-|                          |                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------- |
-| **Código de producción** | ~62.000 líneas de TypeScript estricto en 8 workspaces                           |
-| **Código de tests**      | ~73.000 líneas — _más código de tests que de producción_                        |
-| **Suite de tests**       | 4.500+ casos de test en 231 archivos (Vitest), más mutation testing con Stryker |
-| **Análisis estático**    | 17 herramientas — 7 siempre activas, 10 autodetectadas por stack                |
-| **Modos de review**      | 6 estrategias de orquestación (`simple` hasta `hybrid-4r`)                      |
-| **Distribución**         | GitHub App (SaaS) · GitHub Action · CLI de npm · self-hosted con Docker         |
+GHAGGA es un proyecto personal inspirado en [Gentleman Guardian Angel (GGA)](https://github.com/Gentleman-Programming/gentleman-guardian-angel) y [Engram](https://github.com/Gentleman-Programming/engram), de Gentleman Programming.
 
-## Arquitectura
+El mismo motor de review se entrega de cuatro formas: una **GitHub App** hosteada, una **GitHub Action**, una **CLI** en npm para revisar localmente antes del push y un stack **self-hosted** con Docker.
 
-Un núcleo reutilizable es dueño del pipeline de review; adaptadores finos traducen el transporte y la IO. `ghagga-core` no sabe nada de HTTP, de la auth del dashboard ni del render en terminal, y `ghagga-forge` evita que sepa si está hablando con GitHub o GitLab.
+## Cómo funciona
 
-```mermaid
-graph TB
-  subgraph Distribution["Distribution Layer"]
-    Server["Server<br/>Hono + BullMQ"]
-    Action["GitHub Action"]
-    CLI["CLI"]
-  end
+Cada review pasa por el mismo pipeline, se inicie por donde se inicie:
 
-  subgraph Worker["Async Worker"]
-    BullMQ["BullMQ Worker<br/>Review Jobs"]
-  end
-
-  subgraph Inline["Inline Workflow (per target repo)"]
-    InlineYml[".github/workflows/ghagga.yml<br/>injected by server"]
-    InlineTools["Static Analysis<br/>on the repo's own runner"]
-  end
-
-  subgraph Core["ghagga-core"]
-    SA["Static Analysis<br/>17-tool registry"]
-    Agents["AI Agents<br/>6 review modes"]
-    Memory["Memory<br/>Search / Persist / Decay / Versioning"]
-    Scope["Scope<br/>Tree-sitter symbol extraction"]
-  end
-
-  subgraph Forge["ghagga-forge"]
-    Ports["Forge-agnostic ports<br/>GitHub / GitLab adapters"]
-  end
-
-  subgraph DB["ghagga-db"]
-    PG["PostgreSQL 16<br/>+ tsvector FTS"]
-    Crypto["AES-256-GCM<br/>Encryption"]
-  end
-
-  Server -- enqueue --> BullMQ
-  BullMQ --> Core
-  BullMQ -- "inject + workflow_dispatch" --> InlineYml
-  InlineYml --> InlineTools
-  InlineTools -- "HMAC-signed callback" --> Server
-  Action --> Core
-  CLI --> Core
-  Core --> Forge
-  Core --> DB
-```
-
-Todos los reviews siguen el mismo pipeline, sin importar el punto de entrada:
+1. **Leer y preparar el diff.** GHAGGA valida el diff, filtra archivos generados o irrelevantes, detecta los stacks tecnológicos y fija un presupuesto de tokens.
+2. **Primero el análisis estático (capa 0).** Un registro de 17 herramientas deterministas corre antes de cualquier llamada al LLM (7 siempre activas, 10 que se activan solas según el stack). Sus hallazgos se agregan al prompt del review, así el modelo se puede concentrar en la lógica y la arquitectura.
+3. **Búsqueda en memoria.** Se recuperan de la memoria del proyecto las observaciones relevantes de reviews anteriores (decisiones, patrones, bugfixes, arquitectura) y se suman como contexto.
+4. **Agentes de IA.** Corre uno de 6 modos de orquestación, desde una sola pasada (`simple`) hasta fan-out multi-agente con lentes (`fan-out`, `hybrid-4r`). A los modelos se llega por `gateway` ([mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge)), `cli-bridge` (CLIs locales), `ollama` o `groq`.
+5. **Publicar y aprender.** Los hallazgos se combinan en un solo resultado y se publican en el pull request: comentarios inline solo para hallazgos críticos y altos, más un comentario de resumen que se edita en el lugar. En la GitHub App, GHAGGA además publica un check run `ghagga/security` y sube un reporte SARIF a GitHub code scanning. Los hallazgos significativos se guardan en memoria para el próximo review, después de que un filtro de privacidad saque los secretos.
 
 ```mermaid
 flowchart LR
-  DIFF["diff"] --> VAL["validate"]
-  VAL --> PARSE["parse & filter"]
-  PARSE --> STACKS["detect stacks"]
-  STACKS --> BUDGET["token budget"]
-  BUDGET --> SA["static analysis + memory search"]
-  SA --> AGENTS["agent execution"]
-  AGENTS --> MERGE["merge findings"]
-  MERGE --> MEM["persist memory"]
-  MEM --> RESULT["ReviewResult"]
+  DIFF["diff"] --> PREP["preparar y presupuesto de tokens"]
+  PREP --> SA["análisis estático<br/>registro de 17 herramientas"]
+  SA --> MEM["búsqueda en memoria"]
+  MEM --> AGENTS["agentes de IA<br/>6 modos"]
+  AGENTS --> PUB["comentarios en el PR · check de seguridad · SARIF"]
+  AGENTS --> SAVE["guardar en memoria<br/>(secretos redactados)"]
 ```
 
-El pipeline degrada con elegancia: herramientas ausentes, memoria inalcanzable o un LLM sin configurar nunca hacen fallar un review de forma dura.
+## Características
 
-## Arranque rápido
+### Formas de usar GHAGGA
 
-**GitHub App (hosteada)** — instalá la [App](https://github.com/apps/ghagga-review/installations/new), configurá tu cadena de proveedores en el [dashboard](https://ghagga.javierzader.com/app/) y abrí un PR.
+El mismo motor de review está disponible por cuatro canales:
+
+| Canal | Cómo corre | Qué te da |
+| --- | --- | --- |
+| **GitHub App** (hosteada) | Revisa los pull requests solo, cuando se abren o se actualizan. También podés volver a disparar un review comentando `ghagga review` en el PR | Comentario de resumen, comentarios inline, `/ghagga explain`, el check run `ghagga/security`, subida de SARIF a code scanning y un dashboard para configurar todo. El análisis estático corre en el runner de GitHub Actions de tu propio repo, con un workflow inline |
+| **GitHub Action** | Un paso en tu propio workflow (`JNZader/ghagga@v3`) | Comentario de review en el PR, memoria de reviews cacheada entre corridas con `@actions/cache` y salidas `status` y `findings-count` para los pasos siguientes |
+| **CLI** (`npm install -g ghagga`) | Localmente, antes de hacer push | Review de cambios locales o en staging, publicación en PRs de GitHub (`--pr`), MRs de GitLab (`--mr`) o un issue de GitHub (`--issue`), salida SARIF/JSON/Markdown, git hooks, health, audit, grafo de dependencias, memoria, triage, descartes y feedback |
+| **Self-hosted** (Docker Compose) | Tu propio server, worker, PostgreSQL y Redis, con tu propia GitHub App | La experiencia de la GitHub App y el dashboard en tu propia infraestructura |
+
+### Modos de review y lentes
+
+Seis modos te dejan elegir entre costo y profundidad:
+
+| Modo | Cómo funciona | Llamadas relativas al LLM | Mejor para |
+| --- | --- | :--: | --- |
+| `simple` | Una sola pasada del LLM | ~1x | PRs chicos, feedback rápido |
+| `consensus` | 3 posturas (abogado / crítico / observador) más un voto algorítmico | ~3x | Decisiones de aprobación que necesitan alta confianza |
+| `fan-out` | 5 lentes incluidas (seguridad, performance, manejo de errores, tipado, accesibilidad) en paralelo, combinadas por severidad | ~5x | Cobertura amplia por categoría |
+| `workflow` | 5 especialistas en paralelo (alcance, estándares de código, manejo de errores, seguridad, performance) más un paso de síntesis | ~6x | Reviews exhaustivos desde varios ángulos |
+| `diagnostic` | De 1 a 5 hipótesis ordenadas sobre posibles bugs, cada una con pasos de verificación y un nivel de confianza | variable | Profundizar en cambios sospechosos |
+| `hybrid-4r` | `fan-out` con `pinLensesToFirst` forzado, así todas las lentes usan el primer proveedor de la cadena | ~5x | Mantener todas las lentes en un motor mientras las voces contrarian y refuter usan otros |
+
+- **Lentes propias.** Sumá tus propias lentes con `--lenses` y `--lens-dir` (directorio por defecto `.ghagga/lenses/`).
+- **Voces contrarian y refuter (opcionales).** `contrarianCount` suma voces sin lente que revisan todo el diff. `refuterCount` suma voces que intentan refutar los hallazgos críticos; un hallazgo refutado por 2 de K votos queda marcado como refutado y sigue en el comentario dentro de un bloque colapsado, con el motivo.
+- **Voto con varios motores.** En la CLI, un `providerChain` en `.ghagga.json` manda cada voz de `consensus` o `fan-out` a un motor distinto a través de mcp-llm-bridge, así los votos vienen de modelos distintos.
+- **Ancla de commit.** `--anchor <sha>` hace fallar el review antes de empezar si HEAD no es ese commit, así un review nunca corre sobre la revisión equivocada.
+
+La columna "llamadas relativas al LLM" viene del README anterior. Cuenta llamadas al LLM comparadas con `simple` y no es un gasto medido.
+
+### Análisis estático (capa 0)
+
+Las herramientas deterministas corren antes de cualquier llamada al LLM, y sus hallazgos se agregan al prompt del review. Todas las herramientas son opcionales: si alguna no está instalada, se saltea y el review sigue. `--quick` corre solo el análisis estático, sin LLM.
+
+| Stack | Herramientas | Qué revisan |
+| --- | --- | --- |
+| Siempre activas (7) | Semgrep | Patrones de seguridad |
+| | Trivy | Dependencias vulnerables (SCA) y licencias |
+| | Gitleaks | Secretos filtrados |
+| | ShellCheck | Scripts de shell |
+| | CPD | Código duplicado |
+| | markdownlint | Documentación Markdown |
+| | Lizard | Complejidad ciclomática |
+| Python | Ruff, Bandit | Linting, seguridad en Python |
+| Go | golangci-lint | Análisis de código Go |
+| JavaScript / TypeScript | Biome | Linting |
+| Rust | clippy | Linting |
+| Java | PMD | Calidad de código |
+| PHP | Psalm | Análisis estático |
+| Docker | Hadolint | Dockerfiles |
+| GitHub Actions | zizmor | Seguridad de workflows |
+| Vía MCP | SonarQube | Issues de SonarQube, solo cuando hay un servidor MCP configurado |
+
+Son 17 herramientas: 7 siempre activas y 10 que se activan solas según el stack. Podés forzar o desactivar herramientas con `--enable-tool` / `--disable-tool`, o con `enabledTools` / `disabledTools` en `.ghagga.json`. También podés sumar tus propias reglas de Semgrep con `customRules`.
+
+### Memoria de proyecto
+
+- **Busca antes, guarda después.** Antes de un review, se agregan al prompt las observaciones relevantes de reviews anteriores. Después, los hallazgos significativos se guardan como una de 7 observaciones tipadas (`decision`, `pattern`, `bugfix`, `learning`, `architecture`, `config`, `discovery`), con deduplicación.
+- **Decaimiento.** Las observaciones viejas pierden fuerza, así salen del contexto en vez de quedarse ahí para siempre.
+- **Búsqueda semántica (opcional).** Con un proveedor de embeddings (API `openai-compatible` o un modelo `local`), se combinan los candidatos por palabra clave y por vector, así la memoria encuentra observaciones que dicen lo mismo con otras palabras. Sin proveedor, la búsqueda sigue siendo por palabra clave. `ghagga memory backfill` genera los embeddings de las observaciones viejas.
+- **Versionado.** Branch, snapshot, merge y rollback sobre la memoria, estilo git, con detección de observaciones contradictorias durante un merge.
+- **Backends.** PostgreSQL (`tsvector`) en el server, SQLite (FTS5) en la CLI y la Action, o Engram por HTTP.
+- **Gestión desde la CLI o el dashboard.** `ghagga memory list | search | show | delete | stats | clear | backfill`, o la página de Memoria del dashboard (búsqueda, filtros, estadísticas y borrado con confirmación progresiva).
+- **Redacción de secretos.** 25 patrones sacan API keys (Anthropic, OpenAI, AWS, Google, SendGrid, Stripe), tokens de GitHub y GitLab, tokens de npm, tokens de Slack, JWTs, claves privadas PEM/SSH, asignaciones de contraseñas y contraseñas dentro de URLs antes de escribir cualquier cosa en memoria.
+
+### Grafo de código, blast radius y contexto
+
+- **`ghagga index`** arma un grafo de dependencias del repo (`.ghagga/graph.json`) con indexadores SCIP. Cubre 8 lenguajes: Go, TypeScript/JavaScript, Rust y Python son estables; Java y Kotlin son pesados porque necesitan un build; C# y PHP son experimentales. Detecta proyectos en subdirectorios.
+- **Blast radius.** Cuando existe el grafo, el review acota el alcance a los archivos afectados por el cambio, y los comentarios de review y el dashboard muestran un diagrama Mermaid del blast radius (archivos cambiados, sus dependientes y tests). Se desactiva con `--no-blast-radius`.
+- **Vecindario del grafo.** Una sección del prompt lista los importadores directos, los imports y los símbolos exportados de cada archivo cambiado, así el modelo ve cómo se conecta el cambio con el resto del código. Se desactiva con `--no-graph-context`.
+- **Scoping por símbolo.** tree-sitter extrae los símbolos cambiados, así el review se concentra en lo que realmente cambió.
+
+### Qué publica el review
+
+- **Comentario de resumen** en el PR con un estado (`PASSED`, `FAILED`, `NEEDS_HUMAN_REVIEW` o `SKIPPED`), un resumen y los hallazgos por severidad. Se edita en el lugar en cada review nuevo y, si hay un review anterior, lista los hallazgos que desaparecieron desde entonces.
+- **Comentarios inline solo para hallazgos críticos y altos.** Cada uno incluye una sección colapsada "How to verify" y un prompt colapsado que un agente de IA puede usar para corregir el hallazgo.
+- **Hallazgos de seguridad con evidencia.** Un hallazgo de seguridad tiene que incluir fuente, camino, guarda faltante y sink, cada uno con archivo y línea, antes de publicarse como abierto. La lente de seguridad también informa alcanzabilidad (`external`, `internal`, `unreachable`) y explotabilidad (`trivial`, `moderate`, `difficult`, `theoretical`).
+- **Check run `ghagga/security`** (GitHub App). Falla cuando hay un hallazgo de seguridad igual o superior a un umbral configurable (crítico por defecto).
+- **SARIF.** La GitHub App sube un reporte SARIF a GitHub code scanning, y la CLI puede escribir SARIF con `ghagga review --output sarif`.
+- **Pie de costo.** El comentario termina con el costo del review calculado a partir del uso de tokens, con el desglose medido de entrada/salida cuando el proveedor lo informa.
+- **Salida concisa.** Cada voz de review recibe una directiva de estilo para hallazgos cortos que empiezan por el veredicto. Se desactiva con `--no-compress-output`.
+
+### Aprender de tu feedback
+
+- **`ghagga dismiss <hash>`** marca un hallazgo para que no aparezca en reviews futuros. Los hallazgos descartados se agregan al prompt como ejemplos de "no sugerir".
+- **`ghagga feedback <pr-url> <hash> <accepted|rejected|modified>`** registra qué hiciste con un hallazgo, y `ghagga feedback rules` muestra las reglas de mejora derivadas de ese feedback.
+
+### Salud del proyecto, auditorías y git hooks
+
+- **`ghagga health`** corre localmente las herramientas estáticas siempre activas, sin autenticación, y da un puntaje de 0 a 100 con una nota de la A a la F, la tendencia desde la última corrida y recomendaciones ordenadas por impacto.
+- **`ghagga audit`** hace una auditoría de seguridad y calidad de código de todo el proyecto. Puede sumar un informe ejecutivo del LLM, o quedarse solo en lo estático con `--quick`, y puede guardar el resultado en un archivo de historial.
+- **Digest nocturno de salud** (server, opcional por repo). Todas las noches a las 03:00 UTC publica o actualiza un issue con los hallazgos del período contados por severidad, la tendencia y los archivos más riesgosos.
+- **`ghagga hooks install`** instala los hooks `pre-commit` (revisa los cambios en staging) y `commit-msg` (valida el formato del mensaje de commit, con un chequeo de calidad opcional del LLM).
+
+### Triage de issues
+
+- **CLI: `ghagga triage`.** Triage de issues de GitHub y GitLab que conoce el código: ubica el código relacionado, puede intentar reproducir el issue en la app en vivo con Playwright (`--reproduce`), busca duplicados contra issues ya triageados en memoria y redacta un análisis técnico y una respuesta para el cliente. Los borradores esperan en una cola local que revisás desde la CLI o una UI web local (`ghagga triage serve`). No se publica nada hasta que corrés `approve`.
+- **GitHub App: `/ghagga triage`.** Un maintainer (`OWNER`, `MEMBER` o `COLLABORATOR`) lo comenta en un issue común. El borrador se aprueba o se rechaza en la página Issue Triage del dashboard. La documentación marca este camino de la App como bloqueado para release hasta que se despliegue el server y se otorgue el permiso `issues` ([docs/issue-triage.md](docs/issue-triage.md)).
+
+### Explicaciones: `/ghagga explain`
+
+En la GitHub App, un repositorio que lo habilita acepta `/ghagga explain <pregunta>` de un maintainer en un pull request y responde con una explicación, sin hallazgos. No aprueba ni pide cambios, no es un modo de review y no está disponible en GitLab ([docs/pr-explanations.md](docs/pr-explanations.md)).
+
+### Proveedores de LLM
+
+| Proveedor | Cómo llega al modelo | Disponible en |
+| --- | --- | --- |
+| `gateway` | A través de [mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge), que centraliza credenciales y ruteo. `ghagga login` guarda este proveedor | App/dashboard, Action, CLI |
+| `cli-bridge` | CLIs locales como Claude, Codex, Gemini, Copilot u OpenCode | App/dashboard, Action, CLI |
+| `ollama` | Un modelo local de Ollama, sin API key | App/dashboard, Action, CLI |
+| `groq` | Chat completions de Groq, con `GROQ_API_KEY` | CLI, Action |
+
+En el server y el dashboard, una **cadena de proveedores** ordenada funciona como fallback: si un proveedor falla, se prueba el siguiente. Las cadenas se pueden definir por repo o globalmente para toda la instalación.
+
+### Dashboard
+
+Una aplicación web con login de GitHub:
+
+- **Reviews:** historial y detalle de reviews, incluido el diagrama de blast radius.
+- **Issue Triage:** aprobar, editar o rechazar borradores de triage.
+- **Memoria:** navegar, buscar y borrar observaciones.
+- **Settings y Global Settings:** cadena de proveedores, modo de review, review con IA activado o no, activación de herramientas de análisis estático, patrones de ignorado, explicaciones de PR, por repo o para toda la instalación.
+
+### Configuración
+
+- **`.ghagga.json`** en la raíz del repo define el modo, el proveedor, el modelo, las herramientas activadas y desactivadas, las reglas propias de Semgrep, los patrones de ignorado, el nivel de review y la cadena de proveedores. Prioridad: flags de la CLI > archivo de configuración > valores por defecto.
+- **Niveles de review:** `soft` (solo críticos y altos), `normal` (por defecto) y `strict` (todo, incluidos estilo y nombres).
+- **Patrones de ignorado:** los lock files, `*.md`, `*.txt`, `.gitignore` y `LICENSE` quedan fuera del diff por defecto, y podés sumar los tuyos.
+- **Configuración confiable:** la configuración, las lentes y el grafo de dependencias se leen solo desde la rama por defecto o una rama protegida, no desde el head del PR, así un fork no puede cambiar cómo se lo revisa.
+
+Listas completas de opciones: [Configuration](https://ghagga.javierzader.com/docs/configuration) · [CLI](https://ghagga.javierzader.com/docs/cli) · [GitHub Action](https://ghagga.javierzader.com/docs/github-action)
+
+### Seguridad
+
+| Control | Implementación |
+| --- | --- |
+| API keys de proveedores | Cifrado AES-256-GCM en reposo, claves por instalación |
+| Webhooks de GitHub | HMAC-SHA256 con comparación en tiempo constante |
+| Callbacks de runners | Secrets HMAC derivados por despacho + TTL con timestamp embebido |
+| Escrituras en memoria | Redacción de secretos (25 patrones) |
+| URLs salientes del gateway | Guardia SSRF: validación de rangos IP + DNS al guardar, revalidada al ejecutar |
+| Prompts del LLM | Límite de confianza: el contenido del repo, la memoria, los hallazgos previos y el texto de los issues se encuadran y sanean como entrada no confiable |
+| Cola de jobs | Las credenciales nunca entran en los payloads de Redis; los workers vuelven a buscar las claves cifradas en PostgreSQL |
+| Workflow inyectado | `permissions: contents: read`, enmascarado de secrets, normalización de salida |
+| Suite de tests de seguridad | Detección de manipulación del cifrado, corrección de HMAC, sin loguear secrets, sin eval, chequeos de prototype pollution |
+
+Reportes de vulnerabilidades: ver [SECURITY.md](SECURITY.md).
+
+## Stack, y para qué está cada pieza
+
+| Pieza | Para qué está |
+| --- | --- |
+| TypeScript (strict), pnpm + Turborepo | Un solo lenguaje y un solo runtime para todo el monorepo (v1 necesitaba tres) |
+| `ghagga-core` | El motor de review: registro de análisis estático, agentes, memoria y scoping con tree-sitter. No sabe nada de HTTP ni de terminales |
+| `ghagga-forge` | Ports independientes del forge con adapters para GitHub y GitLab, así el core no sabe con qué forge habla |
+| `ghagga-db` (PostgreSQL 16 + Drizzle) | Almacenamiento del server: historial de reviews, memoria con búsqueda full-text y cifrado AES-256-GCM de las API keys de los proveedores |
+| SQLite (FTS5) | Memoria local para la CLI y la Action, sin necesidad de server |
+| Hono + BullMQ + Redis | API del server y jobs de review asincrónicos |
+| React 19 + Vite + Tailwind 4 | Dashboard: cadenas de proveedores, historial de reviews, navegador de memoria |
+| GitHub Actions (workflow inline) | En modo server, el análisis estático pesado corre en el runner del propio repo objetivo, así el server de la API no necesita herramientas de análisis ni RAM extra |
+| Vitest + Stryker | Tests unitarios y de integración, más mutation testing en core, server y Action |
+
+## En números
+
+Medido el 10/12/2026 sobre `main` en `ea88fa8`, que es el release v3.9.0.
+
+| | Valor | Fuente |
+| --- | --- | --- |
+| Versión publicada | 3.9.0 en npm (`ghagga`, `ghagga-core`, `ghagga-db`, `ghagga-forge`), publicada el 26/11/2026 | [registro de npm](https://registry.npmjs.org/ghagga), [release v3.9.0 en GitHub](https://github.com/JNZader/ghagga/releases/tag/v3.9.0) |
+| Tests | 7.830 pasaron, 4 salteados, en 371 archivos de test (Vitest) | `pnpm exec turbo test` corrido localmente sobre `main` |
+| Herramientas de análisis estático | 17 (7 siempre activas, 10 autodetectadas por stack) | `packages/core/src/tools/plugins/` |
+| Modos de review | 6 (`simple`, `workflow`, `consensus`, `diagnostic`, `fan-out`, `hybrid-4r`) | `ReviewMode` en `packages/core/src/types.ts` |
+| Patrones de redacción de secretos | 25, aplicados antes de escribir cualquier cosa en memoria | `packages/core/src/memory/privacy.ts` |
+| Monorepo | 9 paquetes de workspace (5 en `packages/`, 4 en `apps/`) | `pnpm-workspace.yaml` |
+| Calidad de los reviews (precisión, recall, falsos positivos) | [a medir: no hay una evaluación publicada de la calidad de los reviews] | — |
+
+## Límites
+
+- **No hay benchmark de calidad.** No hay una medición publicada de cuán acertados son los hallazgos de GHAGGA ni de cuántos falsos positivos produce. La suite de tests mide que el código se comporta como está especificado, no que los reviews sean correctos.
+- **Depende del modelo y de las herramientas estáticas que tengas.** La calidad del review depende del LLM que configures, y cada herramienta estática se saltea si no está instalada. SonarQube solo corre en modo server, a través de un servidor MCP.
+- **Las explicaciones son solo para GitHub y opcionales.** `/ghagga explain <pregunta>` funciona en la GitHub App, en los repositorios donde está habilitado. No se acepta en merge requests de GitLab ([docs/pr-explanations.md](docs/pr-explanations.md)).
+- **Las funciones de seguridad de v3.9.0 piden permisos nuevos.** El check run `ghagga/security` y la subida de SARIF necesitan `checks: write` y `security_events: write`, y las instalaciones existentes de la GitHub App tienen que aprobarlos de nuevo.
+
+## Instalación y uso
+
+**GitHub App (hosteada):** instalá la [App](https://github.com/apps/ghagga-review/installations/new), configurá tu cadena de proveedores en el [dashboard](https://ghagga.javierzader.com/app/) y abrí un pull request.
 
 **GitHub Action:**
 
@@ -132,10 +257,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: JNZader/ghagga@v3.7.0
+      - uses: JNZader/ghagga@v3
 ```
 
-**CLI** — revisá tus cambios locales antes de que lleguen a CI:
+`@v3` es el tag mayor móvil y hoy apunta a v3.9.0. Fijá `@v3.9.0` si querés una versión exacta.
+
+**CLI** (requiere Node.js >= 22.22.2):
 
 ```bash
 npm install -g ghagga
@@ -144,121 +271,96 @@ ghagga review --staged          # revisar cambios en staging
 ghagga review --mode consensus  # voto multi-agente
 ghagga review --pr 42           # revisar un PR de GitHub y publicar los hallazgos
 ghagga review --mr 42           # revisar un merge request de GitLab y publicar los hallazgos
+ghagga review --output sarif    # salida SARIF
 ghagga health --top 10          # score de salud del proyecto
 ghagga hooks install            # hooks de pre-commit + commit-msg
 ```
 
-**Self-hosted** — stack completo con server, worker, PostgreSQL y Redis:
+**Self-hosted** (server, worker, PostgreSQL y Redis):
 
 ```bash
 git clone https://github.com/JNZader/ghagga.git
 cd ghagga
-cp .env.example .env
+cp .env.example .env   # completá las variables marcadas [REQUIRED]
 docker compose up -d
 ```
 
 Guías completas de setup: [Quick Start](https://ghagga.javierzader.com/docs/quick-start) · [GitHub Action](https://ghagga.javierzader.com/docs/github-action) · [CLI](https://ghagga.javierzader.com/docs/cli) · [Configuration](https://ghagga.javierzader.com/docs/configuration)
 
-## Modos de review
+## Referencia
 
-Seis estrategias con tradeoffs de costo/confianza explícitos:
+### Arquitectura
 
-| Modo         | Cómo funciona                                                                                                                       | Costo en tokens | Ideal para                                                         |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- | :-------------: | ------------------------------------------------------------------ |
-| `simple`     | Una sola pasada de LLM                                                                                                              |       ~1x       | PRs chicos, feedback rápido                                        |
-| `consensus`  | 3 posturas (advocate / critic / observer) + voto algorítmico                                                                        |       ~3x       | Decisiones de aprobación de alta confianza                         |
-| `fan-out`    | 5 lentes independientes (seguridad, tipado, performance, a11y, manejo de errores) fusionadas por severidad                          |       ~5x       | Cobertura amplia por categoría, lentes propias                     |
-| `workflow`   | 5 especialistas en paralelo + paso de síntesis                                                                                      |       ~6x       | Reviews minuciosos multi-ángulo                                    |
-| `diagnostic` | Análisis por hipótesis, con pasos de verificación para cada una                                                                     |      varía      | Escarbar en cambios sospechosos                                    |
-| `hybrid-4r`  | Fan-out con `pinLensesToFirst` forzado. Contrarians, refuters y `--anchor` siguen siendo opt-in. `metadata.mode` queda en `fan-out` |       ~5x       | Un motor para todos los lentes y otras familias en voces sin lente |
-
-`fan-out` es el caballo de batalla multi-agente: lentes independientes revisan el mismo diff en paralelo y después los hallazgos se fusionan por severidad en un único resultado. Podés aportar lentes propias con `--lenses` y `--lens-dir`.
+Un core reutilizable es dueño del pipeline de review; adapters finos traducen transporte e IO. `ghagga-core` no sabe nada de HTTP, de la autenticación del dashboard ni del renderizado en terminal, y `ghagga-forge` evita que sepa si habla con GitHub o con GitLab.
 
 ```mermaid
-flowchart TD
-  DIFF["PR diff + memory context"] --> FO["fan-out mode"]
-  FO --> SEC["Security lens"]
-  FO --> TYP["Typing lens"]
-  FO --> PERF["Performance lens"]
-  FO --> A11Y["a11y lens"]
-  FO --> ERR["Error-handling lens"]
-  SEC --> MERGE["Merge by severity"]
-  TYP --> MERGE
-  PERF --> MERGE
-  A11Y --> MERGE
-  ERR --> MERGE
-  MERGE --> RESULT["Unified ReviewResult + health score"]
+graph TB
+  subgraph Distribution["Capa de distribución"]
+    Server["Server<br/>Hono + BullMQ"]
+    Action["GitHub Action"]
+    CLI["CLI"]
+  end
+
+  subgraph Worker["Worker asincrónico"]
+    BullMQ["Worker BullMQ<br/>Jobs de review"]
+  end
+
+  subgraph Inline["Workflow inline (por repo objetivo)"]
+    InlineYml[".github/workflows/ghagga.yml<br/>inyectado por el server"]
+    InlineTools["Análisis estático<br/>en el runner del propio repo"]
+  end
+
+  subgraph Core["ghagga-core"]
+    SA["Análisis estático<br/>registro de 17 herramientas"]
+    Agents["Agentes de IA<br/>6 modos de review"]
+    Memory["Memoria<br/>Búsqueda / Persistencia / Decaimiento / Versionado"]
+    Scope["Scope<br/>Extracción de símbolos con tree-sitter"]
+  end
+
+  subgraph Forge["ghagga-forge"]
+    Ports["Ports independientes del forge<br/>Adapters GitHub / GitLab"]
+  end
+
+  subgraph DB["ghagga-db"]
+    PG["PostgreSQL 16<br/>+ FTS con tsvector"]
+    Crypto["Cifrado<br/>AES-256-GCM"]
+  end
+
+  Server -- encola --> BullMQ
+  BullMQ --> Core
+  BullMQ -- "inyecta + workflow_dispatch" --> InlineYml
+  InlineYml --> InlineTools
+  InlineTools -- "callback firmado con HMAC" --> Server
+  Action --> Core
+  CLI --> Core
+  Core --> Forge
+  Core --> DB
 ```
 
-## Análisis estático — Capa 0
+El pipeline degrada con elegancia: herramientas ausentes, memoria inalcanzable o un LLM sin configurar nunca hacen fallar un review de plano.
 
-Los chequeos deterministas corren antes de la capa estocástica cara. Todas las herramientas son opcionales y se omiten con elegancia cuando faltan.
-- **Siempre activas (7):** Semgrep, Trivy, Gitleaks, ShellCheck, CPD, markdownlint, Lizard
-- **Autodetectadas por stack (10):** Ruff + Bandit (Python), golangci-lint (Go), Biome (JS/TS), clippy (Rust), PMD (Java), Psalm (PHP), Hadolint (Docker), zizmor (GitHub Actions), SonarQube (vía MCP)
-
-La GitHub Action empaqueta las 16 herramientas que corren directamente sobre el runner; SonarQube está disponible en modo server sobre MCP, para un total de 17 en el registro completo.
-
-En modo server, esta capa corre como un **workflow inline inyectado en el repo objetivo** — sin repo de runner aparte que aprovisionar, sin análisis hambriento de RAM en el server de la API. Los callbacks se verifican con secrets HMAC-SHA256 por despacho bajo un TTL.
-
-## Memoria de proyecto
-
-La parte que hace que los reviews se acumulen con el tiempo:
-- **Buscar antes del review** — las observaciones pasadas relevantes se inyectan como contexto en los prompts.
-- **Persistir después del review** — los hallazgos significativos se guardan como observaciones tipadas (`decision`, `pattern`, `bugfix`, `architecture`, …) con deduplicación.
-- **Decaimiento de fuerza** — las observaciones viejas se desvanecen del contexto en vez de contaminarlo para siempre.
-- **Versionado** — branch / snapshot / merge / rollback estilo git sobre el estado de la memoria.
-- **Limpieza de datos sensibles** — 24 patrones de redacción (API keys, tokens de proveedores, JWTs, claves PEM/SSH, secrets de entorno, credenciales embebidas en URLs) corren antes de cualquier escritura.
-
-Backends: PostgreSQL (`tsvector` + `ts_rank`) para modo server, SQLite (FTS5 + BM25) para CLI/Action, o Engram sobre HTTP.
-
-## Seguridad
-
-| Control                   | Implementación                                                                                                                                             |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API keys de proveedores   | Cifrado AES-256-GCM en reposo, claves por instalación                                                                                                      |
-| Webhooks de GitHub        | HMAC-SHA256 con comparación de tiempo constante                                                                                                            |
-| Callbacks del runner      | Secrets HMAC derivados por despacho + TTL con timestamp embebido                                                                                           |
-| Escrituras de memoria     | Limpieza de datos sensibles (24 patrones de redacción)                                                                                                     |
-| URLs de gateway salientes | Guarda anti-SSRF — validación de rango de IP + DNS al persistir, revalidada en ejecución                                                                   |
-| Prompts de LLM            | Frontera de confianza — contenido del repo, memoria y hallazgos previos enmarcados y saneados como entrada no confiable                                    |
-| Cola de jobs              | Las credenciales nunca entran a los payloads de Redis — los workers re-obtienen las claves cifradas desde PostgreSQL                                       |
-| Workflow inyectado        | `permissions: contents: read`, enmascarado de secrets, normalización de salidas                                                                            |
-| Cobertura de tests        | Suite de seguridad dedicada: detección de manipulación en el cifrado, correctitud de HMAC, no-logging de secrets, no-eval, chequeos de prototype pollution |
-
-Reportes de vulnerabilidades: ver [SECURITY.md](SECURITY.md).
-
-## Monorepo
+### Monorepo
 
 ```text
 ghagga/
 ├── packages/
-│   ├── core/        # Review engine: agents, 17-tool registry, memory, tree-sitter scoping
-│   ├── db/          # Drizzle schema, PostgreSQL queries, AES-256-GCM crypto, migrations
-│   ├── forge/       # Ports forge-agnósticos. Adapters: GitHub, GitLab
+│   ├── core/          # Motor de review: agentes, registro de 17 herramientas, memoria, scoping con tree-sitter
+│   ├── db/            # Esquema Drizzle, queries PostgreSQL, cifrado AES-256-GCM, migraciones
+│   ├── forge/         # Ports independientes del forge. Adapters: GitHub, GitLab
 │   ├── triage-engine/ # Triage de issues y reproduce
-│   └── types/       # Shared API contracts
+│   └── types/         # Contratos de API compartidos
 ├── apps/
-│   ├── server/      # Hono API + BullMQ workers + GitHub App integration
-│   ├── action/      # GitHub Action runtime (SQLite memory via @actions/cache)
-│   ├── cli/         # npm CLI: review, memory, hooks, health, audit, feedback
-│   └── dashboard/   # React 19 SPA: provider chains, review history, memory browser
-├── templates/       # Inline static-analysis workflow template
-└── docs/            # Manual Docsify, publicado con la landing por deploy-pages.yml
+│   ├── server/        # API Hono + workers BullMQ + integración con GitHub App
+│   ├── action/        # Runtime de la GitHub Action (memoria SQLite vía @actions/cache)
+│   ├── cli/           # CLI de npm: review, memory, hooks, health, audit, feedback
+│   └── dashboard/     # SPA React 19: cadenas de proveedores, historial de reviews, navegador de memoria
+├── templates/         # Plantilla del workflow inline de análisis estático
+└── docs/              # Manual Docsify, publicado con la landing por deploy-pages.yml
 ```
 
-Paquetes publicados: `ghagga` (CLI), `ghagga-core`, `ghagga-db`, `ghagga-forge` y `ghagga-triage-engine`.
+Publicados en npm: [`ghagga`](https://www.npmjs.com/package/ghagga) (CLI), `ghagga-core`, `ghagga-db` y `ghagga-forge` en 3.9.0, y `ghagga-triage-engine` en 0.3.5.
 
-**Stack:** TypeScript (strict) · Hono · BullMQ + Redis · PostgreSQL 16 + Drizzle · React 19 + Vite + Tailwind 4 · Vitest + Stryker · Biome · pnpm + Turborepo
-
-**Proveedores de LLM:** `gateway` (cualquier modelo vía [mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge)), `cli-bridge` (CLIs locales, incluidos Claude, Codex, Gemini y Copilot), `ollama` y `groq` (chat completions de Groq en `api.groq.com`, clave `GROQ_API_KEY`). `ghagga login` guarda `gateway`. Los nombres viejos (`github`, `anthropic`, `openai`) son legacy: la config guardada se remapea a `gateway`, y pasarlos explícito falla. `groq` no se remapea.
-
-## Notas de ingeniería
-
-Algunas decisiones que vale la pena mencionar:
-- **División núcleo/adaptador.** El motor de review es agnóstico al transporte y al forge; server, Action y CLI son traductores finos de IO. Agregar una superficie de entrega no toca el pipeline.
-- **Los tests pesan más que el código de producción** (~73k vs ~62k LOC), con mutation testing (Stryker) protegiendo core, server y Action de tests sin aserciones.
-- **v2 fue una reescritura real**, no un parche: la dispersión Deno + Node + Python de v1 colapsó en un monorepo de un solo runtime en Node, con orquestación asincrónica (BullMQ), un registro de 17 herramientas (antes solo Semgrep) y un sistema de memoria realmente usado.
-- **Degradación elegante en todos lados.** Herramientas estáticas ausentes, backends de memoria inalcanzables, inyección de workflow bloqueada — cada capa hace fallback en vez de tumbar el review.
+**Proveedores de LLM:** `gateway` (cualquier modelo vía [mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge)), `cli-bridge` (CLIs locales, incluidas Claude, Codex, Gemini y Copilot), `ollama` y `groq` (chat completions de Groq, clave `GROQ_API_KEY`). `ghagga login` guarda `gateway`. Los nombres viejos como `github`, `anthropic` y `openai` son legacy: la configuración guardada se remapea a `gateway`, y pasarlos explícitamente falla. `groq` no se remapea.
 
 ## Desarrollo
 
@@ -270,7 +372,7 @@ pnpm --filter ghagga-db db:push
 pnpm exec turbo typecheck build test
 ```
 
-Los análisis en profundidad viven en el [sitio de documentación](https://ghagga.javierzader.com/docs/): [Architecture](https://ghagga.javierzader.com/docs/architecture) · [Memory System](https://ghagga.javierzader.com/docs/memory-system) · [API Reference](https://ghagga.javierzader.com/docs/api-reference) · [Database Schema](https://ghagga.javierzader.com/docs/database-schema)
+Los análisis en profundidad están en el [sitio de documentación](https://ghagga.javierzader.com/docs/): [Architecture](https://ghagga.javierzader.com/docs/architecture) · [Memory System](https://ghagga.javierzader.com/docs/memory-system) · [API Reference](https://ghagga.javierzader.com/docs/api-reference) · [Database Schema](https://ghagga.javierzader.com/docs/database-schema)
 
 ## Contribuir
 
