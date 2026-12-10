@@ -1,5 +1,12 @@
 # ghagga-triage-engine
 
+## 0.3.6
+
+### Patch Changes
+
+- Updated dependencies [89b2f6e]
+  - ghagga-core@3.10.0
+
 ## 0.3.5
 
 ### Patch Changes
