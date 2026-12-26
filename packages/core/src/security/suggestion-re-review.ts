@@ -71,7 +71,7 @@ const AUTH_MITIGATION =
 const GENERIC_MITIGATION =
   /\b(?:sanitiz|validat|escap|allow-?list|parameteri[sz]|prepared statement|bound parameter|authori[sz]|authenticat|least privilege)\w*/i;
 
-const NESTED_QUANTIFIER = /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)[+*{]/;
+const NESTED_QUANTIFIER = /\((?:[^()\\+*]|\\.)*[+*](?:[^()\\]|\\.)*\)[+*{]/;
 
 interface AntiPattern {
   id: string;

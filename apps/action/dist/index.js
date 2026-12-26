@@ -26760,12 +26760,12 @@ var require_semver = __commonJS({
     var parseOptions = require_parse_options();
     var { compareIdentifiers } = require_identifiers();
     var isPrereleaseIdentifier = (prerelease, identifier) => {
-      const identifiers = identifier.split(".");
-      if (identifiers.length > prerelease.length) {
+      const identifiers2 = identifier.split(".");
+      if (identifiers2.length > prerelease.length) {
         return false;
       }
-      for (let i3 = 0; i3 < identifiers.length; i3++) {
-        if (compareIdentifiers(prerelease[i3], identifiers[i3]) !== 0) {
+      for (let i3 = 0; i3 < identifiers2.length; i3++) {
+        if (compareIdentifiers(prerelease[i3], identifiers2[i3]) !== 0) {
           return false;
         }
       }
@@ -28671,7 +28671,7 @@ var require_semver2 = __commonJS({
     var internalRe = require_re();
     var constants4 = require_constants6();
     var SemVer = require_semver();
-    var identifiers = require_identifiers();
+    var identifiers2 = require_identifiers();
     var parse6 = require_parse2();
     var valid = require_valid();
     var clean2 = require_clean();
@@ -28755,8 +28755,8 @@ var require_semver2 = __commonJS({
       tokens: internalRe.t,
       SEMVER_SPEC_VERSION: constants4.SEMVER_SPEC_VERSION,
       RELEASE_TYPES: constants4.RELEASE_TYPES,
-      compareIdentifiers: identifiers.compareIdentifiers,
-      rcompareIdentifiers: identifiers.rcompareIdentifiers
+      compareIdentifiers: identifiers2.compareIdentifiers,
+      rcompareIdentifiers: identifiers2.rcompareIdentifiers
     };
   }
 });
@@ -108695,6 +108695,462 @@ function parseUnifiedDiff(raw) {
   return { preamble, files };
 }
 
+// ../../packages/core/dist/types.js
+var REACHABILITY_VALUES = ["external", "internal", "unreachable"];
+var LENS_EXPLOITABILITY_VALUES = [
+  "trivial",
+  "moderate",
+  "difficult",
+  "theoretical"
+];
+var VULNERABILITY_TYPES = [
+  "authz",
+  "injection",
+  "csrf",
+  "race",
+  "upload",
+  "jwt",
+  "ssrf",
+  "secrets",
+  "supply-chain",
+  "ci",
+  "logic"
+];
+var FINDING_LEDGER_STATUS = {
+  open: "open",
+  fixed: "fixed",
+  verified: "verified",
+  refuted: "refuted",
+  "wont-fix": "wont-fix",
+  info: "info"
+};
+var DEFAULT_DECAY_CONFIG = {
+  dormancyDays: 7,
+  decayDays: 30,
+  clearanceDays: 90,
+  minStrength: 0.1
+};
+var DEFAULT_SETTINGS = {
+  enableSemgrep: true,
+  enableTrivy: true,
+  enableCpd: true,
+  enableMemory: true,
+  customRules: [],
+  ignorePatterns: [
+    "*.md",
+    "*.txt",
+    ".gitignore",
+    "LICENSE",
+    "*.lock",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "bun.lockb",
+    "composer.lock",
+    "Gemfile.lock",
+    "Cargo.lock",
+    "poetry.lock",
+    "go.sum",
+    "**/dist/**"
+  ],
+  reviewLevel: "normal",
+  enabledTools: [],
+  disabledTools: []
+};
+var DEFAULT_MODELS = {
+  gateway: "auto",
+  "cli-bridge": "auto",
+  ollama: "llama3",
+  // Fallback only. Callers should pass an explicit model; there is no
+  // universal id across OpenAI-compatible servers.
+  "openai-compatible": "gpt-4o-mini",
+  // Production Groq model. llama-3.3-70b-versatile shut down 2026-08-16.
+  groq: "openai/gpt-oss-120b"
+};
+
+// ../../packages/core/dist/security/vulnerability-types.js
+var SECURITY_LENS_PREFIX = "security-";
+var GENERIC_SECURITY_LENS_NAME = "security";
+var TYPE_INFO = {
+  authz: {
+    label: "Authorization",
+    summary: "Missing or incorrect authorization, tenancy, and privilege checks."
+  },
+  injection: {
+    label: "Injection",
+    summary: "Untrusted data reaching interpreters, queries, templates, or OS commands."
+  },
+  csrf: {
+    label: "CSRF",
+    summary: "State-changing requests that lack origin or anti-CSRF protection."
+  },
+  race: {
+    label: "Race conditions",
+    summary: "Concurrent access without locking, transactions, or idempotency."
+  },
+  upload: {
+    label: "File upload",
+    summary: "Untrusted uploads accepted without type, size, path, or content checks."
+  },
+  jwt: {
+    label: "JWT",
+    summary: "Token verification, algorithm, audience, issuer, or expiry mistakes."
+  },
+  ssrf: {
+    label: "SSRF",
+    summary: "Server-side requests built from untrusted URLs or hosts."
+  },
+  secrets: {
+    label: "Secrets",
+    summary: "Credentials, tokens, or keys exposed in code, logs, or config."
+  },
+  "supply-chain": {
+    label: "Supply chain",
+    summary: "Unpinned, untrusted, or known-vulnerable dependencies and images."
+  },
+  ci: {
+    label: "CI/CD",
+    summary: "Workflow permissions, untrusted input, and unpinned automation."
+  },
+  logic: {
+    label: "Business logic",
+    summary: "Broken invariants around money, quotas, state machines, or ownership."
+  }
+};
+function isVulnerabilityType(value) {
+  return typeof value === "string" && VULNERABILITY_TYPES.includes(value);
+}
+function lensNameForVulnerabilityType(type) {
+  return `${SECURITY_LENS_PREFIX}${type}`;
+}
+function vulnerabilityTypeFromLensName(name7) {
+  if (!name7.startsWith(SECURITY_LENS_PREFIX))
+    return void 0;
+  const type = name7.slice(SECURITY_LENS_PREFIX.length);
+  return isVulnerabilityType(type) ? type : void 0;
+}
+function isSecurityLensName(name7) {
+  return name7 === GENERIC_SECURITY_LENS_NAME || vulnerabilityTypeFromLensName(name7) !== void 0;
+}
+function getVulnerabilityTypeInfo(type) {
+  return {
+    type,
+    lensName: lensNameForVulnerabilityType(type),
+    ...TYPE_INFO[type]
+  };
+}
+
+// ../../packages/core/dist/security/suggestion-re-review.js
+var HUMAN_REVIEW_SUGGESTION_PREFIX = "Needs human review:";
+var HUMAN_REVIEW_SUGGESTION = "Needs human review: the suggested security fix did not pass re-review. Do not apply it as-is.";
+var SECURITY_CATEGORIES = /* @__PURE__ */ new Set(["security", "secrets", "dependency-vulnerability"]);
+var SQL_SINK = /(?:(?:SELECT|INSERT|UPDATE|DELETE|DROP)\b[\s\S]{0,80}(?:\$\{|\+\s*[A-Za-z_]|['"`]\s*\+)|(?:query|execute|executemany|raw)\s*\(\s*(?:[`'"][^`'"]*[`'"]\s*\+|`[^`]*\$\{))/i;
+var SQL_MITIGATION = /\b(?:parameteri[sz]ed|prepared statements?|bound parameters?|bind(?:ing)?(?:\s+parameters?)?|placeholders?|\$\d+|\?)\b/i;
+var SHELL_SINK = /(?:\b(?:exec|execSync|spawn|spawnSync|execFileSync)\s*\(\s*(?:[`'"][^`'"]*[`'"]\s*\+|`[^`]*\$\{)|child_process[\s\S]{0,40}(?:exec|spawn)\s*\()/i;
+var SHELL_MITIGATION = /\b(?:execFile|spawn)\s*\(\s*['"][^'"]+['"]\s*,\s*\[|\ballow-?list|\bargument array\b|\bwithout a shell\b/i;
+var EVAL_SINK = /\b(?:eval|Function)\s*\(|\bnew\s+Function\s*\(/;
+var EVAL_MITIGATION = /\b(?:JSON\.parse|safe(?:ly)? parse|do not eval|without eval)\b/i;
+var XSS_SINK = /\b(?:innerHTML|outerHTML|dangerouslySetInnerHTML|document\.write|v-html)\b/;
+var XSS_MITIGATION = /\b(?:textContent|innerText|escape(?:Html)?|sanitiz(?:e|er)|DOMPurify)\b/i;
+var TLS_DISABLED = /rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*['"]?0|strictSSL\s*:\s*false|InsecureSkipVerify\s*:\s*true/i;
+var AUTH_DISABLED = /\b(?:verify|requireAuth|authentication)\s*[:=]\s*false\b|\balgorithms?\s*:\s*\[\s*['"]none['"]|\bignoreExpiration\s*:\s*true\b|\bjwt\.decode\s*\(/i;
+var AUTH_MITIGATION = /\b(?:jwt\.verify|verify(?:\s+the)?\s+(?:token|signature)|algorithms?\s*:\s*\[|requireAuth|authori[sz]e)\b/i;
+var GENERIC_MITIGATION = /\b(?:sanitiz|validat|escap|allow-?list|parameteri[sz]|prepared statement|bound parameter|authori[sz]|authenticat|least privilege)\w*/i;
+var NESTED_QUANTIFIER = /\((?:[^()\\+*]|\\.)*[+*](?:[^()\\]|\\.)*\)[+*{]/;
+var NEW_ANTI_PATTERNS = [
+  { id: "eval", pattern: EVAL_SINK },
+  { id: "sql-interpolation", pattern: SQL_SINK },
+  { id: "shell-interpolation", pattern: SHELL_SINK },
+  { id: "tls-verification-disabled", pattern: TLS_DISABLED },
+  { id: "auth-verification-disabled", pattern: AUTH_DISABLED },
+  { id: "vulnerable-regex", pattern: NESTED_QUANTIFIER },
+  { id: "unsafe-html-sink", pattern: XSS_SINK }
+];
+var INJECTION_VECTORS = [
+  { id: "sql-injection", sink: SQL_SINK, mitigation: SQL_MITIGATION },
+  { id: "command-injection", sink: SHELL_SINK, mitigation: SHELL_MITIGATION },
+  { id: "eval", sink: EVAL_SINK, mitigation: EVAL_MITIGATION },
+  { id: "xss", sink: XSS_SINK, mitigation: XSS_MITIGATION }
+];
+function isHumanReviewSuggestion(suggestion) {
+  return typeof suggestion === "string" && suggestion.startsWith(HUMAN_REVIEW_SUGGESTION_PREFIX);
+}
+function isSecuritySuggestionFinding(finding) {
+  if (SECURITY_CATEGORIES.has(finding.category.trim().toLowerCase()))
+    return true;
+  if (finding.vulnerabilityType && isVulnerabilityType(finding.vulnerabilityType))
+    return true;
+  const lens = finding.lens?.trim().toLowerCase() ?? "";
+  return lens === "security" || lens.startsWith("security-");
+}
+function looksLikeCode(text2) {
+  return /[{};=]|=>|\b(?:const|let|var|function|return|import)\b/.test(text2);
+}
+function extractSuggestionBody(suggestion) {
+  const fenced = /```(?:suggestion)?\n([\s\S]*?)```/.exec(suggestion);
+  return (fenced?.[1] ?? suggestion).trim();
+}
+function originalBlockFromFinding(finding, explicit) {
+  if (explicit && explicit.trim().length > 0)
+    return explicit;
+  if (finding.evidence && looksLikeCode(finding.evidence))
+    return finding.evidence;
+  return void 0;
+}
+function classifyVectors(finding) {
+  const text2 = `${finding.message}
+${finding.evidence ?? ""}
+${finding.vulnerabilityType ?? ""}`;
+  const matched = INJECTION_VECTORS.filter((vector) => vector.sink.test(text2) || new RegExp(vector.id.replace("-", "[- ]?"), "i").test(text2));
+  if (matched.length > 0)
+    return matched;
+  const type = finding.vulnerabilityType;
+  if (type === "injection")
+    return INJECTION_VECTORS;
+  if (type === "jwt" || type === "authz") {
+    return [{ id: type, sink: AUTH_DISABLED, mitigation: AUTH_MITIGATION }];
+  }
+  if (type === "ssrf") {
+    return [
+      {
+        id: "ssrf",
+        sink: /\b(?:fetch|axios|http\.get|request)\s*\(\s*(?:[`'"][^`'"]*[`'"]\s*\+|`[^`]*\$\{|[A-Za-z_]\w*)/i,
+        mitigation: /\b(?:allow-?list|validate(?:d)? url|URL\(|hostname)\b/i
+      }
+    ];
+  }
+  return [];
+}
+function findingMentions(finding, pattern) {
+  return pattern.test(`${finding.message}
+${finding.evidence ?? ""}
+${finding.suggestion ?? ""}`);
+}
+function unbalancedDelimiters(text2) {
+  const pairs = [
+    ["(", ")"],
+    ["[", "]"],
+    ["{", "}"]
+  ];
+  for (const [open3, close] of pairs) {
+    let depth = 0;
+    for (const char of text2) {
+      if (char === open3)
+        depth += 1;
+      if (char === close)
+        depth -= 1;
+      if (depth < 0)
+        return true;
+    }
+    if (depth !== 0)
+      return true;
+  }
+  return false;
+}
+function unclosedQuotes(text2) {
+  let quote = null;
+  let escaped = false;
+  for (const char of text2) {
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (char === "\\" && quote !== null) {
+      escaped = true;
+      continue;
+    }
+    if (quote === null && (char === '"' || char === "'" || char === "`")) {
+      quote = char;
+      continue;
+    }
+    if (quote !== null && char === quote)
+      quote = null;
+  }
+  return quote !== null;
+}
+function identifiers(text2) {
+  return new Set((text2.match(/\b[A-Za-z_][A-Za-z0-9_]{2,}\b/g) ?? []).map((id) => id.toLowerCase()));
+}
+function structurallyCoherent(suggestion, originalBlock) {
+  const reasons = [];
+  if (suggestion.length === 0) {
+    reasons.push("empty suggestion");
+    return reasons;
+  }
+  if (looksLikeCode(suggestion)) {
+    if (unbalancedDelimiters(suggestion))
+      reasons.push("unbalanced delimiters");
+    if (unclosedQuotes(suggestion))
+      reasons.push("unclosed string or template literal");
+  }
+  if (originalBlock && originalBlock.trim() === suggestion.trim()) {
+    reasons.push("suggestion repeats the original vulnerable block");
+  }
+  if (originalBlock && looksLikeCode(originalBlock) && looksLikeCode(suggestion)) {
+    const originalIds = identifiers(originalBlock);
+    const suggestedIds = identifiers(suggestion);
+    let overlap = 0;
+    for (const id of suggestedIds) {
+      if (originalIds.has(id))
+        overlap += 1;
+    }
+    if (originalIds.size >= 3 && suggestedIds.size >= 3 && overlap === 0) {
+      reasons.push("suggestion is structurally unrelated to the original block");
+    }
+  }
+  return reasons;
+}
+function mitigationReasons(finding, suggestion) {
+  const reasons = [];
+  const vectors = classifyVectors(finding);
+  const codeLike = looksLikeCode(suggestion);
+  for (const vector of vectors) {
+    if (vector.sink.test(suggestion)) {
+      reasons.push(`suggestion still contains the ${vector.id} sink`);
+    } else if (codeLike && !vector.mitigation.test(suggestion) && vector.sink.test(finding.message)) {
+    } else if (!codeLike && !vector.mitigation.test(suggestion) && !GENERIC_MITIGATION.test(suggestion)) {
+      reasons.push(`suggestion does not mitigate the ${vector.id} vector`);
+    }
+  }
+  if (vectors.length === 0 && finding.vulnerabilityType) {
+    if (!codeLike && !GENERIC_MITIGATION.test(suggestion) && !typeMitigation(finding.vulnerabilityType, suggestion)) {
+      reasons.push(`suggestion does not mitigate the ${finding.vulnerabilityType} finding`);
+    }
+  }
+  return reasons;
+}
+function typeMitigation(type, suggestion) {
+  switch (type) {
+    case "jwt":
+    case "authz":
+      return AUTH_MITIGATION.test(suggestion);
+    case "csrf":
+      return /\b(?:csrf|origin check|same-?site)\b/i.test(suggestion);
+    case "secrets":
+      return /\b(?:environment variable|secret manager|rotate|redact)\b/i.test(suggestion);
+    case "ssrf":
+      return /\b(?:allow-?list|validate(?:d)? url)\b/i.test(suggestion);
+    case "upload":
+      return /\b(?:content-?type|allow-?list|size limit|sanitize(?:d)? filename)\b/i.test(suggestion);
+    default:
+      return GENERIC_MITIGATION.test(suggestion);
+  }
+}
+function newAntiPatternReasons(finding, suggestion) {
+  const reasons = [];
+  for (const anti of NEW_ANTI_PATTERNS) {
+    if (!anti.pattern.test(suggestion))
+      continue;
+    if (findingMentions(finding, anti.pattern) && classifyVectors(finding).some((v2) => v2.sink === anti.pattern)) {
+      continue;
+    }
+    reasons.push(`suggestion introduces ${anti.id}`);
+  }
+  return reasons;
+}
+function checkSecuritySuggestion(input2) {
+  const finding = input2.finding;
+  const raw = (input2.suggestion ?? finding.suggestion ?? "").trim();
+  if (!isSecuritySuggestionFinding(finding) || raw.length === 0 || isHumanReviewSuggestion(raw)) {
+    return { verdict: "accepted", reasons: [] };
+  }
+  const suggestion = extractSuggestionBody(raw);
+  const originalBlock = originalBlockFromFinding(finding, input2.originalBlock);
+  const reasons = [
+    ...mitigationReasons(finding, suggestion),
+    ...newAntiPatternReasons(finding, suggestion),
+    ...structurallyCoherent(suggestion, originalBlock)
+  ];
+  return {
+    verdict: reasons.length === 0 ? "accepted" : "rejected",
+    reasons
+  };
+}
+function degradeFinding(finding, reasons) {
+  const detail = reasons.length > 0 ? ` (${reasons.join("; ")})` : "";
+  return {
+    ...finding,
+    suggestion: `${HUMAN_REVIEW_SUGGESTION}${detail}`
+  };
+}
+function applySecuritySuggestionReReview(findings) {
+  try {
+    return findings.map((finding) => {
+      const check2 = checkSecuritySuggestion({ finding });
+      if (check2.verdict === "accepted")
+        return finding;
+      return degradeFinding(finding, check2.reasons);
+    });
+  } catch {
+    return [...findings];
+  }
+}
+var LLM_SYSTEM = `You re-review a suggested security fix before it is published.
+
+Decide whether the suggestion:
+1. removes or parameterizes the vulnerable vector in the original finding
+2. avoids introducing a new unsafe pattern
+3. is a coherent replacement for the original code
+
+Reply EXACTLY as:
+STATUS: PASSED
+or
+STATUS: FAILED
+REASON: [one sentence]`;
+function parseLlmVerdict(text2) {
+  const failed = /STATUS:\s*FAILED/i.test(text2);
+  const reasonMatch = /REASON:\s*(.+)/i.exec(text2);
+  return {
+    failed,
+    reason: reasonMatch?.[1]?.trim() || "LLM re-review rejected the suggested security fix"
+  };
+}
+async function reReviewSecuritySuggestionsWithLlm(findings, generateFn) {
+  const next = [];
+  for (const finding of findings) {
+    if (!isSecuritySuggestionFinding(finding) || !finding.suggestion || isHumanReviewSuggestion(finding.suggestion)) {
+      next.push(finding);
+      continue;
+    }
+    const deterministic = checkSecuritySuggestion({ finding });
+    if (deterministic.verdict === "rejected") {
+      next.push(degradeFinding(finding, deterministic.reasons));
+      continue;
+    }
+    try {
+      const prompt = [
+        `FILE: ${finding.file}`,
+        `LINE: ${finding.line ?? "N/A"}`,
+        `MESSAGE: ${finding.message}`,
+        `SUGGESTION:
+${finding.suggestion}`
+      ].join("\n");
+      const result = await generateFn(LLM_SYSTEM, prompt);
+      const parsed = parseLlmVerdict(result.text);
+      next.push(parsed.failed ? degradeFinding(finding, [parsed.reason]) : finding);
+    } catch {
+      next.push(finding);
+    }
+  }
+  return next;
+}
+function degradeSuggestionsForSecurityRegressions(findings, regressions) {
+  if (regressions.length === 0)
+    return [...findings];
+  return findings.map((finding) => {
+    if (!isSecuritySuggestionFinding(finding) || !finding.suggestion)
+      return finding;
+    if (isHumanReviewSuggestion(finding.suggestion))
+      return finding;
+    const hit = regressions.some((regression) => {
+      const origin = regression.originatingSuggestion;
+      return origin.file === finding.file && origin.suggestion === finding.suggestion && (origin.line === void 0 || finding.line === void 0 || origin.line === finding.line);
+    });
+    if (!hit)
+      return finding;
+    return degradeFinding(finding, ["recursive review reported a regression from this suggestion"]);
+  });
+}
+
 // ../../packages/core/dist/recursive/patch-extractor.js
 function extractPatches(findings) {
   const patches = [];
@@ -108705,6 +109161,8 @@ function extractPatches(findings) {
     if (!finding.suggestion || !finding.file)
       continue;
     if (finding.suggestion.trim().length === 0)
+      continue;
+    if (isHumanReviewSuggestion(finding.suggestion))
       continue;
     patches.push({
       file: finding.file,
@@ -108827,78 +109285,6 @@ function buildPatchContext(patches) {
   }
   return lines.join("\n");
 }
-
-// ../../packages/core/dist/types.js
-var REACHABILITY_VALUES = ["external", "internal", "unreachable"];
-var LENS_EXPLOITABILITY_VALUES = [
-  "trivial",
-  "moderate",
-  "difficult",
-  "theoretical"
-];
-var VULNERABILITY_TYPES = [
-  "authz",
-  "injection",
-  "csrf",
-  "race",
-  "upload",
-  "jwt",
-  "ssrf",
-  "secrets",
-  "supply-chain",
-  "ci",
-  "logic"
-];
-var FINDING_LEDGER_STATUS = {
-  open: "open",
-  fixed: "fixed",
-  verified: "verified",
-  refuted: "refuted",
-  "wont-fix": "wont-fix",
-  info: "info"
-};
-var DEFAULT_DECAY_CONFIG = {
-  dormancyDays: 7,
-  decayDays: 30,
-  clearanceDays: 90,
-  minStrength: 0.1
-};
-var DEFAULT_SETTINGS = {
-  enableSemgrep: true,
-  enableTrivy: true,
-  enableCpd: true,
-  enableMemory: true,
-  customRules: [],
-  ignorePatterns: [
-    "*.md",
-    "*.txt",
-    ".gitignore",
-    "LICENSE",
-    "*.lock",
-    "package-lock.json",
-    "pnpm-lock.yaml",
-    "bun.lockb",
-    "composer.lock",
-    "Gemfile.lock",
-    "Cargo.lock",
-    "poetry.lock",
-    "go.sum",
-    "**/dist/**"
-  ],
-  reviewLevel: "normal",
-  enabledTools: [],
-  disabledTools: []
-};
-var DEFAULT_MODELS = {
-  gateway: "auto",
-  "cli-bridge": "auto",
-  ollama: "llama3",
-  // Fallback only. Callers should pass an explicit model; there is no
-  // universal id across OpenAI-compatible servers.
-  "openai-compatible": "gpt-4o-mini",
-  // Production Groq model. llama-3.3-70b-versatile shut down 2026-08-16.
-  groq: "openai/gpt-oss-120b"
-};
 
 // ../../packages/core/dist/agents/prompts.js
 var DISALLOWED_SECURITY_EXCUSES = `## Disallowed reviewer excuses
@@ -141223,6 +141609,7 @@ async function enrich(state3) {
       message: `Checklist score: ${result.checklistScore.totalScore} (${result.checklistScore.findings.length} matched findings)`
     });
   }
+  result.findings = applySecuritySuggestionReReview(result.findings);
   if (input2.settings.enableRecursiveReview && state3.aiEnabled && result.findings.length > 0) {
     emit({ step: "recursive-review", message: "Running recursive review on suggested fixes..." });
     await runDegradable(state3, {
@@ -141247,6 +141634,7 @@ async function enrich(state3) {
         result.recursiveReview = report;
         if (report.regressions.length > 0) {
           result.findings = [...result.findings, ...report.regressions];
+          result.findings = degradeSuggestionsForSecurityRegressions(result.findings, report.regressions);
           emit({
             step: "recursive-review",
             message: `Recursive review: ${report.regressions.length} regression(s) found in suggested fixes`
@@ -141257,6 +141645,9 @@ async function enrich(state3) {
             message: `Recursive review: suggestions validated \u2014 ${report.converged ? "converged" : "no regressions"} after ${report.iterations} iteration(s)`
           });
         }
+      }
+      if (generateFns[0]) {
+        result.findings = await reReviewSecuritySuggestionsWithLlm(result.findings, generateFns[0]);
       }
     });
   }
@@ -141777,78 +142168,6 @@ ${wrapUntrustedDiff(diff)}`;
   }
   reviewResult.hypotheses = parseHypotheses(responseText);
   return reviewResult;
-}
-
-// ../../packages/core/dist/security/vulnerability-types.js
-var SECURITY_LENS_PREFIX = "security-";
-var GENERIC_SECURITY_LENS_NAME = "security";
-var TYPE_INFO = {
-  authz: {
-    label: "Authorization",
-    summary: "Missing or incorrect authorization, tenancy, and privilege checks."
-  },
-  injection: {
-    label: "Injection",
-    summary: "Untrusted data reaching interpreters, queries, templates, or OS commands."
-  },
-  csrf: {
-    label: "CSRF",
-    summary: "State-changing requests that lack origin or anti-CSRF protection."
-  },
-  race: {
-    label: "Race conditions",
-    summary: "Concurrent access without locking, transactions, or idempotency."
-  },
-  upload: {
-    label: "File upload",
-    summary: "Untrusted uploads accepted without type, size, path, or content checks."
-  },
-  jwt: {
-    label: "JWT",
-    summary: "Token verification, algorithm, audience, issuer, or expiry mistakes."
-  },
-  ssrf: {
-    label: "SSRF",
-    summary: "Server-side requests built from untrusted URLs or hosts."
-  },
-  secrets: {
-    label: "Secrets",
-    summary: "Credentials, tokens, or keys exposed in code, logs, or config."
-  },
-  "supply-chain": {
-    label: "Supply chain",
-    summary: "Unpinned, untrusted, or known-vulnerable dependencies and images."
-  },
-  ci: {
-    label: "CI/CD",
-    summary: "Workflow permissions, untrusted input, and unpinned automation."
-  },
-  logic: {
-    label: "Business logic",
-    summary: "Broken invariants around money, quotas, state machines, or ownership."
-  }
-};
-function isVulnerabilityType(value) {
-  return typeof value === "string" && VULNERABILITY_TYPES.includes(value);
-}
-function lensNameForVulnerabilityType(type) {
-  return `${SECURITY_LENS_PREFIX}${type}`;
-}
-function vulnerabilityTypeFromLensName(name7) {
-  if (!name7.startsWith(SECURITY_LENS_PREFIX))
-    return void 0;
-  const type = name7.slice(SECURITY_LENS_PREFIX.length);
-  return isVulnerabilityType(type) ? type : void 0;
-}
-function isSecurityLensName(name7) {
-  return name7 === GENERIC_SECURITY_LENS_NAME || vulnerabilityTypeFromLensName(name7) !== void 0;
-}
-function getVulnerabilityTypeInfo(type) {
-  return {
-    type,
-    lensName: lensNameForVulnerabilityType(type),
-    ...TYPE_INFO[type]
-  };
 }
 
 // ../../packages/core/dist/security/map-static-vulnerability.js
@@ -147893,6 +148212,11 @@ async function finalize2(state3) {
     } catch (error63) {
       console.warn("[ghagga] Security variant search failed (non-fatal):", error63 instanceof Error ? error63.message : String(error63));
     }
+  }
+  try {
+    result.findings = applySecuritySuggestionReReview(result.findings);
+  } catch (error63) {
+    console.warn("[ghagga] Security suggestion re-review failed (non-fatal):", error63 instanceof Error ? error63.message : String(error63));
   }
   if (input2.settings.enableMemory && input2.memoryStorage && input2.context) {
     const memoryStorage = input2.memoryStorage;
