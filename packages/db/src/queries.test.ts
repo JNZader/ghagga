@@ -1912,7 +1912,7 @@ describe('DEFAULT_REPO_SETTINGS', () => {
       enableCpd: true,
       enableMemory: true,
       customRules: [],
-      ignorePatterns: ['*.md', '*.txt', '.gitignore', 'LICENSE', '*.lock'],
+      ignorePatterns: ['*.md', '*.txt', '.gitignore', 'LICENSE', '*.lock', '**/dist/**'],
       reviewLevel: 'normal',
       enabledTools: undefined,
       disabledTools: [],

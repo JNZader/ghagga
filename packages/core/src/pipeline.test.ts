@@ -480,6 +480,25 @@ index 1234567..abcdefg 100644
       expect(result.untestedHunks?.hunks.length).toBeGreaterThan(0);
     });
 
+    it('omits security coverage on a trivial diff with no applicable classes', async () => {
+      const result = await reviewPipeline(makeInput());
+      expect(result.securityCoverage).toBeUndefined();
+    });
+
+    it('attaches security coverage when the diff matches vulnerability classes', async () => {
+      const diff = `diff --git a/src/auth/jwt.ts b/src/auth/jwt.ts
+--- a/src/auth/jwt.ts
++++ b/src/auth/jwt.ts
+@@ -1,3 +1,4 @@
++import jwt from 'jsonwebtoken';
++const token = jwt.sign(payload, signingKey);
+`;
+      const result = await reviewPipeline(makeInput({ diff }));
+      expect(result.securityCoverage).toBeDefined();
+      expect(result.securityCoverage?.applicable).toBe(true);
+      expect(result.securityCoverage?.evaluated).toEqual(expect.arrayContaining(['jwt']));
+    });
+
     it('does not flag production hunks when a matching test file changed', async () => {
       const diff = `diff --git a/src/index.ts b/src/index.ts
 --- a/src/index.ts

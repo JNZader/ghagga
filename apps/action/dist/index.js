@@ -108882,7 +108882,8 @@ var DEFAULT_SETTINGS = {
     "Gemfile.lock",
     "Cargo.lock",
     "poetry.lock",
-    "go.sum"
+    "go.sum",
+    "**/dist/**"
   ],
   reviewLevel: "normal",
   enabledTools: [],
@@ -147105,6 +147106,163 @@ async function persistReviewObservations(storage, project, prNumber, result) {
   }
 }
 
+// ../../packages/core/dist/security/security-coverage.js
+var TRUNCATION_MARKER = "[... diff truncated to fit token budget ...]";
+var FAN_OUT_MODES = /* @__PURE__ */ new Set(["fan-out", "hybrid-4r"]);
+var DEFAULT_FAN_OUT_LENSES = ["security", "performance", "error-handling"];
+var STATIC_TOOL_TYPES = {
+  gitleaks: ["secrets"],
+  trivy: ["supply-chain"],
+  zizmor: ["ci", "secrets", "supply-chain"],
+  semgrep: ["authz", "injection", "csrf", "race", "upload", "jwt", "ssrf", "secrets"],
+  bandit: ["authz", "injection", "race", "upload", "ssrf", "secrets", "logic"],
+  "golangci-lint": ["authz", "injection", "race", "upload", "ssrf", "secrets", "logic"]
+};
+function parseLensRuns(modelsUsed) {
+  if (!modelsUsed || modelsUsed.length === 0)
+    return void 0;
+  const ran = /* @__PURE__ */ new Set();
+  const failed = /* @__PURE__ */ new Set();
+  let sawLens = false;
+  for (const entry of modelsUsed) {
+    const colon = entry.indexOf(":");
+    if (colon <= 0)
+      continue;
+    const name7 = entry.slice(0, colon);
+    if (!isSecurityLensName(name7) && name7 !== GENERIC_SECURITY_LENS_NAME) {
+      sawLens = true;
+      continue;
+    }
+    sawLens = true;
+    if (entry.slice(colon + 1) === "FAILED") {
+      failed.add(name7);
+    } else {
+      ran.add(name7);
+    }
+  }
+  return sawLens ? { ran, failed } : void 0;
+}
+function inferFanOutLenses(input2) {
+  const requested = input2.lenses ?? [...DEFAULT_FAN_OUT_LENSES];
+  const intended = expandSecurityLensNames(requested, {
+    diff: input2.truncatedDiff,
+    stackHints: input2.stackHints
+  });
+  const parsed = parseLensRuns(input2.modelsUsed);
+  if (parsed) {
+    return { intended, ran: parsed.ran, failed: parsed.failed };
+  }
+  const ran = /* @__PURE__ */ new Set();
+  const failed = /* @__PURE__ */ new Set();
+  if (input2.aiReviewFailed) {
+    for (const name7 of intended) {
+      if (isSecurityLensName(name7))
+        failed.add(name7);
+    }
+  } else if (input2.aiEnabled) {
+    for (const name7 of intended) {
+      if (isSecurityLensName(name7))
+        ran.add(name7);
+    }
+  }
+  return { intended, ran, failed };
+}
+function staticTypesForTools(toolsRun) {
+  const types = /* @__PURE__ */ new Set();
+  for (const tool2 of toolsRun) {
+    const mapped = STATIC_TOOL_TYPES[tool2];
+    if (!mapped)
+      continue;
+    for (const type of mapped)
+      types.add(type);
+  }
+  return types;
+}
+function findingTypes(findings) {
+  const types = /* @__PURE__ */ new Set();
+  for (const finding of findings) {
+    if (finding.vulnerabilityType)
+      types.add(finding.vulnerabilityType);
+  }
+  return types;
+}
+function wasTruncated(filteredDiff, truncatedDiff) {
+  return truncatedDiff.includes(TRUNCATION_MARKER) || truncatedDiff.length < filteredDiff.length;
+}
+function requestedSecurityAnalysis(input2) {
+  if (!FAN_OUT_MODES.has(input2.mode))
+    return input2.aiEnabled;
+  const requested = input2.lenses ?? [...DEFAULT_FAN_OUT_LENSES];
+  return requested.some((name7) => isSecurityLensName(name7));
+}
+function collectSecurityCoverage(input2) {
+  const stackHints = input2.stackHints ?? "";
+  const applicableFull = selectVulnerabilityTypes({
+    diff: input2.filteredDiff,
+    stackHints
+  });
+  const applicableTrunc = new Set(selectVulnerabilityTypes({
+    diff: input2.truncatedDiff,
+    stackHints
+  }));
+  const applicableSet = new Set(applicableFull);
+  const typedFindings = findingTypes(input2.findings);
+  const staticCovered = staticTypesForTools(input2.toolsRun);
+  const truncated = wasTruncated(input2.filteredDiff, input2.truncatedDiff);
+  const fanOut = FAN_OUT_MODES.has(input2.mode);
+  const fanOutLenses = fanOut ? inferFanOutLenses(input2) : void 0;
+  const securityRequested = requestedSecurityAnalysis(input2);
+  const genericLensRan = fanOutLenses?.ran.has(GENERIC_SECURITY_LENS_NAME) ?? false;
+  const genericLensFailed = fanOutLenses?.failed.has(GENERIC_SECURITY_LENS_NAME) ?? false;
+  const generalReviewRan = !fanOut && input2.aiEnabled && !input2.aiReviewFailed && input2.mode !== void 0;
+  const classes = [];
+  const evaluated = [];
+  const notApplicable = [];
+  const omitted = [];
+  for (const type of VULNERABILITY_TYPES) {
+    const applies = applicableSet.has(type) || typedFindings.has(type);
+    if (!applies) {
+      classes.push({ type, status: "not-applicable", via: [] });
+      notApplicable.push(type);
+      continue;
+    }
+    const via = [];
+    const lensName = lensNameForVulnerabilityType(type);
+    const typedLensRan = fanOutLenses?.ran.has(lensName) ?? false;
+    const typedLensFailed = fanOutLenses?.failed.has(lensName) ?? false;
+    if (typedLensRan)
+      via.push("lens");
+    if ((generalReviewRan || genericLensRan) && (applicableTrunc.has(type) || typedFindings.has(type) || !truncated)) {
+      via.push("review");
+    }
+    if (staticCovered.has(type) || typedFindings.has(type))
+      via.push("static");
+    if (via.length > 0) {
+      classes.push({ type, status: "evaluated", via });
+      evaluated.push(type);
+      continue;
+    }
+    let reason = "config";
+    if (typedLensFailed || genericLensFailed || input2.aiReviewFailed) {
+      reason = "failed";
+    } else if (!input2.aiEnabled && !staticCovered.has(type)) {
+      reason = "disabled";
+    } else if (truncated && applicableSet.has(type) && !applicableTrunc.has(type)) {
+      reason = "budget";
+    } else if (!securityRequested) {
+      reason = "config";
+    }
+    classes.push({ type, status: "omitted", via: [], reason });
+    omitted.push({ type, reason });
+  }
+  const typedLensActivity = [...fanOutLenses?.ran ?? [], ...fanOutLenses?.failed ?? []].some((name7) => vulnerabilityTypeFromLensName(name7) !== void 0);
+  const applicable = applicableFull.length > 0 || typedFindings.size > 0 || typedLensActivity;
+  return { classes, evaluated, notApplicable, omitted, applicable };
+}
+function shouldRenderSecurityCoverage(report) {
+  return report?.applicable === true;
+}
+
 // ../../packages/core/dist/security/variant-search.js
 var DEFAULT_MAX_SECURITY_VARIANTS = 8;
 var VARIANT_SEARCH_SOURCE = "variant-search";
@@ -147742,6 +147900,21 @@ async function finalize2(state3) {
     await runDegradable(state3, { step: "memory-persist", warnLabel: "[ghagga] Memory persist failed (non-fatal):" }, async () => {
       await persistReviewObservations(memoryStorage, reviewContext.repoFullName, reviewContext.prNumber, result);
     });
+  }
+  const securityCoverage = collectSecurityCoverage({
+    filteredDiff: state3.filteredDiff,
+    truncatedDiff: state3.truncatedDiff,
+    stackHints: state3.stackHints + state3.codeIntelContext + state3.callChainContext,
+    mode: result.metadata.mode,
+    aiEnabled: state3.aiEnabled,
+    aiReviewFailed: state3.failedSteps.some((step) => step.step === "ai-review"),
+    lenses: input2.settings.lenses,
+    modelsUsed: result.metadata.modelsUsed,
+    toolsRun: result.metadata.toolsRun,
+    findings: result.findings
+  });
+  if (shouldRenderSecurityCoverage(securityCoverage)) {
+    result.securityCoverage = securityCoverage;
   }
   result.coverageComplete = state3.failedSteps.length === 0 && state3.warnOnlyDegradations.length === 0;
   if (state3.failedSteps.length > 0) {
@@ -150793,6 +150966,50 @@ _+${remaining} more untested ${remaining === 1 ? "hunk" : "hunks"}_
   section += "\n";
   return section;
 }
+var OMIT_REASON_LABEL = {
+  budget: "token budget",
+  config: "configuration",
+  failed: "lens failed",
+  disabled: "AI review disabled"
+};
+function formatSecurityCoverageSection(report) {
+  if (!shouldRenderSecurityCoverage(report) || !report)
+    return "";
+  const applicableCount = report.evaluated.length + report.omitted.length;
+  let section = `### Security coverage (${report.evaluated.length}/${applicableCount} applicable classes evaluated)
+
+`;
+  if (report.evaluated.length > 0) {
+    const items = report.evaluated.map((type) => {
+      const entry = report.classes.find((c2) => c2.type === type);
+      const via = entry?.via.length ? ` (${entry.via.join(", ")})` : "";
+      return `\`${type}\`${via}`;
+    });
+    section += `- Evaluated: ${items.join(", ")}
+`;
+  }
+  if (report.omitted.length > 0) {
+    const items = report.omitted.map((entry) => {
+      const reason = OMIT_REASON_LABEL[entry.reason] ?? entry.reason;
+      return `\`${entry.type}\` (${reason})`;
+    });
+    section += `- Omitted: ${items.join(", ")}
+`;
+  }
+  if (report.notApplicable.length > 0) {
+    const labels = report.notApplicable.map((type) => `\`${type}\``);
+    section += `- Not applicable: ${labels.join(", ")}
+`;
+  }
+  const evaluatedLabels = report.evaluated.map((type) => getVulnerabilityTypeInfo(type).label).join(", ");
+  if (evaluatedLabels) {
+    section += `
+_${evaluatedLabels}_
+`;
+  }
+  section += "\n";
+  return section;
+}
 function formatBlastRadiusSection(diagram) {
   if (!diagram || diagram.mermaid === "" || diagram.nodes.length === 0)
     return "";
@@ -151003,6 +151220,7 @@ ${demoteMarkdownHeadings(sanitizeMarkdownText(result.summary, 2e3))}
   comment += formatBlastRadiusSection(result.metadata.blastRadius?.diagram);
   comment += formatSemanticDiffSection(result.semanticDiff);
   comment += formatUntestedHunksSection(result.untestedHunks);
+  comment += formatSecurityCoverageSection(result.securityCoverage);
   const refutedFindings = result.findings.filter((finding) => finding.ledgerStatus === "refuted");
   const openFindings = refutedFindings.length === 0 ? result.findings : result.findings.filter((finding) => finding.ledgerStatus !== "refuted");
   if (openFindings.length > 0) {

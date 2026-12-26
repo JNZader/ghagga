@@ -21,6 +21,10 @@
  */
 
 import { persistReviewObservations } from '../memory/persist.js';
+import {
+  collectSecurityCoverage,
+  shouldRenderSecurityCoverage,
+} from '../security/security-coverage.js';
 import { appendSecurityVariants } from '../security/variant-search.js';
 import { openFindingsStillFail, verifyBeforePublish } from '../security/verify-before-publish.js';
 import { FINDING_LEDGER_STATUS } from '../types.js';
@@ -101,6 +105,24 @@ export async function finalize(state: PipelineState): Promise<void> {
         );
       },
     );
+  }
+
+  // Security-class coverage over the 11-type taxonomy. Omit the field
+  // when nothing applied so trivial reviews stay byte-identical.
+  const securityCoverage = collectSecurityCoverage({
+    filteredDiff: state.filteredDiff,
+    truncatedDiff: state.truncatedDiff,
+    stackHints: state.stackHints + state.codeIntelContext + state.callChainContext,
+    mode: result.metadata.mode,
+    aiEnabled: state.aiEnabled,
+    aiReviewFailed: state.failedSteps.some((step) => step.step === 'ai-review'),
+    lenses: input.settings.lenses,
+    modelsUsed: result.metadata.modelsUsed,
+    toolsRun: result.metadata.toolsRun,
+    findings: result.findings,
+  });
+  if (shouldRenderSecurityCoverage(securityCoverage)) {
+    result.securityCoverage = securityCoverage;
   }
 
   // ── Step 9: Attach failed steps and mark as PARTIAL ─────────

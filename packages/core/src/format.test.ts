@@ -14,6 +14,7 @@ import {
   formatBlastRadiusSection,
   formatFileCategorySummary,
   formatReviewComment,
+  formatSecurityCoverageSection,
   formatSemanticDiffSection,
   formatUntestedHunksSection,
   SEVERITY_EMOJI,
@@ -1153,6 +1154,73 @@ describe('formatReviewComment — "What changed" section', () => {
     });
     expect(withEmpty).toBe(formatReviewComment(base));
     expect(formatUntestedHunksSection(undefined)).toBe('');
+  });
+
+  it('renders full security coverage when every applicable class was evaluated', () => {
+    const result = makeResult({
+      securityCoverage: {
+        applicable: true,
+        evaluated: ['authz', 'jwt'],
+        notApplicable: ['csrf', 'race'],
+        omitted: [],
+        classes: [
+          { type: 'authz', status: 'evaluated', via: ['lens'] },
+          { type: 'jwt', status: 'evaluated', via: ['lens', 'static'] },
+          { type: 'csrf', status: 'not-applicable', via: [] },
+          { type: 'race', status: 'not-applicable', via: [] },
+        ],
+      },
+    });
+    const out = formatReviewComment(result);
+    expect(out).toContain('### Security coverage (2/2 applicable classes evaluated)');
+    expect(out).toContain('Evaluated: `authz` (lens), `jwt` (lens, static)');
+    expect(out).toContain('Not applicable: `csrf`, `race`');
+    expect(out).not.toContain('Omitted:');
+  });
+
+  it('renders partial security coverage when some applicable classes were omitted', () => {
+    const section = formatSecurityCoverageSection({
+      applicable: true,
+      evaluated: ['jwt'],
+      notApplicable: ['csrf'],
+      omitted: [{ type: 'authz', reason: 'budget' }],
+      classes: [
+        { type: 'authz', status: 'omitted', via: [], reason: 'budget' },
+        { type: 'jwt', status: 'evaluated', via: ['static'] },
+        { type: 'csrf', status: 'not-applicable', via: [] },
+      ],
+    });
+    expect(section).toContain('### Security coverage (1/2 applicable classes evaluated)');
+    expect(section).toContain('Evaluated: `jwt` (static)');
+    expect(section).toContain('Omitted: `authz` (token budget)');
+  });
+
+  it('omits the security coverage section when no classes apply', () => {
+    const base = makeResult({ summary: 'identical', findings: [makeFinding()] });
+    const withIdle = formatReviewComment({
+      ...base,
+      securityCoverage: {
+        applicable: false,
+        evaluated: [],
+        notApplicable: ['authz', 'jwt'],
+        omitted: [],
+        classes: [
+          { type: 'authz', status: 'not-applicable', via: [] },
+          { type: 'jwt', status: 'not-applicable', via: [] },
+        ],
+      },
+    });
+    expect(withIdle).toBe(formatReviewComment(base));
+    expect(formatSecurityCoverageSection(undefined)).toBe('');
+    expect(
+      formatSecurityCoverageSection({
+        applicable: false,
+        evaluated: [],
+        notApplicable: ['authz'],
+        omitted: [],
+        classes: [{ type: 'authz', status: 'not-applicable', via: [] }],
+      }),
+    ).toBe('');
   });
 
   it('sanitizes attacker-controlled paths in the untested-hunks section', () => {

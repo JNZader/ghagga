@@ -12,6 +12,9 @@ import type { BlastRadiusDiagram } from './graph/schema.js';
 import { MAX_DIAGRAM_EDGES, MAX_DIAGRAM_NODES } from './graph/schema.js';
 import { findingLocationKey } from './review-comment-ux.js';
 import { isValidGithubLogin, sanitizeMarkdownText, sanitizeTableCell } from './sanitize.js';
+import type { SecurityCoverageReport } from './security/security-coverage.js';
+import { shouldRenderSecurityCoverage } from './security/security-coverage.js';
+import { getVulnerabilityTypeInfo } from './security/vulnerability-types.js';
 import type { EntityChange, EntityChangeKind, SemanticDiff } from './semantic-diff/index.js';
 import { initializeDefaultTools } from './tools/plugins/index.js';
 import { toolRegistry } from './tools/registry.js';
@@ -501,6 +504,59 @@ export function formatUntestedHunksSection(report: UntestedHunkReport | undefine
   return section;
 }
 
+// ─── Security coverage section ─────────────────────────────────
+
+const OMIT_REASON_LABEL: Record<string, string> = {
+  budget: 'token budget',
+  config: 'configuration',
+  failed: 'lens failed',
+  disabled: 'AI review disabled',
+};
+
+/**
+ * Render the compact security-class coverage section.
+ * Returns `''` when the report is missing or not applicable so trivial
+ * reviews stay byte-identical to the pre-feature output.
+ */
+export function formatSecurityCoverageSection(report: SecurityCoverageReport | undefined): string {
+  if (!shouldRenderSecurityCoverage(report) || !report) return '';
+
+  const applicableCount = report.evaluated.length + report.omitted.length;
+  let section = `### Security coverage (${report.evaluated.length}/${applicableCount} applicable classes evaluated)\n\n`;
+
+  if (report.evaluated.length > 0) {
+    const items = report.evaluated.map((type) => {
+      const entry = report.classes.find((c) => c.type === type);
+      const via = entry?.via.length ? ` (${entry.via.join(', ')})` : '';
+      return `\`${type}\`${via}`;
+    });
+    section += `- Evaluated: ${items.join(', ')}\n`;
+  }
+
+  if (report.omitted.length > 0) {
+    const items = report.omitted.map((entry) => {
+      const reason = OMIT_REASON_LABEL[entry.reason] ?? entry.reason;
+      return `\`${entry.type}\` (${reason})`;
+    });
+    section += `- Omitted: ${items.join(', ')}\n`;
+  }
+
+  if (report.notApplicable.length > 0) {
+    const labels = report.notApplicable.map((type) => `\`${type}\``);
+    section += `- Not applicable: ${labels.join(', ')}\n`;
+  }
+
+  const evaluatedLabels = report.evaluated
+    .map((type) => getVulnerabilityTypeInfo(type).label)
+    .join(', ');
+  if (evaluatedLabels) {
+    section += `\n_${evaluatedLabels}_\n`;
+  }
+
+  section += '\n';
+  return section;
+}
+
 // ─── Blast-Radius Diagram section ──────────────────────────────
 
 /**
@@ -860,6 +916,10 @@ export function formatReviewComment(
   // Untested production hunks — silent when the report is absent/empty
   // so comments without production-without-test changes stay identical.
   comment += formatUntestedHunksSection(result.untestedHunks);
+
+  // Security-class coverage — silent when no class applied and no typed
+  // security analysis ran, so trivial reviews stay identical.
+  comment += formatSecurityCoverageSection(result.securityCoverage);
 
   // Refuted findings leave the open table and are listed, with the reason,
   // in one collapsed block. No refuted findings → the same array, so the

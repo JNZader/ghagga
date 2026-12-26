@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS } from '../types.js';
 import { filterIgnoredFiles, parseDiffFiles, truncateDiff } from './diff.js';
 
 // ─── parseDiffFiles ─────────────────────────────────────────────
@@ -163,6 +164,22 @@ describe('filterIgnoredFiles', () => {
     const result = filterIgnoredFiles(files, ['**/*.test.ts']);
     expect(result).toHaveLength(1);
     expect(result[0]?.path).toBe('src/index.ts');
+  });
+
+  it('filters compiled dist bundles with the default ignore patterns', () => {
+    const files = [
+      makeFile('src/index.ts'),
+      makeFile('apps/action/dist/index.js'),
+      makeFile('packages/foo/dist/bundle.js'),
+    ];
+    const result = filterIgnoredFiles(files, DEFAULT_SETTINGS.ignorePatterns);
+    expect(result.map((file) => file.path)).toEqual(['src/index.ts']);
+  });
+
+  it('does not apply the default dist ignore when the caller overrides patterns', () => {
+    const files = [makeFile('src/index.ts'), makeFile('apps/action/dist/index.js')];
+    const result = filterIgnoredFiles(files, ['*.md']);
+    expect(result.map((file) => file.path)).toEqual(['src/index.ts', 'apps/action/dist/index.js']);
   });
 });
 
