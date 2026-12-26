@@ -56,5 +56,6 @@ Safe cases should still trip the broad scanner. If a safe case never produces a 
 ## Related pieces
 
 - Negative examples (`packages/core/src/negative.ts`) suppress previously dismissed findings in later prompts. They are not a substitute for this corpus.
+- Stack-scoped negative memory (`packages/core/src/memory/negative-patterns.ts`) remembers dismissed security false positives per stack and injects a short prompt block into later reviews of that same stack.
 - The pre-publish filter (`packages/core/src/security/verify-before-publish.ts`) refutes incomplete or mitigated findings before a review is published. The eval runs that filter on every case.
 - AISVS checks (`packages/core/src/aisvs.ts`) cover AI-specific patterns. This suite covers stack-agnostic application diffs.

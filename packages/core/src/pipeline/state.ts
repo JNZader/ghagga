@@ -114,6 +114,8 @@ export interface PipelineStateBase {
    */
   untestedHunks: import('../diff/untested-hunks.js').UntestedHunkReport;
   negativeExamplesPrompt: string;
+  /** Stack-filtered dismissed security patterns for prompt injection. */
+  negativePatternsPrompt: string;
   selfImproveRulesPrompt: string;
 
   // execute (provider flags also consumed by enrich step 7.6).

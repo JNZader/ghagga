@@ -482,6 +482,13 @@ export interface FanOutReviewInput {
   checklistContext?: string;
 
   /**
+   * Stack-scoped dismissed security patterns. Injected into the
+   * pre-publication refuter so it can drop known false positives
+   * unless the candidate shows distinct exploitability evidence.
+   */
+  negativePatternsPrompt?: string;
+
+  /**
    * Formatted (unfenced) graph-neighborhood text (graph-context-retrieval).
    * Every lens receives the SAME shared capped string — ''/absent → no
    * section, prompts byte-identical to baseline.
@@ -1027,7 +1034,13 @@ export async function runFanOutReview(input: FanOutReviewInput): Promise<ReviewR
         )
         .join('\n');
       const refuterUser = `${userPrompt}\n\nCANDIDATES:\n${candidateBlock}`;
-      const refuterSystem = [REFUTER_SYSTEM, UNTRUSTED_CONTENT_POLICY].join('\n');
+      const refuterSystem = [
+        REFUTER_SYSTEM,
+        UNTRUSTED_CONTENT_POLICY,
+        input.negativePatternsPrompt ?? '',
+      ]
+        .filter(Boolean)
+        .join('\n');
 
       const refuteVotes = new Map<string, number>();
       const refuteReasons = new Map<string, RefuteReason>();

@@ -46302,8 +46302,8 @@ var Path = class {
         let remaining = itemPath;
         let dir = dirname4(remaining);
         while (dir !== remaining) {
-          const basename6 = path5.basename(remaining);
-          this.segments.unshift(basename6);
+          const basename7 = path5.basename(remaining);
+          this.segments.unshift(basename7);
           remaining = dir;
           dir = dirname4(remaining);
         }
@@ -142867,7 +142867,7 @@ function validateLens(data) {
 }
 async function loadLensesFromDir(dirPath, onProgress) {
   const { existsSync: existsSync10, readdirSync, readFileSync: readFileSync6 } = await import("node:fs");
-  const { join: join12, basename: basename6 } = await import("node:path");
+  const { join: join12, basename: basename7 } = await import("node:path");
   const emit = onProgress ?? (() => {
   });
   const result = { valid: [], errors: [] };
@@ -142892,18 +142892,18 @@ async function loadLensesFromDir(dirPath, onProgress) {
         registerLens(validation.lens);
         result.valid.push(validation.lens);
       } else {
-        result.errors.push({ file: basename6(file2), reason: validation.error });
+        result.errors.push({ file: basename7(file2), reason: validation.error });
         emit({
           step: "lens-loader",
-          message: `Skipping invalid lens "${basename6(file2)}": ${validation.error}`
+          message: `Skipping invalid lens "${basename7(file2)}": ${validation.error}`
         });
       }
     } catch (err2) {
       const msg = err2 instanceof Error ? err2.message : String(err2);
-      result.errors.push({ file: basename6(file2), reason: `JSON parse error: ${msg}` });
+      result.errors.push({ file: basename7(file2), reason: `JSON parse error: ${msg}` });
       emit({
         step: "lens-loader",
-        message: `Skipping invalid lens "${basename6(file2)}": JSON parse error`
+        message: `Skipping invalid lens "${basename7(file2)}": JSON parse error`
       });
     }
   }
@@ -143288,7 +143288,11 @@ ${wrapUntrustedDiff(diff)}`;
 
 CANDIDATES:
 ${candidateBlock}`;
-      const refuterSystem = [REFUTER_SYSTEM, UNTRUSTED_CONTENT_POLICY].join("\n");
+      const refuterSystem = [
+        REFUTER_SYSTEM,
+        UNTRUSTED_CONTENT_POLICY,
+        input2.negativePatternsPrompt ?? ""
+      ].filter(Boolean).join("\n");
       const refuteVotes = /* @__PURE__ */ new Map();
       const refuteReasons = /* @__PURE__ */ new Map();
       for (const candidate of candidates) {
@@ -145671,8 +145675,8 @@ var hadolintPlugin = {
   cachePaths: [HADOLINT_BIN],
   detect(files) {
     return files.some((f2) => {
-      const basename6 = f2.split("/").pop() ?? "";
-      return /Dockerfile/.test(basename6);
+      const basename7 = f2.split("/").pop() ?? "";
+      return /Dockerfile/.test(basename7);
     });
   },
   async install(ctx) {
@@ -145694,8 +145698,8 @@ var hadolintPlugin = {
   },
   async run(ctx, _repoDir, files, timeout) {
     const dockerfiles = files.filter((f2) => {
-      const basename6 = f2.split("/").pop() ?? "";
-      return /Dockerfile/.test(basename6);
+      const basename7 = f2.split("/").pop() ?? "";
+      return /Dockerfile/.test(basename7);
     });
     if (dockerfiles.length === 0) {
       return { stdout: "[]", stderr: "", exitCode: 0, timedOut: false };
@@ -147077,6 +147081,7 @@ async function execute(state3) {
             stackHints: combinedStackHints,
             graphNeighborhoodContext,
             checklistContext: state3.checklistContext,
+            negativePatternsPrompt: state3.negativePatternsPrompt,
             reviewLevel: input2.settings.reviewLevel,
             compressOutput,
             onProgress: input2.onProgress,
@@ -147108,6 +147113,242 @@ async function execute(state3) {
     }
   }
   return result;
+}
+
+// ../../packages/core/dist/memory/negative-patterns.js
+import { createHash as createHash4 } from "node:crypto";
+
+// ../../packages/core/dist/utils/context-levels.js
+var CHARS_PER_TOKEN = 4;
+var L1_MIN_BUDGET = 150;
+function estimateTokens2(text2) {
+  return Math.ceil(text2.length / CHARS_PER_TOKEN);
+}
+function chooseContextLevel(contextBudget, estimatedFullTokens) {
+  if (estimatedFullTokens <= contextBudget) {
+    return "L2";
+  }
+  if (contextBudget >= L1_MIN_BUDGET) {
+    return "L1";
+  }
+  return "L0";
+}
+function collectAllFindings(staticResult) {
+  const findings = [];
+  for (const toolResult of Object.values(staticResult)) {
+    if (toolResult && typeof toolResult === "object" && "findings" in toolResult) {
+      findings.push(...toolResult.findings);
+    }
+  }
+  return findings;
+}
+function collectToolNames(staticResult) {
+  return Object.entries(staticResult).filter(([, toolResult]) => toolResult && typeof toolResult === "object" && "status" in toolResult && toolResult.status === "success").map(([name7]) => name7);
+}
+function countBySeverity(findings) {
+  const counts = {};
+  for (const f2 of findings) {
+    counts[f2.severity] = (counts[f2.severity] ?? 0) + 1;
+  }
+  return counts;
+}
+function formatSeverityCounts(counts) {
+  const order = ["critical", "high", "medium", "low", "info"];
+  return order.filter((s2) => (counts[s2] ?? 0) > 0).map((s2) => `${counts[s2]} ${s2}`).join(", ");
+}
+function formatStaticContextL0(findings, toolNames) {
+  const toolList = toolNames.length > 0 ? ` (${toolNames.join(", ")})` : "";
+  if (findings.length === 0) {
+    return `Static analysis${toolList}: no findings`;
+  }
+  const counts = countBySeverity(findings);
+  const severityStr = formatSeverityCounts(counts);
+  return `Static analysis${toolList}: ${findings.length} finding(s) (${severityStr})`;
+}
+function formatStaticContextL1(findings) {
+  if (findings.length === 0)
+    return "";
+  const SEVERITY_ORDER3 = {
+    critical: 0,
+    high: 1,
+    medium: 2,
+    low: 3,
+    info: 4
+  };
+  const sorted = [...findings].sort((a2, b2) => (SEVERITY_ORDER3[a2.severity] ?? 4) - (SEVERITY_ORDER3[b2.severity] ?? 4));
+  const cap = 15;
+  const capped = sorted.slice(0, cap);
+  const lines = ["## Static Analysis Summary (do NOT repeat these)", ""];
+  for (const f2 of capped) {
+    const location = f2.line ? `${f2.file}:${f2.line}` : f2.file;
+    lines.push(`- [${f2.severity}] ${location} \u2014 ${f2.message} (${f2.source})`);
+  }
+  if (findings.length > cap) {
+    lines.push(`- ... and ${findings.length - cap} more`);
+  }
+  return lines.join("\n");
+}
+function countMemoryObservations(memory) {
+  const matches = memory.match(/^### \[/gm);
+  return matches?.length ?? 0;
+}
+function formatMemoryContextL0(memory) {
+  if (!memory)
+    return "";
+  const count = countMemoryObservations(memory);
+  if (count === 0)
+    return "";
+  return `Memory: ${count} past observation(s) about this codebase available`;
+}
+function formatMemoryContextL1(memory) {
+  if (!memory)
+    return "";
+  const headerRegex = /^### \[([A-Z]+)\] (.+)$/gm;
+  const items = [];
+  let match2 = headerRegex.exec(memory);
+  while (match2 !== null) {
+    items.push(`- [${match2[1]}] ${match2[2]}`);
+    match2 = headerRegex.exec(memory);
+  }
+  if (items.length === 0)
+    return "";
+  return ["## Past Review Memory (summary)", "", ...items].join("\n");
+}
+function buildProgressiveContext(input2) {
+  const { staticResult, memoryContext, stackHints, contextBudget, fullStaticContext } = input2;
+  const fullStaticTokens = estimateTokens2(fullStaticContext);
+  const fullMemoryTokens = memoryContext ? estimateTokens2(memoryContext) : 0;
+  const stackHintTokens = estimateTokens2(stackHints);
+  const remainingBudget = Math.max(0, contextBudget - stackHintTokens);
+  const staticBudget = Math.floor(remainingBudget * 0.6);
+  const memoryBudget = remainingBudget - staticBudget;
+  const staticLevel = chooseContextLevel(staticBudget, fullStaticTokens);
+  let adjustedStaticContext;
+  if (staticLevel === "L2") {
+    adjustedStaticContext = fullStaticContext;
+  } else {
+    const allFindings = collectAllFindings(staticResult);
+    const toolNames = collectToolNames(staticResult);
+    adjustedStaticContext = staticLevel === "L1" ? formatStaticContextL1(allFindings) : formatStaticContextL0(allFindings, toolNames);
+  }
+  const memoryLevel = chooseContextLevel(memoryBudget, fullMemoryTokens);
+  let adjustedMemory;
+  if (memoryLevel === "L2") {
+    adjustedMemory = memoryContext;
+  } else if (memoryLevel === "L1") {
+    adjustedMemory = formatMemoryContextL1(memoryContext) || null;
+  } else {
+    adjustedMemory = formatMemoryContextL0(memoryContext) || null;
+  }
+  return {
+    staticContext: adjustedStaticContext,
+    memoryContext: adjustedMemory,
+    stackHints,
+    staticLevel,
+    memoryLevel
+  };
+}
+
+// ../../packages/core/dist/utils/stack-detect.js
+import { basename as basename5, extname as extname2 } from "node:path";
+var EXTENSION_MAP = {
+  ".ts": ["typescript"],
+  ".tsx": ["typescript", "react"],
+  ".js": ["javascript"],
+  ".jsx": ["javascript", "react"],
+  ".mjs": ["javascript"],
+  ".cjs": ["javascript"],
+  ".py": ["python"],
+  ".java": ["java"],
+  ".kt": ["kotlin"],
+  ".kts": ["kotlin"],
+  ".go": ["go"],
+  ".rs": ["rust"],
+  ".sql": ["sql"],
+  ".cs": ["csharp"],
+  ".rb": ["ruby"],
+  ".php": ["php"],
+  ".swift": ["swift"],
+  ".scala": ["scala"],
+  ".ex": ["elixir"],
+  ".exs": ["elixir"]
+};
+var FILENAME_MAP = {
+  "go.mod": ["go"],
+  "go.sum": ["go"],
+  "pom.xml": ["java"],
+  "build.gradle": ["java"],
+  "requirements.txt": ["python"],
+  "pyproject.toml": ["python"],
+  pipfile: ["python"],
+  "cargo.toml": ["rust"],
+  gemfile: ["ruby"],
+  "composer.json": ["php"]
+};
+var FRAMEWORK_MARKERS = [
+  {
+    stack: "vite",
+    path: /(?:^|\/)vite\.config\.[cm]?[jt]s$/i,
+    text: /(?:@vitejs\/|\bvite\.config\b)/i
+  },
+  {
+    stack: "gin",
+    requires: "go",
+    path: /(?:^|\/)gin-gonic(?:\/|$)/i,
+    text: /github\.com\/gin-gonic\/gin|\bgin\.(?:Default|New|Context|Engine)\b/
+  },
+  {
+    stack: "spring",
+    requires: "java",
+    path: /(?:^|\/)application\.(?:properties|ya?ml)$/i,
+    text: /org\.springframework|springframework|spring-boot|@SpringBootApplication/
+  }
+];
+function addStacks(target, stacks) {
+  if (!stacks)
+    return;
+  for (const stack of stacks) {
+    target.add(stack);
+  }
+}
+function applyFrameworkPathMarkers(filePath, stacks) {
+  const base = basename5(filePath);
+  if (/^vite\.config\.[cm]?[jt]s$/i.test(base)) {
+    stacks.add("vite");
+  }
+  for (const marker7 of FRAMEWORK_MARKERS) {
+    if (!marker7.path?.test(filePath))
+      continue;
+    if (marker7.requires && !stacks.has(marker7.requires)) {
+      stacks.add(marker7.requires);
+    }
+    stacks.add(marker7.stack);
+  }
+}
+function detectStacks(fileList) {
+  const stacks = /* @__PURE__ */ new Set();
+  for (const filePath of fileList) {
+    const ext = extname2(filePath).toLowerCase();
+    addStacks(stacks, EXTENSION_MAP[ext]);
+    const base = basename5(filePath).toLowerCase();
+    addStacks(stacks, FILENAME_MAP[base]);
+    applyFrameworkPathMarkers(filePath, stacks);
+  }
+  return [...stacks];
+}
+function refineStacksFromText(stacks, text2) {
+  const next = new Set(stacks);
+  if (!text2)
+    return [...next];
+  for (const marker7 of FRAMEWORK_MARKERS) {
+    if (!marker7.text?.test(text2))
+      continue;
+    if (marker7.requires && !next.has(marker7.requires)) {
+      next.add(marker7.requires);
+    }
+    next.add(marker7.stack);
+  }
+  return [...next];
 }
 
 // ../../packages/core/dist/memory/privacy.js
@@ -147204,6 +147445,260 @@ function stripPrivateData(text2) {
     sanitized = sanitized.replace(pattern, replacement);
   }
   return sanitized;
+}
+
+// ../../packages/core/dist/memory/negative-patterns.js
+var NEGATIVE_PATTERN_OBSERVATION_TYPE = "negative_pattern";
+var NEGATIVE_PATTERN_KIND = "negative_pattern";
+var MAX_NEGATIVE_PATTERN_ENTRIES = 8;
+var MAX_NEGATIVE_PATTERN_TOKENS = 400;
+var LIST_LIMIT = 50;
+var SECURITY_CATEGORIES2 = /* @__PURE__ */ new Set(["security", "secrets", "dependency-vulnerability"]);
+var MAX_REASON_LENGTH = 160;
+var MAX_PATTERN_LENGTH = 120;
+function normalizeToken(value) {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+function slugify2(value) {
+  const slug = normalizeToken(value).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
+  return slug || "pattern";
+}
+function clip(value, max) {
+  const trimmed = value.trim();
+  return trimmed.length <= max ? trimmed : `${trimmed.slice(0, max - 1)}\u2026`;
+}
+function hashKey(value) {
+  return createHash4("sha256").update(value).digest("hex").slice(0, 16);
+}
+function isSecurityFinding(finding) {
+  const category = finding.category.trim().toLowerCase();
+  return SECURITY_CATEGORIES2.has(category) || finding.vulnerabilityType != null;
+}
+function isDismissedSecurityFinding(finding) {
+  if (!isSecurityFinding(finding))
+    return false;
+  return finding.ledgerStatus === FINDING_LEDGER_STATUS.refuted || finding.ledgerStatus === FINDING_LEDGER_STATUS["wont-fix"] || finding.aiFiltered === true;
+}
+function stacksForFinding(finding, prStacks) {
+  const fileStacks = refineStacksFromText(detectStacks([finding.file]), finding.file);
+  if (fileStacks.length === 0)
+    return uniqueStacks(prStacks);
+  if (prStacks.length === 0)
+    return uniqueStacks(fileStacks);
+  const overlap = fileStacks.filter((stack) => prStacks.includes(stack));
+  return uniqueStacks(overlap.length > 0 ? overlap : fileStacks);
+}
+function uniqueStacks(stacks) {
+  const seen = /* @__PURE__ */ new Set();
+  const result = [];
+  for (const stack of stacks) {
+    const key = normalizeToken(stack);
+    if (!key || seen.has(key))
+      continue;
+    seen.add(key);
+    result.push(key);
+  }
+  return result;
+}
+function vulnerabilityClassOf(finding) {
+  return finding.vulnerabilityType ?? (normalizeToken(finding.category) || "security");
+}
+function ruleIdOf(finding, vulnerabilityClass) {
+  return `${vulnerabilityClass}:${slugify2(finding.message)}`;
+}
+function reasonOf(finding, fallback) {
+  return clip(stripPrivateData(finding.refuteReason ?? finding.filterReason ?? fallback), MAX_REASON_LENGTH);
+}
+function topicKeyFor(pattern) {
+  return [
+    NEGATIVE_PATTERN_KIND,
+    pattern.stack,
+    pattern.vulnerabilityClass,
+    hashKey(`${pattern.ruleId}
+${pattern.pattern}`)
+  ].join(":");
+}
+function serializePattern(pattern) {
+  return [
+    `kind: ${NEGATIVE_PATTERN_KIND}`,
+    `stack: ${pattern.stack}`,
+    `vulnerabilityClass: ${pattern.vulnerabilityClass}`,
+    `ruleId: ${pattern.ruleId}`,
+    `pattern: ${pattern.pattern}`,
+    `reason: ${pattern.reason}`,
+    `source: ${pattern.source}`
+  ].join("\n");
+}
+function readField(content, field) {
+  const match2 = content.match(new RegExp(`^${field}:\\s*(.+)$`, "im"));
+  return match2?.[1]?.trim();
+}
+function parseNegativePattern(row) {
+  if (row.type !== NEGATIVE_PATTERN_OBSERVATION_TYPE && !row.content.includes(NEGATIVE_PATTERN_KIND)) {
+    return null;
+  }
+  const stack = readField(row.content, "stack");
+  const vulnerabilityClass = readField(row.content, "vulnerabilityClass");
+  const ruleId = readField(row.content, "ruleId");
+  const pattern = readField(row.content, "pattern");
+  const reason = readField(row.content, "reason") ?? "previously dismissed";
+  const sourceRaw = readField(row.content, "source");
+  const source = sourceRaw === "dismissal" || sourceRaw === "feedback" || sourceRaw === "refutation" ? sourceRaw : "refutation";
+  if (!stack || !vulnerabilityClass || !ruleId || !pattern)
+    return null;
+  return {
+    stack: normalizeToken(stack),
+    vulnerabilityClass: normalizeToken(vulnerabilityClass),
+    ruleId,
+    pattern,
+    reason,
+    source
+  };
+}
+function patternIdentity(pattern) {
+  return `${pattern.stack}\0${pattern.vulnerabilityClass}\0${pattern.ruleId}\0${pattern.pattern}`;
+}
+function extractNegativePatterns(finding, prStacks, source = "refutation") {
+  if (!isDismissedSecurityFinding(finding) && source === "refutation") {
+    return [];
+  }
+  if (!isSecurityFinding(finding))
+    return [];
+  const stacks = stacksForFinding(finding, prStacks);
+  if (stacks.length === 0)
+    return [];
+  const vulnerabilityClass = vulnerabilityClassOf(finding);
+  const patternText = clip(stripPrivateData(finding.message), MAX_PATTERN_LENGTH);
+  const ruleId = ruleIdOf(finding, vulnerabilityClass);
+  const reason = reasonOf(finding, source === "dismissal" ? "dismissed by reviewer" : source === "feedback" ? "rejected in feedback" : "refuted in a prior review");
+  return stacks.map((stack) => ({
+    stack,
+    vulnerabilityClass,
+    ruleId,
+    pattern: patternText,
+    reason,
+    source
+  }));
+}
+async function persistNegativePattern(storage, project, pattern) {
+  const sanitized = {
+    ...pattern,
+    stack: normalizeToken(pattern.stack),
+    vulnerabilityClass: normalizeToken(pattern.vulnerabilityClass),
+    pattern: clip(stripPrivateData(pattern.pattern), MAX_PATTERN_LENGTH),
+    reason: clip(stripPrivateData(pattern.reason), MAX_REASON_LENGTH)
+  };
+  await storage.saveObservation({
+    project,
+    type: NEGATIVE_PATTERN_OBSERVATION_TYPE,
+    title: `[NEGATIVE_PATTERN] [${sanitized.stack}] ${sanitized.vulnerabilityClass}: ${sanitized.ruleId}`,
+    content: serializePattern(sanitized),
+    topicKey: topicKeyFor(sanitized),
+    filePaths: [],
+    severity: "info"
+  });
+}
+async function persistNegativePatternsFromReview(storage, project, stacks, result) {
+  try {
+    if (!storage)
+      return;
+    const extracted = result.findings.flatMap((finding) => extractNegativePatterns(finding, stacks, "refutation"));
+    if (extracted.length === 0)
+      return;
+    const seen = /* @__PURE__ */ new Set();
+    for (const pattern of extracted) {
+      const key = patternIdentity(pattern);
+      if (seen.has(key))
+        continue;
+      seen.add(key);
+      await persistNegativePattern(storage, project, pattern);
+    }
+  } catch (error63) {
+    console.warn("[ghagga] Failed to persist negative security patterns (non-fatal):", error63 instanceof Error ? error63.message : String(error63));
+  }
+}
+async function loadStoredPatterns(storage, project) {
+  const parsed = [];
+  const seen = /* @__PURE__ */ new Set();
+  const consider2 = (row) => {
+    const pattern = parseNegativePattern(row);
+    if (!pattern)
+      return;
+    const key = patternIdentity(pattern);
+    if (seen.has(key))
+      return;
+    seen.add(key);
+    parsed.push(pattern);
+  };
+  if (typeof storage.listObservations === "function") {
+    try {
+      const listed = await storage.listObservations({
+        project,
+        type: NEGATIVE_PATTERN_OBSERVATION_TYPE,
+        limit: LIST_LIMIT
+      });
+      if (Array.isArray(listed)) {
+        for (const row of listed)
+          consider2(row);
+      }
+    } catch {
+    }
+  }
+  if (parsed.length === 0 && typeof storage.searchObservations === "function") {
+    try {
+      const found = await storage.searchObservations(project, NEGATIVE_PATTERN_KIND, {
+        limit: LIST_LIMIT,
+        type: NEGATIVE_PATTERN_OBSERVATION_TYPE
+      });
+      if (Array.isArray(found)) {
+        for (const row of found)
+          consider2(row);
+      }
+    } catch {
+    }
+  }
+  return parsed;
+}
+async function searchNegativePatternsForStacks(storage, project, stacks) {
+  try {
+    if (!storage)
+      return [];
+    const wanted = new Set(uniqueStacks(stacks));
+    if (wanted.size === 0)
+      return [];
+    const stored = await loadStoredPatterns(storage, project);
+    return stored.filter((pattern) => wanted.has(pattern.stack)).slice(0, MAX_NEGATIVE_PATTERN_ENTRIES);
+  } catch (error63) {
+    console.warn("[ghagga] Negative pattern search failed (degrading gracefully):", error63 instanceof Error ? error63.message : String(error63));
+    return [];
+  }
+}
+function formatNegativePatternContext(patterns, stacks) {
+  if (patterns.length === 0)
+    return "";
+  const stackLabel = uniqueStacks(stacks).join(", ") || "this stack";
+  const header = [
+    "## Previously dismissed security patterns for this stack",
+    "",
+    `These security patterns were discarded before on stack(s): ${stackLabel}.`,
+    "They are known false positives for this stack. Do NOT report them again unless the current diff shows concrete, distinct exploitability evidence.",
+    ""
+  ];
+  const selected = [];
+  for (const pattern of patterns.slice(0, MAX_NEGATIVE_PATTERN_ENTRIES)) {
+    const line = `- [${pattern.stack}] ${pattern.vulnerabilityClass} / ${pattern.ruleId}: ${pattern.pattern} (${pattern.reason})`;
+    const candidate = [...header, ...selected, line, ""].join("\n");
+    if (estimateTokens2(candidate) > MAX_NEGATIVE_PATTERN_TOKENS)
+      break;
+    selected.push(line);
+  }
+  if (selected.length === 0)
+    return "";
+  return [...header, ...selected, ""].join("\n");
+}
+async function buildNegativePatternPrompt(storage, project, stacks) {
+  const patterns = await searchNegativePatternsForStacks(storage, project, stacks);
+  return formatNegativePatternContext(patterns, stacks);
 }
 
 // ../../packages/core/dist/memory/taxonomy.js
@@ -147735,7 +148230,7 @@ function findingText(value) {
 function findingCategory(finding) {
   return findingText(finding.category).trim().toLowerCase();
 }
-function isSecurityFinding(finding) {
+function isSecurityFinding2(finding) {
   const category = findingCategory(finding);
   if (category === "dependency-vulnerability")
     return false;
@@ -147750,7 +148245,7 @@ function isSecurityFinding(finding) {
 function isConfirmedSeed(finding) {
   if (!isHighOrCritical(finding))
     return false;
-  if (!isSecurityFinding(finding))
+  if (!isSecurityFinding2(finding))
     return false;
   if (finding.ledgerStatus === FINDING_LEDGER_STATUS.refuted)
     return false;
@@ -147989,7 +148484,7 @@ function signatureMatches(content, signature) {
   }
   return new RegExp(`\\b${escapeRegExp(signature.value)}\\b`).test(content);
 }
-function vulnerabilityClassOf(finding) {
+function vulnerabilityClassOf2(finding) {
   if (finding.vulnerabilityType)
     return finding.vulnerabilityType;
   if (typeof finding.category !== "string" || typeof finding.message !== "string") {
@@ -148075,7 +148570,7 @@ function appendSecurityVariants(input2) {
     const seed = {
       finding,
       signatures,
-      vulnerabilityType: vulnerabilityClassOf(finding),
+      vulnerabilityType: vulnerabilityClassOf2(finding),
       seedLabel: seedLabelOf(finding)
     };
     const related = relatedFiles(findingText(finding.file), input2.codeIntelResults);
@@ -148223,6 +148718,7 @@ async function finalize2(state3) {
     const reviewContext = input2.context;
     await runDegradable(state3, { step: "memory-persist", warnLabel: "[ghagga] Memory persist failed (non-fatal):" }, async () => {
       await persistReviewObservations(memoryStorage, reviewContext.repoFullName, reviewContext.prNumber, result);
+      await persistNegativePatternsFromReview(memoryStorage, reviewContext.repoFullName, state3.stacks, result);
     });
   }
   const securityCoverage = collectSecurityCoverage({
@@ -148251,14 +148747,14 @@ async function finalize2(state3) {
 
 // ../../packages/core/dist/code-intel/context.js
 var DEFAULT_CODE_INTEL_MAX_TOKENS = 1500;
-var CHARS_PER_TOKEN = 4;
+var CHARS_PER_TOKEN2 = 4;
 function buildCodeIntelContext(results, maxTokens = DEFAULT_CODE_INTEL_MAX_TOKENS) {
   if (results.length === 0)
     return "";
   const meaningful = results.filter((r2) => r2.callers.length > 0 || r2.callees.length > 0 || r2.imports.length > 0 || r2.exports.length > 0);
   if (meaningful.length === 0)
     return "";
-  const maxChars = maxTokens * CHARS_PER_TOKEN;
+  const maxChars = maxTokens * CHARS_PER_TOKEN2;
   const sections = [];
   let totalChars = 0;
   for (const result of meaningful) {
@@ -148328,7 +148824,7 @@ var STYLE_EXT_RE = /\.(?:css|scss|sass|less)$/i;
 var ASSET_EXT_RE = /\.(?:png|jpe?g|gif|webp|ico|svg|woff2?|ttf|eot|mp[34]|wav|pdf|zip|gz|tgz)$/i;
 var SOURCE_EXT_RE = /\.(?:[cm]?[jt]sx?|mts|cts|py|pyi|go|rs|java|kt|kts|cs|php|rb|scala|swift|c|cc|cpp|cxx|h|hh|hpp|hxx|sql|sh|bash|zsh)$/i;
 var UNTESTED_HUNK_RENDER_CAP = 30;
-function basename5(filePath) {
+function basename6(filePath) {
   const parts2 = filePath.split("/");
   return parts2[parts2.length - 1] ?? filePath;
 }
@@ -148343,7 +148839,7 @@ function stripExtension(name7) {
   return name7.slice(0, idx);
 }
 function fileStem(filePath) {
-  let stem = stripExtension(basename5(filePath));
+  let stem = stripExtension(basename6(filePath));
   stem = stem.replace(/\.(?:test|spec)$/i, "");
   stem = stem.replace(/^(?:test_)/i, "");
   stem = stem.replace(/(?:_test|_spec)$/i, "");
@@ -148355,13 +148851,13 @@ function isTestPath(filePath) {
     return false;
   if (TEST_DIR_RE.test(filePath))
     return true;
-  const base = basename5(filePath);
+  const base = basename6(filePath);
   return TEST_BASENAME_RES.some((re2) => re2.test(base));
 }
 function isIgnoredNonProductionPath(filePath) {
   if (!filePath)
     return true;
-  const base = basename5(filePath);
+  const base = basename6(filePath);
   if (DOC_PATH_RE.test(filePath) || DOC_BASENAME_RE.test(base) || DOC_EXT_RE.test(base)) {
     return true;
   }
@@ -148380,7 +148876,7 @@ function isProductionPath(filePath) {
   if (!filePath || isTestPath(filePath) || isIgnoredNonProductionPath(filePath)) {
     return false;
   }
-  return SOURCE_EXT_RE.test(basename5(filePath));
+  return SOURCE_EXT_RE.test(basename6(filePath));
 }
 function testCoversProduction(testPath, productionPath) {
   if (!isTestPath(testPath) || !isProductionPath(productionPath))
@@ -148600,137 +149096,6 @@ function formatRulesForPrompt(rules) {
   }
   lines.push("");
   return lines.join("\n");
-}
-
-// ../../packages/core/dist/utils/context-levels.js
-var CHARS_PER_TOKEN2 = 4;
-var L1_MIN_BUDGET = 150;
-function estimateTokens2(text2) {
-  return Math.ceil(text2.length / CHARS_PER_TOKEN2);
-}
-function chooseContextLevel(contextBudget, estimatedFullTokens) {
-  if (estimatedFullTokens <= contextBudget) {
-    return "L2";
-  }
-  if (contextBudget >= L1_MIN_BUDGET) {
-    return "L1";
-  }
-  return "L0";
-}
-function collectAllFindings(staticResult) {
-  const findings = [];
-  for (const toolResult of Object.values(staticResult)) {
-    if (toolResult && typeof toolResult === "object" && "findings" in toolResult) {
-      findings.push(...toolResult.findings);
-    }
-  }
-  return findings;
-}
-function collectToolNames(staticResult) {
-  return Object.entries(staticResult).filter(([, toolResult]) => toolResult && typeof toolResult === "object" && "status" in toolResult && toolResult.status === "success").map(([name7]) => name7);
-}
-function countBySeverity(findings) {
-  const counts = {};
-  for (const f2 of findings) {
-    counts[f2.severity] = (counts[f2.severity] ?? 0) + 1;
-  }
-  return counts;
-}
-function formatSeverityCounts(counts) {
-  const order = ["critical", "high", "medium", "low", "info"];
-  return order.filter((s2) => (counts[s2] ?? 0) > 0).map((s2) => `${counts[s2]} ${s2}`).join(", ");
-}
-function formatStaticContextL0(findings, toolNames) {
-  const toolList = toolNames.length > 0 ? ` (${toolNames.join(", ")})` : "";
-  if (findings.length === 0) {
-    return `Static analysis${toolList}: no findings`;
-  }
-  const counts = countBySeverity(findings);
-  const severityStr = formatSeverityCounts(counts);
-  return `Static analysis${toolList}: ${findings.length} finding(s) (${severityStr})`;
-}
-function formatStaticContextL1(findings) {
-  if (findings.length === 0)
-    return "";
-  const SEVERITY_ORDER3 = {
-    critical: 0,
-    high: 1,
-    medium: 2,
-    low: 3,
-    info: 4
-  };
-  const sorted = [...findings].sort((a2, b2) => (SEVERITY_ORDER3[a2.severity] ?? 4) - (SEVERITY_ORDER3[b2.severity] ?? 4));
-  const cap = 15;
-  const capped = sorted.slice(0, cap);
-  const lines = ["## Static Analysis Summary (do NOT repeat these)", ""];
-  for (const f2 of capped) {
-    const location = f2.line ? `${f2.file}:${f2.line}` : f2.file;
-    lines.push(`- [${f2.severity}] ${location} \u2014 ${f2.message} (${f2.source})`);
-  }
-  if (findings.length > cap) {
-    lines.push(`- ... and ${findings.length - cap} more`);
-  }
-  return lines.join("\n");
-}
-function countMemoryObservations(memory) {
-  const matches = memory.match(/^### \[/gm);
-  return matches?.length ?? 0;
-}
-function formatMemoryContextL0(memory) {
-  if (!memory)
-    return "";
-  const count = countMemoryObservations(memory);
-  if (count === 0)
-    return "";
-  return `Memory: ${count} past observation(s) about this codebase available`;
-}
-function formatMemoryContextL1(memory) {
-  if (!memory)
-    return "";
-  const headerRegex = /^### \[([A-Z]+)\] (.+)$/gm;
-  const items = [];
-  let match2 = headerRegex.exec(memory);
-  while (match2 !== null) {
-    items.push(`- [${match2[1]}] ${match2[2]}`);
-    match2 = headerRegex.exec(memory);
-  }
-  if (items.length === 0)
-    return "";
-  return ["## Past Review Memory (summary)", "", ...items].join("\n");
-}
-function buildProgressiveContext(input2) {
-  const { staticResult, memoryContext, stackHints, contextBudget, fullStaticContext } = input2;
-  const fullStaticTokens = estimateTokens2(fullStaticContext);
-  const fullMemoryTokens = memoryContext ? estimateTokens2(memoryContext) : 0;
-  const stackHintTokens = estimateTokens2(stackHints);
-  const remainingBudget = Math.max(0, contextBudget - stackHintTokens);
-  const staticBudget = Math.floor(remainingBudget * 0.6);
-  const memoryBudget = remainingBudget - staticBudget;
-  const staticLevel = chooseContextLevel(staticBudget, fullStaticTokens);
-  let adjustedStaticContext;
-  if (staticLevel === "L2") {
-    adjustedStaticContext = fullStaticContext;
-  } else {
-    const allFindings = collectAllFindings(staticResult);
-    const toolNames = collectToolNames(staticResult);
-    adjustedStaticContext = staticLevel === "L1" ? formatStaticContextL1(allFindings) : formatStaticContextL0(allFindings, toolNames);
-  }
-  const memoryLevel = chooseContextLevel(memoryBudget, fullMemoryTokens);
-  let adjustedMemory;
-  if (memoryLevel === "L2") {
-    adjustedMemory = memoryContext;
-  } else if (memoryLevel === "L1") {
-    adjustedMemory = formatMemoryContextL1(memoryContext) || null;
-  } else {
-    adjustedMemory = formatMemoryContextL0(memoryContext) || null;
-  }
-  return {
-    staticContext: adjustedStaticContext,
-    memoryContext: adjustedMemory,
-    stackHints,
-    staticLevel,
-    memoryLevel
-  };
 }
 
 // ../../packages/core/dist/graph/schema.js
@@ -149709,6 +150074,23 @@ async function gatherContext(state3) {
       }
     });
   }
+  if (input2.settings.enableMemory && input2.memoryStorage && input2.context && state3.stacks.length > 0 && input2.features?.negativeExamples !== false) {
+    const memoryStorage = input2.memoryStorage;
+    const reviewContext = input2.context;
+    await runDegradable(state3, {
+      step: "negative-patterns",
+      warnLabel: "[ghagga] Negative pattern load failed (degrading gracefully):",
+      reportFailure: false
+    }, async () => {
+      state3.negativePatternsPrompt = await buildNegativePatternPrompt(memoryStorage, reviewContext.repoFullName, state3.stacks);
+      if (state3.negativePatternsPrompt) {
+        emit({
+          step: "negative-patterns",
+          message: "Loaded dismissed security pattern(s) for the detected stack"
+        });
+      }
+    });
+  }
   if (input2.settings.selfImprovePath) {
     const selfImprovePath = input2.settings.selfImprovePath;
     await runDegradable(state3, {
@@ -149782,6 +150164,9 @@ async function gatherContext(state3) {
       step: "untested-hunks",
       message: `Flagged ${state3.untestedHunks.hunks.length} production hunk(s) with no corresponding test changes`
     });
+  }
+  if (state3.negativePatternsPrompt) {
+    state3.checklistContext = [state3.checklistContext, state3.negativePatternsPrompt].filter(Boolean).join("\n\n");
   }
 }
 
@@ -149951,44 +150336,6 @@ function truncateDiff(diff, maxTokens) {
   const cutoff = diff.lastIndexOf("\n", maxChars);
   const truncated = (cutoff > 0 ? diff.slice(0, cutoff) : diff.slice(0, maxChars)) + "\n\n[... diff truncated to fit token budget ...]";
   return { truncated, wasTruncated: true };
-}
-
-// ../../packages/core/dist/utils/stack-detect.js
-import { extname as extname2 } from "node:path";
-var EXTENSION_MAP = {
-  ".ts": ["typescript"],
-  ".tsx": ["typescript", "react"],
-  ".js": ["javascript"],
-  ".jsx": ["javascript", "react"],
-  ".mjs": ["javascript"],
-  ".cjs": ["javascript"],
-  ".py": ["python"],
-  ".java": ["java"],
-  ".kt": ["kotlin"],
-  ".kts": ["kotlin"],
-  ".go": ["go"],
-  ".rs": ["rust"],
-  ".sql": ["sql"],
-  ".cs": ["csharp"],
-  ".rb": ["ruby"],
-  ".php": ["php"],
-  ".swift": ["swift"],
-  ".scala": ["scala"],
-  ".ex": ["elixir"],
-  ".exs": ["elixir"]
-};
-function detectStacks(fileList) {
-  const stacks = /* @__PURE__ */ new Set();
-  for (const filePath of fileList) {
-    const ext = extname2(filePath).toLowerCase();
-    const mapped = EXTENSION_MAP[ext];
-    if (mapped) {
-      for (const stack of mapped) {
-        stacks.add(stack);
-      }
-    }
-  }
-  return [...stacks];
 }
 
 // ../../packages/core/dist/graph/changed-symbols.js
@@ -150779,7 +151126,8 @@ async function prepare(input2) {
     // Reuse the graph step 2.5 already loaded — see BlastRadiusOutcome.graph.
     graph: blast.graph
   });
-  const stacks = detectStacks(fileList);
+  const stacks = refineStacksFromText(detectStacks(fileList), `${fileList.join("\n")}
+${filteredDiff}`);
   const stackHints = buildStackHints(stacks);
   emit({
     step: "detect-stacks",
@@ -150825,6 +151173,7 @@ async function prepare(input2) {
     resolvedChecklist: null,
     untestedHunks: { hunks: [], files: [], testFilesChanged: [] },
     negativeExamplesPrompt: "",
+    negativePatternsPrompt: "",
     selfImproveRulesPrompt: "",
     // Resolved by the execute phase (placeholders until then):
     activeProvider: "",

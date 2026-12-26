@@ -298,6 +298,7 @@ export async function execute(state: PipelineStateBase): Promise<ReviewResult> {
             stackHints: combinedStackHints,
             graphNeighborhoodContext,
             checklistContext: state.checklistContext,
+            negativePatternsPrompt: state.negativePatternsPrompt,
             reviewLevel: input.settings.reviewLevel,
             compressOutput,
             onProgress: input.onProgress,

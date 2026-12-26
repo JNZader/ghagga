@@ -22,7 +22,7 @@ import { buildStackHints } from '../agents/prompts.js';
 import { detectFlood } from '../flood/index.js';
 import type { ReviewInput, ReviewResult, ToolResult } from '../types.js';
 import { filterDiffFiles, parseDiffFiles, truncateDiff } from '../utils/diff.js';
-import { detectStacks } from '../utils/stack-detect.js';
+import { detectStacks, refineStacksFromText } from '../utils/stack-detect.js';
 import { calculateTokenBudget } from '../utils/token-budget.js';
 import { applyBlastRadius, buildCallChainContext } from './prepare-graph.js';
 import { resolveAiEnabled, resolvePrimaryModel } from './providers.js';
@@ -309,7 +309,10 @@ export async function prepare(input: ReviewInput): Promise<PrepareOutcome> {
   });
 
   // ── Step 3: Detect tech stacks ─────────────────────────────
-  const stacks = detectStacks(fileList);
+  const stacks = refineStacksFromText(
+    detectStacks(fileList),
+    `${fileList.join('\n')}\n${filteredDiff}`,
+  );
   const stackHints = buildStackHints(stacks);
   emit({
     step: 'detect-stacks',
@@ -365,6 +368,7 @@ export async function prepare(input: ReviewInput): Promise<PrepareOutcome> {
     resolvedChecklist: null,
     untestedHunks: { hunks: [], files: [], testFilesChanged: [] },
     negativeExamplesPrompt: '',
+    negativePatternsPrompt: '',
     selfImproveRulesPrompt: '',
     // Resolved by the execute phase (placeholders until then):
     activeProvider: '',

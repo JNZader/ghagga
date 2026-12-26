@@ -11,7 +11,13 @@
  */
 
 import { Command } from 'commander';
-import { fingerprintContext, type SqliteMemoryStorage } from 'ghagga-core';
+import {
+  extractNegativePatternsFromDismissal,
+  fingerprintContext,
+  persistNegativePattern,
+  type SqliteMemoryStorage,
+} from 'ghagga-core';
+import { resolveProjectId } from '../lib/git.js';
 import * as tui from '../ui/tui.js';
 import { formatTable, openMemoryOrExit, truncate } from './memory/utils.js';
 
@@ -52,6 +58,18 @@ export const dismissCommand = new Command('dismiss')
           filePath,
           createdAt: new Date(),
         });
+
+        const negativePatterns = extractNegativePatternsFromDismissal({
+          category: opts.category,
+          file: filePath,
+          pattern: findingHash,
+          reason: opts.reason,
+          source: 'dismissal',
+        });
+        const project = resolveProjectId(process.cwd());
+        for (const pattern of negativePatterns) {
+          await persistNegativePattern(storage, project, pattern);
+        }
 
         tui.log.success(
           `✓ Finding dismissed — will not appear in future reviews\n  hash: ${findingHash}\n  category: ${opts.category}${opts.reason ? `\n  reason: ${opts.reason}` : ''}`,
