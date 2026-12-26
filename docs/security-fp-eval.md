@@ -1,6 +1,6 @@
 # Security false-positive evaluation
 
-GHAGGA runs a deterministic security false-positive (FP) evaluation in CI. The suite measures whether the static scan, triage, and pre-publish filter still tell safe look-alike diffs apart from real insecure patterns. It does not call an LLM and does not need API keys.
+GHAGGA runs a deterministic security false-positive (FP) evaluation in CI. The suite measures whether the deterministic fixture scanner, triage, and `verifyBeforePublish` still tell safe look-alike diffs apart from real insecure patterns. It does not call an LLM and does not need API keys. The harness is not a full production review: it does not run the LLM security lenses. AISVS scanning (`aisvs-scan`) is a separate conditional pipeline step for LLM/RAG/MCP diffs and is covered by its own unit tests.
 
 ## What it measures
 
@@ -23,8 +23,8 @@ A safe case fails when any security finding remains open after triage and `verif
 The pipeline for each diff is:
 
 1. Parse added lines from the unified diff.
-2. Run the deterministic static scanner (`packages/core/src/security/fp-eval/static-scan.ts`).
-3. Triage findings whose file-level guards show the change is safe.
+2. Run the deterministic fixture scanner (`packages/core/src/security/fp-eval/static-scan.ts`).
+3. Triage findings whose nearby guards (same function/block or a small line window around the sink) show the change is safe.
 4. Apply the pre-publish filter (`verifyBeforePublish`).
 5. Count remaining open security findings.
 

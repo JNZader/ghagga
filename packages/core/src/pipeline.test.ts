@@ -366,7 +366,8 @@ diff --git a/src/b.ts b/src/b.ts
       expect(variants).toHaveLength(1);
       expect(variants[0]?.file).toBe('src/b.ts');
       expect(variants[0]?.line).toBe(2);
-      expect(variants[0]?.message).toContain('Variant of security-001 (injection)');
+      expect(variants[0]?.message).toContain('Unverified variant of security-001 (injection)');
+      expect(variants[0]?.severity).toBe('medium');
     });
 
     it('tracks toolsRun and toolsSkipped correctly', async () => {

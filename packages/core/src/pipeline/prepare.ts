@@ -24,6 +24,7 @@ import type { ReviewInput, ReviewResult, ToolResult } from '../types.js';
 import { filterDiffFiles, parseDiffFiles, truncateDiff } from '../utils/diff.js';
 import { detectStacks, refineStacksFromText } from '../utils/stack-detect.js';
 import { calculateTokenBudget } from '../utils/token-budget.js';
+import { appendSummaryNote, distIgnoreSummaryNote } from './dist-ignore-note.js';
 import { applyBlastRadius, buildCallChainContext } from './prepare-graph.js';
 import { resolveAiEnabled, resolvePrimaryModel } from './providers.js';
 import { createSkippedResult } from './results.js';
@@ -239,7 +240,14 @@ export async function prepare(input: ReviewInput): Promise<PrepareOutcome> {
 
   // If all files were filtered out, skip the review
   if (filteredFiles.length === 0) {
-    return { kind: 'early', result: createSkippedResult(input, startTime) };
+    const skipped = createSkippedResult(input, startTime);
+    const distNote = distIgnoreSummaryNote(input.diff, input.settings.ignorePatterns);
+    return {
+      kind: 'early',
+      result: distNote
+        ? { ...skipped, summary: appendSummaryNote(skipped.summary, distNote) }
+        : skipped,
+    };
   }
 
   // Reconstruct filtered diff and get file list

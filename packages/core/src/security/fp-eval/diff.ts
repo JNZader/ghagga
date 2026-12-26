@@ -48,7 +48,7 @@ export function parseDiffSlices(diff: string): DiffFileSlice[] {
 
     if (!currentFile) continue;
 
-    if (raw.startsWith('+') && !raw.startsWith('+++')) {
+    if (raw.startsWith('+') && !FILE_HEADER.test(raw) && raw !== '+++ /dev/null') {
       const added = files.get(currentFile) ?? [];
       added.push({ file: currentFile, line: nextNewLine, text: raw.slice(1) });
       files.set(currentFile, added);

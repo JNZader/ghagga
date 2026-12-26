@@ -10,6 +10,7 @@ import type { UntestedHunkReport } from './diff/untested-hunks.js';
 import { UNTESTED_HUNK_RENDER_CAP } from './diff/untested-hunks.js';
 import type { BlastRadiusDiagram } from './graph/schema.js';
 import { MAX_DIAGRAM_EDGES, MAX_DIAGRAM_NODES } from './graph/schema.js';
+import { fingerprintFinding } from './negative.js';
 import { findingLocationKey } from './review-comment-ux.js';
 import { isValidGithubLogin, sanitizeMarkdownText, sanitizeTableCell } from './sanitize.js';
 import type { SecurityCoverageReport } from './security/security-coverage.js';
@@ -494,8 +495,7 @@ export function formatUntestedHunksSection(report: UntestedHunkReport | undefine
 
   for (const hunk of shown) {
     const file = sanitizeInlineCodeName(hunk.file);
-    const header = sanitizeInlineCodeName(hunk.header);
-    section += `- \`${file}\` \`${header}\` (+${hunk.added} / -${hunk.removed})\n`;
+    section += `- \`${file}:${hunk.newStart}\` (+${hunk.added} / -${hunk.removed})\n`;
   }
   if (remaining > 0) {
     section += `\n_+${remaining} more untested ${remaining === 1 ? 'hunk' : 'hunks'}_\n`;
@@ -724,7 +724,8 @@ function renderFindingRow(finding: ReviewFinding, withAxes: boolean): string {
   const location = sanitizeTableCell(
     finding.line ? `${finding.file}:${finding.line}` : finding.file,
   );
-  const message = sanitizeTableCell(finding.message);
+  const hash = fingerprintFinding(finding).slice(0, 12);
+  const message = `${sanitizeTableCell(finding.message)} \`id:${hash}\``;
   const axes = withAxes
     ? `| ${axisCell(finding.reachability)} | ${axisCell(exploitabilityCell(finding))} `
     : '';

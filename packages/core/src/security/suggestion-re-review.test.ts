@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AISVS_CHECKS } from '../aisvs.js';
 import type { GenerateTextFn } from '../providers/generate-fn.js';
 import type { ReviewFinding } from '../types.js';
 import {
@@ -160,6 +161,53 @@ describe('checkSecuritySuggestion', () => {
     expect(result.reasons.some((reason) => reason.includes('vulnerable-regex'))).toBe(true);
   });
 
+  it('does not treat ordinary arithmetic or block braces as nested quantifiers', () => {
+    expect(
+      checkSecuritySuggestion({
+        finding: finding({
+          suggestion: 'Use parameterized queries. const n = (a+b)*c;',
+        }),
+      }).reasons.some((reason) => reason.includes('vulnerable-regex')),
+    ).toBe(false);
+    expect(
+      checkSecuritySuggestion({
+        finding: finding({
+          suggestion: 'Use parameterized queries. if (x*y){ return n; }',
+        }),
+      }).reasons.some((reason) => reason.includes('vulnerable-regex')),
+    ).toBe(false);
+  });
+
+  it('rejects db.query(userInput) without a binding signal', () => {
+    const result = checkSecuritySuggestion({
+      finding: finding({
+        suggestion: 'db.query(userInput);',
+      }),
+    });
+    expect(result.verdict).toBe('rejected');
+  });
+
+  it('does not degrade prose that tells the reviewer to avoid a sink', () => {
+    const result = checkSecuritySuggestion({
+      finding: finding({
+        message: 'XSS via innerHTML assignment of user input',
+        suggestion: 'Use textContent instead of innerHTML.',
+      }),
+    });
+    expect(result.verdict).toBe('accepted');
+  });
+
+  it('does not treat retrieval as the eval vector', () => {
+    const result = checkSecuritySuggestion({
+      finding: finding({
+        message: 'Unsafe retrieval of cached HTML',
+        suggestion: 'Return the cached value after validation.',
+        vulnerabilityType: undefined,
+      }),
+    });
+    expect(result.reasons.some((reason) => reason.includes('eval'))).toBe(false);
+  });
+
   it('rejects a structurally broken code suggestion', () => {
     const result = checkSecuritySuggestion({
       finding: finding({
@@ -180,6 +228,20 @@ describe('checkSecuritySuggestion', () => {
     expect(
       result.reasons.some((reason) => reason.includes('repeats the original vulnerable block')),
     ).toBe(true);
+  });
+
+  it('accepts every deterministic AISVS recommendation', () => {
+    for (const check of AISVS_CHECKS) {
+      const result = checkSecuritySuggestion({
+        finding: finding({
+          source: 'aisvs',
+          vulnerabilityType: 'llm',
+          message: `[${check.id}] ${check.title}`,
+          suggestion: check.recommendation,
+        }),
+      });
+      expect(result.verdict, check.id).toBe('accepted');
+    }
   });
 
   it('leaves non-security findings unchecked', () => {
@@ -223,6 +285,17 @@ describe('applySecuritySuggestionReReview', () => {
     expect(isHumanReviewSuggestion(result?.suggestion)).toBe(true);
   });
 
+  it('continues after a malformed finding instead of aborting the pass', () => {
+    const malformed = finding({
+      category: undefined as unknown as string,
+      suggestion: 'eval(userInput)',
+    });
+    const valid = finding({ suggestion: 'Use parameterized queries.' });
+    const results = applySecuritySuggestionReReview([malformed, valid]);
+    expect(results).toHaveLength(2);
+    expect(results[1]?.suggestion).toBe('Use parameterized queries.');
+  });
+
   it('does not rewrite a suggestion that is already marked for human review', () => {
     const marked = finding({
       suggestion: `${HUMAN_REVIEW_SUGGESTION_PREFIX} already marked`,
@@ -249,6 +322,14 @@ describe('reReviewSecuritySuggestionsWithLlm', () => {
     expect(result?.message).toBe('SQL injection via string concatenation');
     expect(isHumanReviewSuggestion(result?.suggestion)).toBe(true);
     expect(result?.suggestion).toContain('still concatenated');
+  });
+
+  it('does not treat a FAILED mention outside the STATUS line as a rejection', async () => {
+    const [result] = await reReviewSecuritySuggestionsWithLlm(
+      [finding()],
+      mockGenerateFn('The previous STATUS: FAILED note is irrelevant.\nSTATUS: PASSED'),
+    );
+    expect(result?.suggestion).toBe('Use parameterized queries.');
   });
 
   it('leaves the finding unchanged when the model call fails', async () => {

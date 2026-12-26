@@ -53,13 +53,33 @@ describe('parseDiffSlices', () => {
     expect(slices).toHaveLength(1);
     expect(slices[0]?.addedLines).toEqual([{ file: 'src/a.ts', line: 2, text: 'added' }]);
   });
+
+  it('keeps added lines whose content starts with ++', () => {
+    const diff = [
+      'diff --git a/src/a.ts b/src/a.ts',
+      '--- a/src/a.ts',
+      '+++ b/src/a.ts',
+      '@@ -1,1 +1,2 @@',
+      ' keep',
+      '+++counter;',
+      '',
+    ].join('\n');
+    const slices = parseDiffSlices(diff);
+    expect(slices[0]?.addedLines).toEqual([{ file: 'src/a.ts', line: 2, text: '++counter;' }]);
+  });
 });
 
 describe('deterministic security pipeline', () => {
   it('does not require LLM API keys', () => {
-    expect(process.env.OPENAI_API_KEY).toBeUndefined();
-    const report = runSecurityFpEval();
-    expect(report.safeCount).toBeGreaterThan(0);
+    const previous = process.env.OPENAI_API_KEY;
+    delete process.env.OPENAI_API_KEY;
+    try {
+      const report = runSecurityFpEval();
+      expect(report.safeCount).toBeGreaterThan(0);
+    } finally {
+      if (previous === undefined) delete process.env.OPENAI_API_KEY;
+      else process.env.OPENAI_API_KEY = previous;
+    }
   });
 
   it('keeps a parameterized SQL change closed after triage', () => {
@@ -94,6 +114,28 @@ describe('deterministic security pipeline', () => {
     const open = openSecurityFindings(runDeterministicSecurityPipeline(evalCase!.diff));
     expect(open.length).toBeGreaterThan(0);
     expect(open.some((finding) => finding.id === 'authz')).toBe(true);
+  });
+
+  it('does not let an unrelated allowlist refute a distant SSRF sink', () => {
+    const diff = addedFileDiff('src/mixed.ts', [
+      "const ALLOWED_HOSTS = new Set(['api.example.com']);",
+      'function check(host: string) {',
+      '  return ALLOWED_HOSTS.has(host);',
+      '}',
+      'const pad1 = 1;',
+      'const pad2 = 2;',
+      'const pad3 = 3;',
+      'const pad4 = 4;',
+      'const pad5 = 5;',
+      'const pad6 = 6;',
+      'const pad7 = 7;',
+      'const pad8 = 8;',
+      'function load(userUrl: string) {',
+      '  return fetch(userUrl);',
+      '}',
+    ]);
+    const open = openSecurityFindings(runDeterministicSecurityPipeline(diff));
+    expect(open.some((finding) => finding.id === 'ssrf')).toBe(true);
   });
 
   it('keeps a concatenated SQL change open', () => {

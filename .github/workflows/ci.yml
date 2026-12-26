@@ -113,7 +113,8 @@ jobs:
       - name: Lint
         run: pnpm lint
 
-  # ── Security false-positive evaluation (deterministic, no LLM keys) ──
+  # ── Security false-positive evaluation (deterministic fixture harness:
+  # static-scan + triage + verifyBeforePublish; no LLM keys) ──
   security-fp-eval:
     name: Security FP Eval
     runs-on: ubuntu-latest

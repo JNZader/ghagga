@@ -155,10 +155,20 @@ describe('detectStacks', () => {
     expect(stacks).toContain('vite');
   });
 
-  it('detects spring from application.yml', () => {
-    const stacks = detectStacks(['src/main/resources/application.yml']);
+  it('detects spring from application.yml on a Java project path', () => {
+    const stacks = detectStacks([
+      'src/main/java/com/acme/App.java',
+      'src/main/resources/application.yml',
+    ]);
     expect(stacks).toContain('java');
     expect(stacks).toContain('spring');
+  });
+
+  it('does not mark a Node repo as Java/Spring from application.yml alone', () => {
+    const stacks = detectStacks(['src/index.ts', 'application.yml']);
+    expect(stacks).toContain('typescript');
+    expect(stacks).not.toContain('java');
+    expect(stacks).not.toContain('spring');
   });
 
   it('detects python from pyproject.toml', () => {

@@ -177,6 +177,48 @@ describe('collectSecurityCoverage', () => {
     expect(report.notApplicable).toContain('llm');
   });
 
+  it('does not mark static coverage from an LLM typed finding alone', () => {
+    const report = collectSecurityCoverage({
+      filteredDiff: jwtDiff,
+      truncatedDiff: jwtDiff,
+      mode: 'simple',
+      aiEnabled: true,
+      toolsRun: [],
+      findings: [finding({ vulnerabilityType: 'jwt', source: 'ai' })],
+    });
+    expect(report.classes.find((c) => c.type === 'jwt')?.via).not.toContain('static');
+  });
+
+  it('does not assume intended lenses ran when modelsUsed is empty', () => {
+    const report = collectSecurityCoverage({
+      filteredDiff: jwtDiff,
+      truncatedDiff: jwtDiff,
+      mode: 'fan-out',
+      aiEnabled: true,
+      toolsRun: [],
+      findings: [],
+    });
+    expect(report.evaluated).toEqual([]);
+    expect(report.omitted.map((entry) => entry.type)).toEqual(
+      expect.arrayContaining(['authz', 'jwt']),
+    );
+  });
+
+  it('ignores refuted and variant findings when computing coverage', () => {
+    const report = collectSecurityCoverage({
+      filteredDiff: plainDiff,
+      truncatedDiff: plainDiff,
+      mode: 'simple',
+      aiEnabled: true,
+      toolsRun: [],
+      findings: [
+        finding({ vulnerabilityType: 'csrf', ledgerStatus: 'refuted' }),
+        finding({ vulnerabilityType: 'ssrf', source: 'variant-search' }),
+      ],
+    });
+    expect(report.applicable).toBe(false);
+  });
+
   it('treats a typed finding as applicable even without diff signals', () => {
     const report = collectSecurityCoverage({
       filteredDiff: plainDiff,

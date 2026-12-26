@@ -102,6 +102,7 @@ describe('Lens Registry', () => {
 
   it('security lens asks for reachability and exploitability', () => {
     expect(LENS_SECURITY.system).toContain('SOURCE: [file:line]');
+    expect(LENS_SECURITY.system).toContain('probably validated upstream');
     expect(LENS_SECURITY.system).toContain('SINK: [file:line]');
     expect(LENS_SECURITY.system).toContain('REACHABILITY: [external|internal|unreachable]');
     expect(LENS_SECURITY.system).toContain(
@@ -219,6 +220,26 @@ describe('mergeFindings', () => {
     ];
     const merged = mergeFindings(findings);
     expect(merged.map((f) => f.severity)).toEqual(['critical', 'high', 'low']);
+  });
+
+  it('keeps distinct vulnerability classes on the same line', () => {
+    const findings = [
+      makeFinding({
+        file: 'a.ts',
+        line: 10,
+        severity: 'high',
+        message: 'SQL injection',
+        vulnerabilityType: 'injection',
+      }),
+      makeFinding({
+        file: 'a.ts',
+        line: 10,
+        severity: 'high',
+        message: 'Missing authz',
+        vulnerabilityType: 'authz',
+      }),
+    ];
+    expect(mergeFindings(findings)).toHaveLength(2);
   });
 
   it('keeps first finding when duplicate has equal severity', () => {
@@ -458,7 +479,7 @@ describe('runFanOutReview', () => {
       systems.some((system) =>
         system.includes('You are a security-focused code reviewer. Analyze ONLY security aspects'),
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it('keeps category security and stamps vulnerabilityType for typed lenses', async () => {
