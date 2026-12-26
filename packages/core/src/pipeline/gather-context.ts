@@ -20,6 +20,7 @@
 import { buildCodeIntelSection } from '../agents/prompts.js';
 import { buildChecklistContext, resolveChecklistConfig } from '../checklist/index.js';
 import { buildCodeIntelContext } from '../code-intel/context.js';
+import { detectUntestedHunks, formatUntestedHunksPrompt } from '../diff/untested-hunks.js';
 import { SqliteMemoryStorage } from '../memory/sqlite.js';
 import { formatNegativeExamplesPrompt } from '../negative.js';
 import { deriveRules, formatRulesForPrompt, loadFeedback } from '../self-improve/index.js';
@@ -220,5 +221,20 @@ export async function gatherContext(state: PipelineStateBase): Promise<void> {
         message: `Checklist active: ${resolvedChecklist.dimensions.filter((d) => d.enabled).length} dimensions`,
       });
     }
+  }
+
+  // ── Step 5.5: Untested production hunks (deterministic) ─────
+  // Scan the FILTERED diff (never the truncated prompt diff) so the
+  // report stays honest when the prompt was cut. Inject into
+  // checklistContext: every review voice already concatenates that
+  // channel, including fan-out lenses, without a new runner param.
+  state.untestedHunks = detectUntestedHunks(state.filteredDiff);
+  const untestedSection = formatUntestedHunksPrompt(state.untestedHunks);
+  if (untestedSection) {
+    state.checklistContext = [state.checklistContext, untestedSection].filter(Boolean).join('\n\n');
+    emit({
+      step: 'untested-hunks',
+      message: `Flagged ${state.untestedHunks.hunks.length} production hunk(s) with no corresponding test changes`,
+    });
   }
 }

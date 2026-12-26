@@ -46302,8 +46302,8 @@ var Path = class {
         let remaining = itemPath;
         let dir = dirname4(remaining);
         while (dir !== remaining) {
-          const basename5 = path5.basename(remaining);
-          this.segments.unshift(basename5);
+          const basename6 = path5.basename(remaining);
+          this.segments.unshift(basename6);
           remaining = dir;
           dir = dirname4(remaining);
         }
@@ -108839,6 +108839,14 @@ var DEFAULT_MODELS = {
 };
 
 // ../../packages/core/dist/agents/prompts.js
+var DISALLOWED_SECURITY_EXCUSES = `## Disallowed reviewer excuses
+Never dismiss a real security finding with any of these rationalizations:
+- "probably validated upstream"
+- "internal-only endpoint so auth isn't needed"
+- "unlikely to be exploited"
+- "defense in depth handles it elsewhere" without evidence in the reviewed code
+- "out of scope for this diff" when the diff introduces or exposes the sink
+If the sink, missing guard, or trust-boundary gap is present in the changed code, report it.`;
 var SIMPLE_REVIEW_SYSTEM = `You are an expert code reviewer performing a multi-perspective analysis in a single pass. Analyze the provided code changes from ALL 5 specialist perspectives below.
 
 ## 1. Security Audit
@@ -108887,7 +108895,9 @@ If there are no issues, return STATUS: PASSED with an empty FINDINGS section.
 Use STATUS: NEEDS_HUMAN_REVIEW when findings need human judgment.
 Scale your review depth to the diff size: small changes need brief reviews, large changes need thorough analysis.
 Only report ACTIONABLE findings \u2014 skip nitpicks and formatting preferences.
-FAILED if: Any critical issues, or 3+ high issues. PASSED otherwise.`;
+FAILED if: Any critical issues, or 3+ high issues. PASSED otherwise.
+
+${DISALLOWED_SECURITY_EXCUSES}`;
 var WORKFLOW_SCOPE_SYSTEM = `You analyze code scope. Identify what files are changed, affected modules, and dependencies.
 
 Your task:
@@ -108947,7 +108957,9 @@ Output format:
 - Data Exposure: [sensitive data handling issues]
 - Security Recommendations: [specific security improvements]
 
-SEVERITY LEVELS: CRITICAL, HIGH, MEDIUM, LOW`;
+SEVERITY LEVELS: CRITICAL, HIGH, MEDIUM, LOW
+
+${DISALLOWED_SECURITY_EXCUSES}`;
 var WORKFLOW_PERFORMANCE_SYSTEM = `You are a performance engineer. Check algorithm complexity, N+1 queries, memory leaks.
 
 Your task:
@@ -109078,7 +109090,9 @@ var REVIEW_CALIBRATION = `## Review Calibration
 - Do NOT flag stylistic preferences unless they violate an explicitly provided rule.
 - Do NOT invent or assume coding standards that are not provided.
 - Do NOT flag hypothetical edge cases that are unlikely in practice.
-- If the diff is small and clean, it is OK to return STATUS: PASSED with zero findings.`;
+- If the diff is small and clean, it is OK to return STATUS: PASSED with zero findings.
+
+${DISALLOWED_SECURITY_EXCUSES}`;
 var OUTPUT_STYLE_CALIBRATION = `## Output Style Calibration
 - Keep every labeled block and field name EXACTLY as specified; compress only the prose inside fields.
 - MESSAGE: one line \u2014 the defect and its trigger condition. No context restatement.
@@ -141489,6 +141503,9 @@ async function enrich(state3) {
       result.semanticDiff = extractSemanticDiff(state3.filteredDiff);
     });
   }
+  if (state3.untestedHunks.hunks.length > 0) {
+    result.untestedHunks = state3.untestedHunks;
+  }
   if (state3.blastRadiusMetadata) {
     result.metadata.blastRadius = state3.blastRadiusMetadata;
   }
@@ -142325,7 +142342,7 @@ function validateLens(data) {
 }
 async function loadLensesFromDir(dirPath, onProgress) {
   const { existsSync: existsSync10, readdirSync, readFileSync: readFileSync6 } = await import("node:fs");
-  const { join: join12, basename: basename5 } = await import("node:path");
+  const { join: join12, basename: basename6 } = await import("node:path");
   const emit = onProgress ?? (() => {
   });
   const result = { valid: [], errors: [] };
@@ -142350,18 +142367,18 @@ async function loadLensesFromDir(dirPath, onProgress) {
         registerLens(validation.lens);
         result.valid.push(validation.lens);
       } else {
-        result.errors.push({ file: basename5(file2), reason: validation.error });
+        result.errors.push({ file: basename6(file2), reason: validation.error });
         emit({
           step: "lens-loader",
-          message: `Skipping invalid lens "${basename5(file2)}": ${validation.error}`
+          message: `Skipping invalid lens "${basename6(file2)}": ${validation.error}`
         });
       }
     } catch (err2) {
       const msg = err2 instanceof Error ? err2.message : String(err2);
-      result.errors.push({ file: basename5(file2), reason: `JSON parse error: ${msg}` });
+      result.errors.push({ file: basename6(file2), reason: `JSON parse error: ${msg}` });
       emit({
         step: "lens-loader",
-        message: `Skipping invalid lens "${basename5(file2)}": JSON parse error`
+        message: `Skipping invalid lens "${basename6(file2)}": JSON parse error`
       });
     }
   }
@@ -145117,8 +145134,8 @@ var hadolintPlugin = {
   cachePaths: [HADOLINT_BIN],
   detect(files) {
     return files.some((f2) => {
-      const basename5 = f2.split("/").pop() ?? "";
-      return /Dockerfile/.test(basename5);
+      const basename6 = f2.split("/").pop() ?? "";
+      return /Dockerfile/.test(basename6);
     });
   },
   async install(ctx) {
@@ -145140,8 +145157,8 @@ var hadolintPlugin = {
   },
   async run(ctx, _repoDir, files, timeout) {
     const dockerfiles = files.filter((f2) => {
-      const basename5 = f2.split("/").pop() ?? "";
-      return /Dockerfile/.test(basename5);
+      const basename6 = f2.split("/").pop() ?? "";
+      return /Dockerfile/.test(basename6);
     });
     if (dockerfiles.length === 0) {
       return { stdout: "[]", stderr: "", exitCode: 0, timedOut: false };
@@ -147029,6 +147046,215 @@ function formatFileSection(result) {
   return lines.join("\n");
 }
 
+// ../../packages/core/dist/diff/untested-hunks.js
+var TEST_DIR_RE = /(?:^|\/)(?:__tests__|__test__|tests?|specs?)(?:\/|$)/i;
+var TEST_BASENAME_RES = [
+  /\.(?:test|spec)\.[^.]+$/i,
+  /^test_.*\.py$/i,
+  /_test\.py$/i,
+  /_test\.go$/i,
+  /(?:Test|Tests|IT)\.java$/,
+  /_test\.rs$/i,
+  /(?:Test|Tests)\.kt$/,
+  /Tests?\.cs$/,
+  /Test\.php$/i,
+  /_spec\.rb$/i,
+  /_test\.rb$/i
+];
+var DOC_PATH_RE = /(?:^|\/)(?:docs?|documentation)\//i;
+var DOC_BASENAME_RE = /^(?:readme|changelog|license|licence|contributing|code_of_conduct|authors|history|news)(?:\..*)?$/i;
+var DOC_EXT_RE = /\.(?:md|mdx|rst|adoc|txt)$/i;
+var LOCKFILE_BASENAME_RE = /^(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|npm-shrinkwrap\.json|go\.sum|Cargo\.lock|poetry\.lock|Pipfile\.lock|composer\.lock|Gemfile\.lock|pdm\.lock|bun\.lockb?|flake\.lock)$/i;
+var GENERATED_PATH_RE = /(?:^|\/)(?:dist|build|out|coverage|vendor|node_modules|\.next|\.turbo|__generated__|generated)\//i;
+var GENERATED_BASENAME_RE = /(?:\.generated\.|\.min\.(?:js|css)$|\.pb\.go$|_pb2(?:_grpc)?\.py$|\.g\.dart$|\.designer\.cs$)/i;
+var CONFIG_PATH_RE = /(?:^|\/)(?:\.github|\.gitlab|\.circleci|\.husky)\//i;
+var CONFIG_BASENAME_RE = /^(?:package\.json|tsconfig(?:\..+)?\.json|jsconfig\.json|go\.mod|Cargo\.toml|pyproject\.toml|setup\.cfg|setup\.py|Pipfile|requirements(?:-[\w.-]+)?\.txt|composer\.json|Gemfile|Dockerfile(?:\..+)?|docker-compose(?:\..+)?\.ya?ml|Makefile|Jenkinsfile|\.gitignore|\.gitattributes|\.npmrc|\.nvmrc|\.editorconfig|\.dockerignore|biome\.jsonc?|turbo\.json|pnpm-workspace\.yaml|\.env(?:\..+)?)$/i;
+var CONFIG_EXT_RE = /\.(?:ya?ml|toml|ini|cfg|conf)$/i;
+var CONFIG_NAME_RE = /(?:^|[\\/])(?:\.[^/]*rc(?:\.[^/]+)?|[^/]*\.config\.[cm]?[jt]s|[^/]*\.config\.mjs)$/i;
+var STYLE_EXT_RE = /\.(?:css|scss|sass|less)$/i;
+var ASSET_EXT_RE = /\.(?:png|jpe?g|gif|webp|ico|svg|woff2?|ttf|eot|mp[34]|wav|pdf|zip|gz|tgz)$/i;
+var SOURCE_EXT_RE = /\.(?:[cm]?[jt]sx?|mts|cts|py|pyi|go|rs|java|kt|kts|cs|php|rb|scala|swift|c|cc|cpp|cxx|h|hh|hpp|hxx|sql|sh|bash|zsh)$/i;
+var UNTESTED_HUNK_RENDER_CAP = 30;
+function basename5(filePath) {
+  const parts2 = filePath.split("/");
+  return parts2[parts2.length - 1] ?? filePath;
+}
+function parentDirName(filePath) {
+  const parts2 = filePath.split("/").filter(Boolean);
+  return parts2.length >= 2 ? parts2[parts2.length - 2] ?? "" : "";
+}
+function stripExtension(name7) {
+  const idx = name7.lastIndexOf(".");
+  if (idx <= 0)
+    return name7;
+  return name7.slice(0, idx);
+}
+function fileStem(filePath) {
+  let stem = stripExtension(basename5(filePath));
+  stem = stem.replace(/\.(?:test|spec)$/i, "");
+  stem = stem.replace(/^(?:test_)/i, "");
+  stem = stem.replace(/(?:_test|_spec)$/i, "");
+  stem = stem.replace(/(?:Tests|Test|IT)$/u, "");
+  return stem.toLowerCase();
+}
+function isTestPath(filePath) {
+  if (!filePath)
+    return false;
+  if (TEST_DIR_RE.test(filePath))
+    return true;
+  const base = basename5(filePath);
+  return TEST_BASENAME_RES.some((re2) => re2.test(base));
+}
+function isIgnoredNonProductionPath(filePath) {
+  if (!filePath)
+    return true;
+  const base = basename5(filePath);
+  if (DOC_PATH_RE.test(filePath) || DOC_BASENAME_RE.test(base) || DOC_EXT_RE.test(base)) {
+    return true;
+  }
+  if (LOCKFILE_BASENAME_RE.test(base))
+    return true;
+  if (GENERATED_PATH_RE.test(filePath) || GENERATED_BASENAME_RE.test(base))
+    return true;
+  if (CONFIG_PATH_RE.test(filePath) || CONFIG_BASENAME_RE.test(base) || CONFIG_EXT_RE.test(base) || CONFIG_NAME_RE.test(filePath)) {
+    return true;
+  }
+  if (STYLE_EXT_RE.test(base) || ASSET_EXT_RE.test(base))
+    return true;
+  return false;
+}
+function isProductionPath(filePath) {
+  if (!filePath || isTestPath(filePath) || isIgnoredNonProductionPath(filePath)) {
+    return false;
+  }
+  return SOURCE_EXT_RE.test(basename5(filePath));
+}
+function testCoversProduction(testPath, productionPath) {
+  if (!isTestPath(testPath) || !isProductionPath(productionPath))
+    return false;
+  const test = fileStem(testPath);
+  if (!test)
+    return false;
+  const prod = fileStem(productionPath);
+  if (prod && (test === prod || test.startsWith(prod) || prod.startsWith(test))) {
+    return true;
+  }
+  const parent = parentDirName(productionPath).toLowerCase();
+  if (parent && parent !== "src" && parent !== "lib" && parent !== "app" && test === parent) {
+    return true;
+  }
+  return false;
+}
+function hunkChangeCounts(hunk) {
+  let added = 0;
+  let removed = 0;
+  let substantive = false;
+  for (const line of hunk.lines) {
+    if (line.prefix === "+") {
+      added++;
+      if (line.content.trim().length > 0)
+        substantive = true;
+    } else if (line.prefix === "-") {
+      removed++;
+      if (line.content.trim().length > 0)
+        substantive = true;
+    }
+  }
+  return { added, removed, substantive };
+}
+function fileDisplayPath(file2) {
+  return file2.path || file2.newPath || file2.oldPath || "";
+}
+function fileHasRealChange(file2) {
+  if (file2.isBinary)
+    return false;
+  if (file2.isNew || file2.isDeleted || file2.isRename)
+    return true;
+  return file2.hunks.some((hunk) => hunkChangeCounts(hunk).substantive);
+}
+function detectUntestedHunks(diff) {
+  const empty = { hunks: [], files: [], testFilesChanged: [] };
+  if (!diff?.trim())
+    return empty;
+  let parsed;
+  try {
+    parsed = parseUnifiedDiff(diff);
+  } catch {
+    return empty;
+  }
+  const testFilesChanged = [];
+  const productionFiles = [];
+  for (const file2 of parsed.files) {
+    const path11 = fileDisplayPath(file2);
+    if (!path11 || file2.isBinary)
+      continue;
+    if (isTestPath(path11)) {
+      if (fileHasRealChange(file2))
+        testFilesChanged.push(path11);
+      continue;
+    }
+    if (isProductionPath(path11))
+      productionFiles.push(file2);
+  }
+  const hunks = [];
+  const files = [];
+  for (const file2 of productionFiles) {
+    const path11 = fileDisplayPath(file2);
+    const covered = testFilesChanged.some((testPath) => testCoversProduction(testPath, path11));
+    if (covered)
+      continue;
+    let fileFlagged = false;
+    for (const hunk of file2.hunks) {
+      const counts = hunkChangeCounts(hunk);
+      if (!counts.substantive)
+        continue;
+      hunks.push({
+        file: path11,
+        header: hunk.header,
+        oldStart: hunk.oldStart,
+        newStart: hunk.newStart,
+        added: counts.added,
+        removed: counts.removed
+      });
+      fileFlagged = true;
+    }
+    if (fileFlagged)
+      files.push(path11);
+  }
+  return { hunks, files, testFilesChanged };
+}
+function sanitizeUntestedPath(filePath) {
+  return filePath.replace(/[\r\n\t]/g, " ").replace(/`/g, "").replace(/[<>]/g, "").trim().slice(0, 240);
+}
+function formatUntestedHunksPrompt(report) {
+  if (!report || report.hunks.length === 0)
+    return "";
+  const shown = report.hunks.slice(0, UNTESTED_HUNK_RENDER_CAP);
+  const remaining = report.hunks.length - shown.length;
+  const lines = shown.map((hunk) => {
+    const file2 = sanitizeUntestedPath(hunk.file);
+    const header = sanitizeUntestedPath(hunk.header);
+    return `- ${file2} ${header} (+${hunk.added}/-${hunk.removed})`;
+  });
+  let section = "## Untested production hunks\n";
+  section += "The following production hunks have no corresponding test-file changes in this PR. ";
+  section += "Treat missing tests as review context: call out untested behavior when it matters, ";
+  section += "especially around security-sensitive sinks. Do not invent coverage that is not in the diff.\n";
+  if (report.testFilesChanged.length === 0) {
+    section += "No test files were changed in this PR.\n";
+  } else {
+    section += `Test files changed: ${report.testFilesChanged.map(sanitizeUntestedPath).join(", ")}
+`;
+  }
+  section += `${lines.join("\n")}
+`;
+  if (remaining > 0) {
+    section += `+${remaining} more untested hunk${remaining === 1 ? "" : "s"}
+`;
+  }
+  return section;
+}
+
 // ../../packages/core/dist/negative.js
 function formatNegativeExamplesPrompt(examples) {
   if (examples.length === 0)
@@ -148295,6 +148521,15 @@ async function gatherContext(state3) {
       });
     }
   }
+  state3.untestedHunks = detectUntestedHunks(state3.filteredDiff);
+  const untestedSection = formatUntestedHunksPrompt(state3.untestedHunks);
+  if (untestedSection) {
+    state3.checklistContext = [state3.checklistContext, untestedSection].filter(Boolean).join("\n\n");
+    emit({
+      step: "untested-hunks",
+      message: `Flagged ${state3.untestedHunks.hunks.length} production hunk(s) with no corresponding test changes`
+    });
+  }
 }
 
 // ../../packages/core/dist/flood/index.js
@@ -149335,6 +149570,7 @@ async function prepare(input2) {
     graphNeighborhoodContext: "",
     checklistContext: "",
     resolvedChecklist: null,
+    untestedHunks: { hunks: [], files: [], testFilesChanged: [] },
     negativeExamplesPrompt: "",
     selfImproveRulesPrompt: "",
     // Resolved by the execute phase (placeholders until then):
@@ -149775,6 +150011,32 @@ _+${remaining} more ${remaining === 1 ? "entity" : "entities"}_
   section += "</details>\n";
   return section;
 }
+function formatUntestedHunksSection(report) {
+  if (!report || report.hunks.length === 0)
+    return "";
+  const shown = report.hunks.slice(0, UNTESTED_HUNK_RENDER_CAP);
+  const remaining = report.hunks.length - shown.length;
+  const fileCount = report.files.length;
+  let section = `### Untested production hunks (${report.hunks.length})
+
+`;
+  section += fileCount === 1 ? "1 production file changed without a corresponding test update.\n\n" : `${fileCount} production files changed without corresponding test updates.
+
+`;
+  for (const hunk of shown) {
+    const file2 = sanitizeInlineCodeName(hunk.file);
+    const header = sanitizeInlineCodeName(hunk.header);
+    section += `- \`${file2}\` \`${header}\` (+${hunk.added} / -${hunk.removed})
+`;
+  }
+  if (remaining > 0) {
+    section += `
+_+${remaining} more untested ${remaining === 1 ? "hunk" : "hunks"}_
+`;
+  }
+  section += "\n";
+  return section;
+}
 function formatBlastRadiusSection(diagram) {
   if (!diagram || diagram.mermaid === "" || diagram.nodes.length === 0)
     return "";
@@ -149984,6 +150246,7 @@ ${demoteMarkdownHeadings(sanitizeMarkdownText(result.summary, 2e3))}
 `;
   comment += formatBlastRadiusSection(result.metadata.blastRadius?.diagram);
   comment += formatSemanticDiffSection(result.semanticDiff);
+  comment += formatUntestedHunksSection(result.untestedHunks);
   const refutedFindings = result.findings.filter((finding) => finding.ledgerStatus === "refuted");
   const openFindings = refutedFindings.length === 0 ? result.findings : result.findings.filter((finding) => finding.ledgerStatus !== "refuted");
   if (openFindings.length > 0) {

@@ -445,6 +445,15 @@ export interface ReviewResult {
   semanticDiff?: import('./semantic-diff/index.js').SemanticDiff;
 
   /**
+   * Production hunks with no corresponding test-file changes in the PR.
+   * Computed deterministically from the filtered diff. Absent when the
+   * scan found nothing (or the pipeline never reached enrich).
+   *
+   * Consumed by `formatReviewComment` for the PR summary section.
+   */
+  untestedHunks?: import('./diff/untested-hunks.js').UntestedHunkReport;
+
+  /**
    * Pipeline steps that failed but were gracefully degraded. Present whenever
    * at least one TRACKED step degraded, REGARDLESS of status — a FAILED or
    * NEEDS_HUMAN_REVIEW review with degraded steps carries it too (only a

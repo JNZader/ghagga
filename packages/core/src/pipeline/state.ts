@@ -108,6 +108,11 @@ export interface PipelineStateBase {
   graphContextMetadata?: GraphContextMetadata;
   checklistContext: string;
   resolvedChecklist: ChecklistConfig | null;
+  /**
+   * Deterministic untested-hunk scan of `filteredDiff`. Placeholder
+   * `{ hunks: [], files: [], testFilesChanged: [] }` until gather-context.
+   */
+  untestedHunks: import('../diff/untested-hunks.js').UntestedHunkReport;
   negativeExamplesPrompt: string;
   selfImproveRulesPrompt: string;
 
