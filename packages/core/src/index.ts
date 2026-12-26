@@ -112,6 +112,11 @@ export {
 
 // ─── Utilities (for advanced usage) ─────────────────────────────
 
+export type { UntestedHunk, UntestedHunkReport } from './diff/untested-hunks.js';
+export {
+  detectUntestedHunks,
+  formatUntestedHunksPrompt,
+} from './diff/untested-hunks.js';
 export type {
   ContextLevel,
   ProgressiveContextInput,
@@ -266,6 +271,7 @@ export {
   formatBlastRadiusSection,
   formatFileCategorySummary,
   formatReviewComment,
+  formatUntestedHunksSection,
   REVIEW_COMMENT_MARKER,
   SEVERITY_EMOJI,
   STATUS_EMOJI,

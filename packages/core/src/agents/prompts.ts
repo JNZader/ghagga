@@ -5,6 +5,20 @@
 
 import type { ReviewLevel } from '../types.js';
 
+// ─── Disallowed security-review excuses ─────────────────────────
+//
+// Declared before the system prompts that interpolate it. Reviewers
+// must not dismiss a real finding with these rationalizations.
+
+export const DISALLOWED_SECURITY_EXCUSES = `## Disallowed reviewer excuses
+Never dismiss a real security finding with any of these rationalizations:
+- "probably validated upstream"
+- "internal-only endpoint so auth isn't needed"
+- "unlikely to be exploited"
+- "defense in depth handles it elsewhere" without evidence in the reviewed code
+- "out of scope for this diff" when the diff introduces or exposes the sink
+If the sink, missing guard, or trust-boundary gap is present in the changed code, report it.`;
+
 // ─── Simple Review ──────────────────────────────────────────────
 
 export const SIMPLE_REVIEW_SYSTEM = `You are an expert code reviewer performing a multi-perspective analysis in a single pass. Analyze the provided code changes from ALL 5 specialist perspectives below.
@@ -55,7 +69,9 @@ If there are no issues, return STATUS: PASSED with an empty FINDINGS section.
 Use STATUS: NEEDS_HUMAN_REVIEW when findings need human judgment.
 Scale your review depth to the diff size: small changes need brief reviews, large changes need thorough analysis.
 Only report ACTIONABLE findings — skip nitpicks and formatting preferences.
-FAILED if: Any critical issues, or 3+ high issues. PASSED otherwise.`;
+FAILED if: Any critical issues, or 3+ high issues. PASSED otherwise.
+
+${DISALLOWED_SECURITY_EXCUSES}`;
 
 // ─── Audit Agent ────────────────────────────────────────────────
 
@@ -125,7 +141,9 @@ Output format:
 - Data Exposure: [sensitive data handling issues]
 - Security Recommendations: [specific security improvements]
 
-SEVERITY LEVELS: CRITICAL, HIGH, MEDIUM, LOW`;
+SEVERITY LEVELS: CRITICAL, HIGH, MEDIUM, LOW
+
+${DISALLOWED_SECURITY_EXCUSES}`;
 
 export const WORKFLOW_PERFORMANCE_SYSTEM = `You are a performance engineer. Check algorithm complexity, N+1 queries, memory leaks.
 
@@ -277,7 +295,9 @@ export const REVIEW_CALIBRATION = `## Review Calibration
 - Do NOT flag stylistic preferences unless they violate an explicitly provided rule.
 - Do NOT invent or assume coding standards that are not provided.
 - Do NOT flag hypothetical edge cases that are unlikely in practice.
-- If the diff is small and clean, it is OK to return STATUS: PASSED with zero findings.`;
+- If the diff is small and clean, it is OK to return STATUS: PASSED with zero findings.
+
+${DISALLOWED_SECURITY_EXCUSES}`;
 
 // ─── Output Style Calibration (review-output-compression) ───────
 //

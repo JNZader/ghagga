@@ -363,6 +363,7 @@ export async function prepare(input: ReviewInput): Promise<PrepareOutcome> {
     graphNeighborhoodContext: '',
     checklistContext: '',
     resolvedChecklist: null,
+    untestedHunks: { hunks: [], files: [], testFilesChanged: [] },
     negativeExamplesPrompt: '',
     selfImproveRulesPrompt: '',
     // Resolved by the execute phase (placeholders until then):

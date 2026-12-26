@@ -426,6 +426,41 @@ index 1234567..abcdefg 100644
       expect(result.semanticDiff?.summary).toBe('1 function added');
     });
 
+    it('flags production hunks with no corresponding test changes', async () => {
+      const result = await reviewPipeline(makeInput());
+      expect(result.untestedHunks).toBeDefined();
+      expect(result.untestedHunks?.files).toEqual(['src/index.ts']);
+      expect(result.untestedHunks?.hunks.length).toBeGreaterThan(0);
+    });
+
+    it('does not flag production hunks when a matching test file changed', async () => {
+      const diff = `diff --git a/src/index.ts b/src/index.ts
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -1,3 +1,4 @@
+ const x = 1;
++const y = 2;
+ export default x;
+diff --git a/src/index.test.ts b/src/index.test.ts
+--- a/src/index.test.ts
++++ b/src/index.test.ts
+@@ -1 +1,2 @@
+ test('x', () => {})
++test('y', () => {})
+`;
+      const result = await reviewPipeline(makeInput({ diff }));
+      expect(result.untestedHunks).toBeUndefined();
+    });
+
+    it('injects untested-hunk context into the agent checklist channel', async () => {
+      await reviewPipeline(makeInput());
+      expect(runSimpleReview).toHaveBeenCalledWith(
+        expect.objectContaining({
+          checklistContext: expect.stringContaining('## Untested production hunks'),
+        }),
+      );
+    });
+
     it('early-return SKIPPED (all files filtered) carries NO semanticDiff', async () => {
       const mdOnlyDiff = `diff --git a/README.md b/README.md
 index 1234567..abcdefg 100644
