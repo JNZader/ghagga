@@ -148888,7 +148888,8 @@ function distIgnoreSummaryNote(diff, ignorePatterns) {
   if (!srcChanged) {
     return `Warning: ${count} dist ${noun} changed with no corresponding src/ changes; dist paths matching ignore patterns were not reviewed.`;
   }
-  return `Note: ${count} dist ${noun} matching ignore patterns were excluded from review.`;
+  const verb = count === 1 ? "was" : "were";
+  return `Note: ${count} dist ${noun} matching ignore patterns ${verb} excluded from review.`;
 }
 function appendSummaryNote(summary2, note) {
   if (!note)
@@ -152009,7 +152010,7 @@ _+${remaining} more ${remaining === 1 ? "entity" : "entities"}_
 **Imports:** ${importParts.join(" \xB7 ")}
 `;
   }
-  section += "</details>\n";
+  section += "</details>\n\n";
   return section;
 }
 function formatUntestedHunksSection(report) {

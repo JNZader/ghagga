@@ -1147,6 +1147,29 @@ describe('formatReviewComment — "What changed" section', () => {
     expect(out).toContain('1 production file changed without a corresponding test update.');
   });
 
+  it('keeps a blank line between What changed and Untested production hunks', () => {
+    const result = makeResult({
+      semanticDiff: makeSemanticDiff([makeChange({ kind: 'function_added', name: 'foo' })]),
+      untestedHunks: {
+        hunks: [
+          {
+            file: 'src/auth.ts',
+            header: '@@ -1,2 +1,3 @@',
+            oldStart: 1,
+            newStart: 1,
+            added: 1,
+            removed: 0,
+          },
+        ],
+        files: ['src/auth.ts'],
+        testFilesChanged: [],
+      },
+    });
+    const out = formatReviewComment(result);
+    expect(out).toContain('</details>\n\n### Untested production hunks (1)');
+    expect(out).not.toContain('</details>\n### Untested production hunks');
+  });
+
   it('is byte-identical when untestedHunks is undefined vs empty', () => {
     const base = makeResult({ summary: 'identical', findings: [makeFinding()] });
     const withEmpty = formatReviewComment({

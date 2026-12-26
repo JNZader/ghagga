@@ -28,7 +28,8 @@ export function distIgnoreSummaryNote(diff: string, ignorePatterns: readonly str
   if (!srcChanged) {
     return `Warning: ${count} dist ${noun} changed with no corresponding src/ changes; dist paths matching ignore patterns were not reviewed.`;
   }
-  return `Note: ${count} dist ${noun} matching ignore patterns were excluded from review.`;
+  const verb = count === 1 ? 'was' : 'were';
+  return `Note: ${count} dist ${noun} matching ignore patterns ${verb} excluded from review.`;
 }
 
 export function appendSummaryNote(summary: string, note: string): string {

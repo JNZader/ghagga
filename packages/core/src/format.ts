@@ -466,7 +466,7 @@ export function formatSemanticDiffSection(semanticDiff: SemanticDiff | undefined
     section += `\n**Imports:** ${importParts.join(' · ')}\n`;
   }
 
-  section += '</details>\n';
+  section += '</details>\n\n';
   return section;
 }
 

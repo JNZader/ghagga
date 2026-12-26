@@ -32,8 +32,19 @@ describe('distIgnoreSummaryNote', () => {
 
   it('reports how many dist files were ignored when src also changed', () => {
     const note = distIgnoreSummaryNote(distAndSrc, ['**/dist/**']);
-    expect(note).toContain('1 dist file');
-    expect(note).toContain('excluded from review');
+    expect(note).toBe('Note: 1 dist file matching ignore patterns was excluded from review.');
+  });
+
+  it('uses plural grammar when more than one dist file was ignored', () => {
+    const twoDist = `${distAndSrc}diff --git a/dist/extra.js b/dist/extra.js
+--- a/dist/extra.js
++++ b/dist/extra.js
+@@ -1,1 +1,2 @@
+ a
++b
+`;
+    const note = distIgnoreSummaryNote(twoDist, ['**/dist/**']);
+    expect(note).toBe('Note: 2 dist files matching ignore patterns were excluded from review.');
   });
 
   it('returns empty when dist is not ignored', () => {
