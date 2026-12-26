@@ -36357,7 +36357,7 @@ var require_core = __commonJS({
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.SIGNALS = void 0;
-    var SIGNALS = [
+    var SIGNALS2 = [
       {
         name: "SIGHUP",
         number: 1,
@@ -36628,7 +36628,7 @@ var require_core = __commonJS({
         standard: "other"
       }
     ];
-    exports2.SIGNALS = SIGNALS;
+    exports2.SIGNALS = SIGNALS2;
   }
 });
 
@@ -87670,6 +87670,54 @@ var SECURITY_DIMENSION = {
       description: "Are third-party dependencies up to date and free of known vulnerabilities?",
       weight: 6,
       enabled: true
+    },
+    {
+      id: "vuln-authz",
+      description: "Are authorization, ownership, and tenant checks present on sensitive operations?",
+      weight: 9,
+      enabled: true
+    },
+    {
+      id: "vuln-csrf",
+      description: "Are cookie-authenticated state changes protected against CSRF?",
+      weight: 8,
+      enabled: true
+    },
+    {
+      id: "vuln-race",
+      description: "Are concurrent updates protected against races and replay?",
+      weight: 7,
+      enabled: true
+    },
+    {
+      id: "vuln-upload",
+      description: "Are file uploads validated for type, size, path, and content?",
+      weight: 8,
+      enabled: true
+    },
+    {
+      id: "vuln-jwt",
+      description: "Are JWTs verified for signature, algorithm, issuer, audience, and expiry?",
+      weight: 9,
+      enabled: true
+    },
+    {
+      id: "vuln-ssrf",
+      description: "Are server-side requests restricted to an allowlist of schemes and hosts?",
+      weight: 9,
+      enabled: true
+    },
+    {
+      id: "vuln-ci",
+      description: "Are CI workflows pinned, least-privilege, and safe with untrusted event input?",
+      weight: 8,
+      enabled: true
+    },
+    {
+      id: "vuln-logic",
+      description: "Are business invariants around money, quotas, and state transitions enforced?",
+      weight: 8,
+      enabled: true
     }
   ]
 };
@@ -108787,6 +108835,19 @@ var LENS_EXPLOITABILITY_VALUES = [
   "moderate",
   "difficult",
   "theoretical"
+];
+var VULNERABILITY_TYPES = [
+  "authz",
+  "injection",
+  "csrf",
+  "race",
+  "upload",
+  "jwt",
+  "ssrf",
+  "secrets",
+  "supply-chain",
+  "ci",
+  "logic"
 ];
 var FINDING_LEDGER_STATUS = {
   open: "open",
@@ -142129,6 +142190,557 @@ ${wrapUntrustedDiff(diff)}`;
   return reviewResult;
 }
 
+// ../../packages/core/dist/security/vulnerability-types.js
+var SECURITY_LENS_PREFIX = "security-";
+var TYPE_INFO = {
+  authz: {
+    label: "Authorization",
+    summary: "Missing or incorrect authorization, tenancy, and privilege checks."
+  },
+  injection: {
+    label: "Injection",
+    summary: "Untrusted data reaching interpreters, queries, templates, or OS commands."
+  },
+  csrf: {
+    label: "CSRF",
+    summary: "State-changing requests that lack origin or anti-CSRF protection."
+  },
+  race: {
+    label: "Race conditions",
+    summary: "Concurrent access without locking, transactions, or idempotency."
+  },
+  upload: {
+    label: "File upload",
+    summary: "Untrusted uploads accepted without type, size, path, or content checks."
+  },
+  jwt: {
+    label: "JWT",
+    summary: "Token verification, algorithm, audience, issuer, or expiry mistakes."
+  },
+  ssrf: {
+    label: "SSRF",
+    summary: "Server-side requests built from untrusted URLs or hosts."
+  },
+  secrets: {
+    label: "Secrets",
+    summary: "Credentials, tokens, or keys exposed in code, logs, or config."
+  },
+  "supply-chain": {
+    label: "Supply chain",
+    summary: "Unpinned, untrusted, or known-vulnerable dependencies and images."
+  },
+  ci: {
+    label: "CI/CD",
+    summary: "Workflow permissions, untrusted input, and unpinned automation."
+  },
+  logic: {
+    label: "Business logic",
+    summary: "Broken invariants around money, quotas, state machines, or ownership."
+  }
+};
+function isVulnerabilityType(value) {
+  return typeof value === "string" && VULNERABILITY_TYPES.includes(value);
+}
+function lensNameForVulnerabilityType(type) {
+  return `${SECURITY_LENS_PREFIX}${type}`;
+}
+function vulnerabilityTypeFromLensName(name7) {
+  if (!name7.startsWith(SECURITY_LENS_PREFIX))
+    return void 0;
+  const type = name7.slice(SECURITY_LENS_PREFIX.length);
+  return isVulnerabilityType(type) ? type : void 0;
+}
+function getVulnerabilityTypeInfo(type) {
+  return {
+    type,
+    lensName: lensNameForVulnerabilityType(type),
+    ...TYPE_INFO[type]
+  };
+}
+
+// ../../packages/core/dist/security/map-static-vulnerability.js
+var SEMGREP_RULE_MAP = [
+  {
+    pattern: /hardcoded[-_.]?secret|detect-hardcoded-secrets|generic-api-key|secret/i,
+    type: "secrets"
+  },
+  {
+    pattern: /sql[-_.]?(?:string[-_.]?concat|inject)|tainted-sql|go-sql-format/i,
+    type: "injection"
+  },
+  { pattern: /xss|innerhtml|mustache-escape|html-inject/i, type: "injection" },
+  {
+    pattern: /eval-usage|python-exec|command-injection|subprocess-shell|unsafe-reflection/i,
+    type: "injection"
+  },
+  { pattern: /path-traversal|insecure-deserialize|log-injection/i, type: "injection" },
+  { pattern: /ssrf/i, type: "ssrf" },
+  { pattern: /csrf|xsrf/i, type: "csrf" },
+  { pattern: /jwt|jsonwebtoken/i, type: "jwt" },
+  { pattern: /idor|broken-access|missing-authz|authorization/i, type: "authz" },
+  { pattern: /open-redirect/i, type: "ssrf" },
+  { pattern: /race|toctou/i, type: "race" },
+  { pattern: /upload|multipart/i, type: "upload" }
+];
+var BANDIT_TEST_MAP = {
+  B102: "injection",
+  B103: "authz",
+  B104: "logic",
+  B105: "secrets",
+  B106: "secrets",
+  B107: "secrets",
+  B108: "upload",
+  B201: "injection",
+  B202: "race",
+  B301: "injection",
+  B302: "injection",
+  B303: "secrets",
+  B304: "secrets",
+  B305: "secrets",
+  B306: "upload",
+  B307: "injection",
+  B308: "injection",
+  B310: "ssrf",
+  B311: "secrets",
+  B312: "ssrf",
+  B313: "injection",
+  B314: "injection",
+  B315: "injection",
+  B316: "injection",
+  B317: "injection",
+  B318: "injection",
+  B319: "injection",
+  B320: "injection",
+  B321: "ssrf",
+  B323: "ssrf",
+  B324: "secrets",
+  B401: "injection",
+  B402: "ssrf",
+  B403: "injection",
+  B404: "injection",
+  B405: "injection",
+  B406: "injection",
+  B407: "injection",
+  B408: "injection",
+  B409: "injection",
+  B410: "injection",
+  B411: "injection",
+  B412: "ssrf",
+  B413: "secrets",
+  B501: "ssrf",
+  B502: "ssrf",
+  B503: "ssrf",
+  B504: "ssrf",
+  B505: "secrets",
+  B506: "injection",
+  B507: "ssrf",
+  B601: "injection",
+  B602: "injection",
+  B603: "injection",
+  B604: "injection",
+  B605: "injection",
+  B606: "injection",
+  B607: "injection",
+  B608: "injection",
+  B609: "injection",
+  B610: "injection",
+  B611: "injection",
+  B701: "injection",
+  B702: "injection",
+  B703: "injection"
+};
+var ZIZMOR_RULE_MAP = {
+  "template-injection": "ci",
+  "unpinned-uses": "supply-chain",
+  "excessive-permissions": "ci",
+  artipacked: "secrets",
+  "dangerous-triggers": "ci",
+  "github-env": "ci",
+  "cache-poisoning": "ci",
+  "secrets-inherit": "secrets",
+  "hardcoded-container-credentials": "secrets"
+};
+var GOSEC_RULE_MAP = {
+  G101: "secrets",
+  G102: "logic",
+  G103: "logic",
+  G104: "logic",
+  G106: "logic",
+  G107: "ssrf",
+  G108: "logic",
+  G109: "logic",
+  G110: "upload",
+  G201: "injection",
+  G202: "injection",
+  G203: "injection",
+  G204: "injection",
+  G301: "authz",
+  G302: "authz",
+  G303: "upload",
+  G304: "upload",
+  G305: "upload",
+  G306: "authz",
+  G307: "logic",
+  G401: "secrets",
+  G402: "ssrf",
+  G403: "secrets",
+  G404: "secrets",
+  G501: "secrets",
+  G502: "secrets",
+  G503: "secrets",
+  G504: "secrets",
+  G505: "secrets",
+  G601: "race"
+};
+var TEXT_HINTS = [
+  {
+    pattern: /\b(?:sql injection|xss|command injection|path traversal|deserializ)/i,
+    type: "injection"
+  },
+  { pattern: /\b(?:csrf|cross-site request forgery)\b/i, type: "csrf" },
+  { pattern: /\b(?:ssrf|server-side request forgery)\b/i, type: "ssrf" },
+  { pattern: /\b(?:jwt|json web token)\b/i, type: "jwt" },
+  { pattern: /\b(?:hardcoded (?:secret|password|credential)|api key)\b/i, type: "secrets" },
+  { pattern: /\b(?:idor|broken access|missing authorization)\b/i, type: "authz" },
+  { pattern: /\b(?:race condition|toctou)\b/i, type: "race" },
+  { pattern: /\b(?:file upload|unrestricted upload)\b/i, type: "upload" }
+];
+function firstMatch(value, rules) {
+  for (const rule of rules) {
+    if (rule.pattern.test(value))
+      return rule.type;
+  }
+  return void 0;
+}
+function mapSemgrepCheckId(checkId) {
+  return firstMatch(checkId, SEMGREP_RULE_MAP);
+}
+function mapBanditTestId(testId) {
+  return BANDIT_TEST_MAP[testId.toUpperCase()];
+}
+function mapZizmorRuleId(ruleId) {
+  return ZIZMOR_RULE_MAP[ruleId] ?? "ci";
+}
+function mapGosecRuleId(ruleId) {
+  return GOSEC_RULE_MAP[ruleId.toUpperCase()];
+}
+function gosecIdFromMessage(message) {
+  const match2 = /\b(G\d{3})\b/.exec(message);
+  return match2?.[1];
+}
+function mapFindingToVulnerabilityType(finding) {
+  if (finding.source === "gitleaks" || finding.category === "secrets") {
+    return "secrets";
+  }
+  if (finding.source === "trivy" && finding.category === "dependency-vulnerability") {
+    return "supply-chain";
+  }
+  if (finding.source === "zizmor") {
+    const ruleId = finding.ruleId ?? finding.message.split(":")[0]?.trim() ?? "";
+    return mapZizmorRuleId(ruleId);
+  }
+  if (finding.source === "bandit") {
+    const testId = finding.testId ?? /^(B\d{3})\b/.exec(finding.message)?.[1];
+    if (testId)
+      return mapBanditTestId(testId);
+  }
+  if (finding.source === "semgrep") {
+    if (finding.checkId) {
+      const mapped = mapSemgrepCheckId(finding.checkId);
+      if (mapped)
+        return mapped;
+    }
+    return firstMatch(finding.message, TEXT_HINTS);
+  }
+  if (finding.source === "golangci-lint") {
+    const ruleId = gosecIdFromMessage(finding.message);
+    if (ruleId)
+      return mapGosecRuleId(ruleId);
+  }
+  if (finding.category === "security" || finding.category.includes("vulnerab")) {
+    return firstMatch(finding.message, TEXT_HINTS);
+  }
+  return void 0;
+}
+function attachVulnerabilityType(finding, extra) {
+  if (finding.vulnerabilityType && isVulnerabilityType(finding.vulnerabilityType)) {
+    return finding;
+  }
+  const mapped = mapFindingToVulnerabilityType({ ...finding, ...extra });
+  if (!mapped)
+    return finding;
+  return { ...finding, vulnerabilityType: mapped };
+}
+
+// ../../packages/core/dist/security/select-vulnerability-lenses.js
+var SIGNALS = {
+  authz: {
+    path: [/(?:^|\/)(?:authz?|rbac|acl|permissions?|policies|tenants?)(?:\/|$)/i],
+    content: [
+      /\b(?:authori[sz]e|permission|rbac|acl|isAdmin|hasRole|canAccess|forbidden|tenantId|ownerId)\b/i
+    ]
+  },
+  injection: {
+    path: [/(?:^|\/)(?:sql|query|queries|db|database)(?:\/|$)/i],
+    content: [
+      /\b(?:SELECT|INSERT|UPDATE|DELETE)\b[\s\S]{0,40}\+/,
+      /\b(?:innerHTML|dangerouslySetInnerHTML|eval|exec|execSync|pickle\.loads|yaml\.load|child_process|subprocess)\b/,
+      /\b(?:sql|nosql|ldap|xpath)\b.{0,20}\b(?:inject|concat|format|interpolat)/i
+    ]
+  },
+  csrf: {
+    path: [/(?:^|\/)csrf(?:\/|$)/i],
+    content: [/\b(?:csrf|xsrf|csrfToken|sameSite|anti[-_]?csrf)\b/i]
+  },
+  race: {
+    path: [/(?:^|\/)(?:locks?|mutex|concurren)/i],
+    content: [
+      /\b(?:mutex|rwlock|semaphore|atomic|compareAndSwap|SELECT FOR UPDATE|FOR UPDATE|goroutine|synchronized)\b/i,
+      /\b(?:race condition|lost update|check[- ]then[- ]act)\b/i
+    ]
+  },
+  upload: {
+    path: [/(?:^|\/)(?:uploads?|multipart|attachments?)(?:\/|$)/i],
+    content: [/\b(?:multipart|multer|formidable|busboy|fileUpload|uploadedFile|form-data)\b/i]
+  },
+  jwt: {
+    path: [/(?:^|\/)(?:jwt|tokens?)(?:\/|$)/i],
+    content: [/\b(?:jsonwebtoken|jwt\.|jose|verifyToken|decodeToken|Bearer\s)/i, /\bjwt\b/i]
+  },
+  ssrf: {
+    path: [/(?:^|\/)(?:webhooks?|proxy|fetchers?)(?:\/|$)/i],
+    content: [
+      /\b(?:ssrf|axios\.(?:get|post)|requests\.(?:get|post)|urllib|urlopen|fetch\()\b/i,
+      /\b(?:webhookUrl|callbackUrl|targetUrl|userUrl)\b/i
+    ]
+  },
+  secrets: {
+    path: [/(?:^|\/)(?:secrets?|credentials?|\.env)/i, /\.env(?:\.|$)/i],
+    content: [
+      /\b(?:api[_-]?key|secret|password|passwd|private[_-]?key|client[_-]?secret|access[_-]?token)\b/i
+    ]
+  },
+  "supply-chain": {
+    path: [
+      /(?:^|\/)(?:package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|go\.mod|go\.sum|requirements(?:-[\w]+)?\.txt|Cargo\.toml|Cargo\.lock|Gemfile(?:\.lock)?|pom\.xml|Dockerfile)$/i
+    ],
+    content: [/\b(?:dependencies|devDependencies|go 1\.|image:\s*\S+:latest)\b/i]
+  },
+  ci: {
+    path: [
+      /(?:^|\/)\.github\/workflows\/.+\.ya?ml$/i,
+      /(?:^|\/)\.gitlab-ci\.ya?ml$/i,
+      /(?:^|\/)Jenkinsfile$/i,
+      /(?:^|\/)azure-pipelines\.ya?ml$/i
+    ],
+    content: [/\b(?:github\.event|pull_request_target|GITHUB_TOKEN|permissions:\s*write-all)\b/]
+  },
+  logic: {
+    path: [/(?:^|\/)(?:billing|payments?|checkout|pricing|inventory|quota|ledger)(?:\/|$)/i],
+    content: [
+      /\b(?:price|discount|coupon|balance|refund|checkout|inventory|quota|one[- ]time|redeem)\b/i
+    ]
+  }
+};
+var STACK_HINTS = {
+  authz: [/\b(?:authz|rbac|casbin|oso|permit\.io)\b/i],
+  injection: [/\b(?:sqlalchemy|prisma|sequelize|jdbc|hibernate)\b/i],
+  csrf: [/\b(?:csrf|csurf)\b/i],
+  race: [/\b(?:redis lock|redlock|mutex)\b/i],
+  upload: [/\b(?:multer|busboy|carrierwave|active storage)\b/i],
+  jwt: [/\b(?:jwt|jsonwebtoken|jose|passport-jwt)\b/i],
+  ssrf: [/\b(?:ssrf)\b/i],
+  secrets: [/\b(?:vault|sops|sealed-secrets)\b/i],
+  "supply-chain": [/\b(?:npm|pnpm|yarn|pip|cargo|maven|gradle|docker)\b/i],
+  ci: [/\b(?:github actions|gitlab ci|jenkins)\b/i],
+  logic: [/\b(?:stripe|billing|payments)\b/i]
+};
+function collectChangedPaths(diff) {
+  const paths = /* @__PURE__ */ new Set();
+  try {
+    const parsed = parseUnifiedDiff(diff);
+    for (const file2 of parsed.files) {
+      if (file2.path)
+        paths.add(file2.path);
+      if (file2.newPath)
+        paths.add(file2.newPath);
+    }
+  } catch {
+  }
+  for (const match2 of diff.matchAll(/^(?:diff --git a\/.+ b\/|\+\+\+ b\/)(.+)$/gm)) {
+    const path11 = match2[1]?.trim();
+    if (path11 && path11 !== "/dev/null")
+      paths.add(path11);
+  }
+  return [...paths];
+}
+function matchesAny(value, patterns) {
+  return patterns.some((pattern) => pattern.test(value));
+}
+function selectVulnerabilityTypes(input2) {
+  const diff = input2.diff ?? "";
+  const stackHints = input2.stackHints ?? "";
+  const paths = collectChangedPaths(diff);
+  const haystack = `${diff}
+${stackHints}`;
+  const selected = [];
+  for (const type of VULNERABILITY_TYPES) {
+    const signals = SIGNALS[type];
+    const pathHit = paths.some((path11) => matchesAny(path11, signals.path));
+    const contentHit = matchesAny(haystack, signals.content);
+    const stackHit = matchesAny(stackHints, STACK_HINTS[type]);
+    if (pathHit || contentHit || stackHit) {
+      selected.push(type);
+    }
+  }
+  return selected;
+}
+function expandSecurityLensNames(lensNames, input2) {
+  const requestedTyped = lensNames.filter((name7) => name7.startsWith("security-"));
+  const selected = selectVulnerabilityTypes(input2);
+  const expanded = [];
+  const seen = /* @__PURE__ */ new Set();
+  const push = (name7) => {
+    if (seen.has(name7))
+      return;
+    seen.add(name7);
+    expanded.push(name7);
+  };
+  for (const name7 of lensNames) {
+    if (name7 !== "security") {
+      push(name7);
+      continue;
+    }
+    if (requestedTyped.length > 0) {
+      continue;
+    }
+    if (selected.length === 0) {
+      push("security");
+      continue;
+    }
+    for (const type of selected) {
+      push(`security-${type}`);
+    }
+  }
+  return expanded;
+}
+
+// ../../packages/core/dist/security/vulnerability-lenses.js
+var SECURITY_FINDING_FORMAT = `Format your response EXACTLY as:
+
+STATUS: [PASSED or FAILED]
+SUMMARY: [1-2 sentence security assessment]
+FINDINGS:
+- SEVERITY: [critical|high|medium|low|info]
+  CATEGORY: security
+  FILE: [file path]
+  LINE: [line number or "N/A"]
+  MESSAGE: [clear description of the security issue]
+  SUGGESTION: [specific defensive fix]
+  REACHABILITY: [external|internal|unreachable]
+  EXPLOITABILITY: [trivial|moderate|difficult|theoretical]
+  SOURCE: [file:line]
+  PATH: [file:line]
+  MISSING_GUARD: [file:line]
+  SINK: [file:line]
+
+REACHABILITY: external = an untrusted caller can reach the issue across a trust boundary; internal = only an already-authenticated principal inside the boundary can reach it; unreachable = no plausible caller.
+EXPLOITABILITY: trivial = no special conditions; moderate = a common precondition; difficult = rare conditions or a bug chain; theoretical = no practical path.
+SOURCE, PATH, MISSING_GUARD, and SINK are required on every security finding. Each value is a file path, a colon, and a line number (for example src/handler.ts:40). SOURCE is where untrusted data enters, PATH is a hop it travels, MISSING_GUARD is the check that should exist, SINK is where the data becomes dangerous.
+Always include the two axes and all four trace lines on every security finding.
+
+FAILED if: Any critical or high security issues. PASSED otherwise.
+Report ONLY findings in this vulnerability class that you are 90%+ confident about.
+Do not include exploit payloads, proof-of-concept strings, or reconnaissance steps.`;
+var FOCUS = {
+  authz: `Focus exclusively on authorization:
+- Missing ownership, tenant, role, or permission checks on read and write paths
+- Confused-deputy flows where a trusted component acts on a caller-controlled id
+- Privilege changes that skip re-authentication or step-up checks
+- Direct object references that trust a client-supplied identifier
+- Admin or internal routes reachable without the matching guard`,
+  injection: `Focus exclusively on injection:
+- SQL, NoSQL, LDAP, or OS command strings built from untrusted input
+- Template, HTML, or header injection, including unsafe HTML sinks
+- Dynamic evaluation of untrusted code or expressions
+- Path construction that concatenates untrusted segments into file APIs
+- Deserialization of untrusted data into executable object graphs`,
+  csrf: `Focus exclusively on CSRF:
+- Cookie-authenticated state-changing routes without an anti-CSRF control
+- Missing Origin/Referer checks on browser-submitted mutations
+- SameSite cookie settings that leave cross-site POST/PUT/DELETE exposed
+- Logout, email-change, or permission-change endpoints that accept cross-site requests
+- CORS configurations that let a foreign origin send credentialed mutations`,
+  race: `Focus exclusively on race conditions:
+- Check-then-act sequences on shared balances, inventory, or tokens
+- Concurrent updates without transactions, row locks, or compare-and-swap
+- Idempotency gaps on retries of payments, grants, or webhook handlers
+- TOCTOU on filesystem or cache entries
+- Shared mutable state across goroutines, workers, or async tasks without coordination`,
+  upload: `Focus exclusively on file upload:
+- Missing content-type, extension, size, or magic-byte validation
+- User-controlled filenames joined into storage paths
+- Uploaded files served from an executable or same-origin location
+- Archive extraction that writes outside the intended directory
+- Image or document parsers invoked on untrusted uploads without limits`,
+  jwt: `Focus exclusively on JWT and bearer-token handling:
+- Accepting tokens without verifying the signature
+- Allowing the "none" algorithm or attacker-controlled algorithm selection
+- Missing issuer, audience, expiry, or not-before checks
+- Trusting claims for authorization without server-side lookup
+- Logging or returning raw tokens, or storing them in insecure client storage`,
+  ssrf: `Focus exclusively on SSRF:
+- Server-side HTTP, webhook, or import fetches built from untrusted URLs
+- Missing allowlists for scheme, host, port, or redirect targets
+- Cloud metadata or link-local addresses reachable through user-supplied URLs
+- DNS rebinding exposure when the host is resolved once and fetched later
+- Internal service URLs constructed from request parameters`,
+  secrets: `Focus exclusively on secrets:
+- Hardcoded passwords, API keys, tokens, or private keys
+- Secrets written to logs, error messages, analytics, or client bundles
+- Credentials committed in config, fixtures, or CI files
+- Overly broad secret distribution to jobs or clients that do not need them
+- Missing rotation or revocation after a credential is exposed`,
+  "supply-chain": `Focus exclusively on supply chain:
+- New or updated dependencies without a lockfile or integrity pin
+- Git, URL, or mutable-tag dependencies instead of versioned releases
+- Known-vulnerable packages introduced or left unfixed
+- Container base images referenced by floating tags
+- Install scripts or build plugins pulled from untrusted sources`,
+  ci: `Focus exclusively on CI/CD:
+- Workflows that interpolate untrusted event fields into shell commands
+- Overly broad GITHUB_TOKEN or cloud credentials on pull_request jobs
+- Unpinned third-party actions or reusable workflows
+- Secrets exposed to fork pull requests
+- Deployment jobs that skip environment protection or required reviews`,
+  logic: `Focus exclusively on business-logic flaws:
+- Price, quantity, discount, or balance checks that a client can skip or invert
+- State-machine transitions that skip required prior states
+- Quota, rate, or one-time-use controls that can be replayed
+- Ownership changes that do not re-validate the actor
+- Workflow steps that trust client-supplied status or totals`
+};
+function buildLensSystem(type) {
+  const info3 = getVulnerabilityTypeInfo(type);
+  return `You are a security-focused code reviewer specializing in ${info3.label} (${type}). Analyze ONLY this vulnerability class in the code changes.
+
+${FOCUS[type]}
+
+Ignore: other vulnerability classes, performance, style, naming, and error handling (other lenses cover those).
+If the diff has no code relevant to this class, return STATUS: PASSED with empty FINDINGS.
+
+${SECURITY_FINDING_FORMAT}`;
+}
+function buildLens(type) {
+  const info3 = getVulnerabilityTypeInfo(type);
+  return {
+    name: lensNameForVulnerabilityType(type),
+    label: `Security: ${info3.label}`,
+    system: buildLensSystem(type)
+  };
+}
+var SECURITY_VULNERABILITY_LENSES = VULNERABILITY_TYPES.map(buildLens);
+
 // ../../packages/core/dist/agents/fan-out-lenses.js
 var LENS_SECURITY = {
   name: "security",
@@ -142304,8 +142916,9 @@ var lensMap = /* @__PURE__ */ new Map();
 function registerLens(lens) {
   lensMap.set(lens.name, lens);
 }
+var BUILTIN_LENSES = [...DEFAULT_LENSES, ...SECURITY_VULNERABILITY_LENSES];
 function getLens(name7) {
-  return lensMap.get(name7) ?? DEFAULT_LENSES.find((l2) => l2.name === name7);
+  return lensMap.get(name7) ?? BUILTIN_LENSES.find((l2) => l2.name === name7);
 }
 var MAX_SYSTEM_LENGTH = 4e3;
 var LENS_NAME_PATTERN = /^[a-z0-9][a-z0-9_-]*$/i;
@@ -142506,7 +143119,8 @@ async function runFanOutReview(input2) {
   const emit = input2.onProgress ?? (() => {
   });
   const fencedStaticContext = staticContext ? wrapUntrusted(STATIC_ANALYSIS_UNTRUSTED_LABEL, staticContext) : "";
-  const lensNames = input2.lenses ?? DEFAULT_LENSES.slice(0, 3).map((l2) => l2.name);
+  const requestedLensNames = input2.lenses ?? DEFAULT_LENSES.slice(0, 3).map((l2) => l2.name);
+  const lensNames = expandSecurityLensNames(requestedLensNames, { diff, stackHints });
   const resolvedLenses = [];
   for (const name7 of lensNames) {
     const lens = getLens(name7);
@@ -142663,10 +143277,21 @@ ${wrapUntrustedDiff(diff)}`;
       }
       modelsUsed.push(`${result.value.name}:${result.value.providerUsed}/${result.value.modelUsed}`);
       const findings = parseFindingsBlock(result.value.text);
+      const lensVulnType = vulnerabilityTypeFromLensName(lens.name);
       for (const finding of findings) {
         finding.source = "ai";
-        if (!finding.category.includes(lens.name)) {
+        if (lensVulnType) {
+          finding.category = "security";
+          finding.vulnerabilityType = lensVulnType;
+        } else if (!finding.category.includes(lens.name)) {
           finding.category = `${lens.name}`;
+        }
+        if (finding.category === "security" && !finding.vulnerabilityType) {
+          const inferred = mapFindingToVulnerabilityType(finding);
+          if (inferred)
+            finding.vulnerabilityType = inferred;
+        } else if (finding.vulnerabilityType) {
+          Object.assign(finding, attachVulnerabilityType(finding));
         }
       }
       allFindings.push(...findings);
@@ -144505,14 +145130,14 @@ function parseBanditOutput(raw, repoDir) {
     return [];
   try {
     const result = JSON.parse(raw.stdout);
-    return (result.results ?? []).map((r2) => ({
+    return (result.results ?? []).map((r2) => attachVulnerabilityType({
       severity: mapBanditSeverity(r2.issue_severity),
       category: "security",
       file: r2.filename.replace(`${repoDir}/`, ""),
       line: r2.line_number,
       message: `${r2.test_id}: ${r2.issue_text} (confidence: ${r2.issue_confidence})`,
       source: "bandit"
-    }));
+    }, { testId: r2.test_id }));
   } catch {
     return [];
   }
@@ -144910,7 +145535,7 @@ function parseGitleaksOutput(raw, repoDir) {
     return [];
   try {
     const findings = JSON.parse(raw.stdout);
-    return findings.map((f2) => ({
+    return findings.map((f2) => attachVulnerabilityType({
       severity: "critical",
       category: "secrets",
       file: f2.File.replace(`${repoDir}/`, ""),
@@ -145037,14 +145662,14 @@ function parseGolangciLintOutput(raw, repoDir) {
     const result = JSON.parse(raw.stdout);
     return (result.Issues ?? []).map((issue3) => {
       const { severity, category } = mapGolangciLintFinding(issue3.FromLinter);
-      return {
+      return attachVulnerabilityType({
         severity,
         category,
         file: issue3.Pos.Filename.replace(`${repoDir}/`, ""),
         line: issue3.Pos.Line,
         message: `[${issue3.FromLinter}] ${issue3.Text}`,
         source: "golangci-lint"
-      };
+      });
     });
   } catch {
     return [];
@@ -145533,14 +146158,14 @@ function parseSemgrepOutput(raw, repoDir) {
     return [];
   try {
     const result = JSON.parse(raw.stdout);
-    return (result.results ?? []).map((r2) => ({
+    return (result.results ?? []).map((r2) => attachVulnerabilityType({
       severity: mapSemgrepSeverity(r2.extra.severity),
       category: "security",
       file: r2.path.replace(`${repoDir}/`, ""),
       line: r2.start.line,
       message: r2.extra.message,
       source: "semgrep"
-    }));
+    }, { checkId: r2.check_id }));
   } catch {
     return [];
   }
@@ -145794,13 +146419,13 @@ function parseTrivyOutput(raw, _repoDir) {
     for (const target of result.Results ?? []) {
       for (const vuln of target.Vulnerabilities ?? []) {
         const fixInfo = vuln.FixedVersion ? ` (fix: upgrade to ${vuln.FixedVersion})` : " (no fix available)";
-        findings.push({
+        findings.push(attachVulnerabilityType({
           severity: mapTrivySeverity(vuln.Severity),
           category: "dependency-vulnerability",
           file: target.Target,
           message: `${vuln.VulnerabilityID}: ${vuln.PkgName}@${vuln.InstalledVersion} - ${vuln.Title ?? vuln.Description ?? "Known vulnerability"}${fixInfo}`,
           source: "trivy"
-        });
+        }));
       }
       for (const license of target.Licenses ?? []) {
         findings.push({
@@ -145883,14 +146508,14 @@ function parseZizmorOutput(raw, repoDir) {
       const ruleId = result.ruleId ?? "unknown";
       const messageText = result.message?.text ?? "Security issue detected";
       const level = result.level ?? "none";
-      return {
+      return attachVulnerabilityType({
         severity: mapZizmorSeverity(level, ruleId),
         category: "security",
         file: uri.replace(`${repoDir}/`, ""),
         line,
         message: `${ruleId}: ${messageText}`,
         source: "zizmor"
-      };
+      }, { ruleId });
     });
   } catch {
     return [];
@@ -146856,6 +147481,7 @@ async function persistReviewObservations(storage, project, prNumber, result) {
       const categoryLabel = taxonomyTag.category.toUpperCase().replace("_", " ");
       const content = [
         `[${categoryLabel}] [${finding.severity.toUpperCase()}] ${finding.category}`,
+        finding.vulnerabilityType ? `Vulnerability: ${finding.vulnerabilityType}` : "",
         `File: ${sanitizedFile}${finding.line ? `:${finding.line}` : ""}`,
         `Issue: ${sanitizedMessage}`,
         sanitizedSuggestion ? `Fix: ${sanitizedSuggestion}` : ""

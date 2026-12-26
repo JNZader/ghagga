@@ -5,6 +5,7 @@
 
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { attachVulnerabilityType } from '../security/map-static-vulnerability.js';
 import type { FindingSeverity, ReviewFinding, ToolResult } from '../types.js';
 
 const execFileAsync = promisify(execFile);
@@ -81,16 +82,18 @@ export async function runTrivy(scanPath: string): Promise<ToolResult> {
           ? ` (fix: upgrade to ${vuln.FixedVersion})`
           : ' (no fix available)';
 
-        findings.push({
-          severity: mapSeverity(vuln.Severity),
-          category: 'dependency-vulnerability',
-          file: target.Target,
-          message: `${vuln.VulnerabilityID}: ${vuln.PkgName}@${vuln.InstalledVersion} - ${vuln.Title ?? vuln.Description ?? 'Known vulnerability'}${fixInfo}`,
-          suggestion: vuln.FixedVersion
-            ? `Upgrade ${vuln.PkgName} to ${vuln.FixedVersion}`
-            : undefined,
-          source: 'trivy' as const,
-        });
+        findings.push(
+          attachVulnerabilityType({
+            severity: mapSeverity(vuln.Severity),
+            category: 'dependency-vulnerability',
+            file: target.Target,
+            message: `${vuln.VulnerabilityID}: ${vuln.PkgName}@${vuln.InstalledVersion} - ${vuln.Title ?? vuln.Description ?? 'Known vulnerability'}${fixInfo}`,
+            suggestion: vuln.FixedVersion
+              ? `Upgrade ${vuln.PkgName} to ${vuln.FixedVersion}`
+              : undefined,
+            source: 'trivy' as const,
+          }),
+        );
       }
     }
 

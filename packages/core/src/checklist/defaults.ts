@@ -165,6 +165,55 @@ const SECURITY_DIMENSION: ChecklistDimension = {
       weight: 6,
       enabled: true,
     },
+    {
+      id: 'vuln-authz',
+      description:
+        'Are authorization, ownership, and tenant checks present on sensitive operations?',
+      weight: 9,
+      enabled: true,
+    },
+    {
+      id: 'vuln-csrf',
+      description: 'Are cookie-authenticated state changes protected against CSRF?',
+      weight: 8,
+      enabled: true,
+    },
+    {
+      id: 'vuln-race',
+      description: 'Are concurrent updates protected against races and replay?',
+      weight: 7,
+      enabled: true,
+    },
+    {
+      id: 'vuln-upload',
+      description: 'Are file uploads validated for type, size, path, and content?',
+      weight: 8,
+      enabled: true,
+    },
+    {
+      id: 'vuln-jwt',
+      description: 'Are JWTs verified for signature, algorithm, issuer, audience, and expiry?',
+      weight: 9,
+      enabled: true,
+    },
+    {
+      id: 'vuln-ssrf',
+      description: 'Are server-side requests restricted to an allowlist of schemes and hosts?',
+      weight: 9,
+      enabled: true,
+    },
+    {
+      id: 'vuln-ci',
+      description: 'Are CI workflows pinned, least-privilege, and safe with untrusted event input?',
+      weight: 8,
+      enabled: true,
+    },
+    {
+      id: 'vuln-logic',
+      description: 'Are business invariants around money, quotas, and state transitions enforced?',
+      weight: 8,
+      enabled: true,
+    },
   ],
 };
 

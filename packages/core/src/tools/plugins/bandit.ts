@@ -7,6 +7,7 @@
  * Uses ExecutionContext for DI instead of direct child_process.
  */
 
+import { attachVulnerabilityType } from '../../security/map-static-vulnerability.js';
 import type { FindingSeverity, ReviewFinding } from '../../types.js';
 import type { ExecutionContext, RawToolOutput, ToolDefinition } from '../types.js';
 
@@ -51,14 +52,19 @@ export function parseBanditOutput(raw: RawToolOutput, repoDir: string): ReviewFi
   try {
     const result: BanditResult = JSON.parse(raw.stdout);
 
-    return (result.results ?? []).map((r) => ({
-      severity: mapBanditSeverity(r.issue_severity),
-      category: 'security',
-      file: r.filename.replace(`${repoDir}/`, ''),
-      line: r.line_number,
-      message: `${r.test_id}: ${r.issue_text} (confidence: ${r.issue_confidence})`,
-      source: 'bandit' as const,
-    }));
+    return (result.results ?? []).map((r) =>
+      attachVulnerabilityType(
+        {
+          severity: mapBanditSeverity(r.issue_severity),
+          category: 'security',
+          file: r.filename.replace(`${repoDir}/`, ''),
+          line: r.line_number,
+          message: `${r.test_id}: ${r.issue_text} (confidence: ${r.issue_confidence})`,
+          source: 'bandit' as const,
+        },
+        { testId: r.test_id },
+      ),
+    );
   } catch {
     return [];
   }

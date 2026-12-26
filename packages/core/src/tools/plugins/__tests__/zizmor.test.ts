@@ -155,6 +155,19 @@ describe('parseZizmorOutput', () => {
     }
   });
 
+  it('maps zizmor rules onto vulnerability types', () => {
+    const findings = parseZizmorOutput(makeRaw(FIXTURE_JSON), '/workspace');
+    expect(findings.find((f) => f.message.includes('template-injection'))?.vulnerabilityType).toBe(
+      'ci',
+    );
+    expect(findings.find((f) => f.message.includes('unpinned-uses'))?.vulnerabilityType).toBe(
+      'supply-chain',
+    );
+    expect(findings.find((f) => f.message.includes('artipacked'))?.vulnerabilityType).toBe(
+      'secrets',
+    );
+  });
+
   it('sets source to zizmor for all findings', () => {
     const findings = parseZizmorOutput(makeRaw(FIXTURE_JSON), '/workspace');
     for (const finding of findings) {

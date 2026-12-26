@@ -125,8 +125,8 @@ describe('buildChecklistContext', () => {
 describe('countActiveChecks', () => {
   it('counts all checks in default config', () => {
     const count = countActiveChecks(DEFAULT_CHECKLIST);
-    // 4 dimensions * 5 checks each = 20
-    expect(count).toBe(20);
+    // solid 5 + error-handling 5 + boundary 5 + security 13 = 28
+    expect(count).toBe(28);
   });
 
   it('returns 0 when all dimensions are disabled', () => {

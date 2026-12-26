@@ -119,6 +119,15 @@ describe('parseTrivyOutput (vulnerabilities)', () => {
     expect(noFix?.message).toContain('no fix available');
   });
 
+  it('maps vulnerability findings to the supply-chain type', () => {
+    const findings = parseTrivyOutput(makeRaw(FIXTURE_JSON), '/workspace');
+    const vulnFindings = findings.filter((f) => f.category === 'dependency-vulnerability');
+    expect(vulnFindings.length).toBeGreaterThan(0);
+    for (const finding of vulnFindings) {
+      expect(finding.vulnerabilityType).toBe('supply-chain');
+    }
+  });
+
   it('sets category to dependency-vulnerability', () => {
     const findings = parseTrivyOutput(makeRaw(FIXTURE_JSON), '/workspace');
     const vulnFindings = findings.filter((f) => f.category === 'dependency-vulnerability');

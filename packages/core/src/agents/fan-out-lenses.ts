@@ -15,6 +15,13 @@
  */
 
 import type { GenerateTextFn } from '../providers/generate-fn.js';
+import {
+  attachVulnerabilityType,
+  mapFindingToVulnerabilityType,
+} from '../security/map-static-vulnerability.js';
+import { expandSecurityLensNames } from '../security/select-vulnerability-lenses.js';
+import { SECURITY_VULNERABILITY_LENSES } from '../security/vulnerability-lenses.js';
+import { vulnerabilityTypeFromLensName } from '../security/vulnerability-types.js';
 import type {
   FindingSeverity,
   LLMProvider,
@@ -256,15 +263,18 @@ export function registerLens(lens: ReviewLens): void {
   lensMap.set(lens.name, lens);
 }
 
+/** Built-in lenses including typed security lenses. */
+const BUILTIN_LENSES: ReviewLens[] = [...DEFAULT_LENSES, ...SECURITY_VULNERABILITY_LENSES];
+
 /** Get a lens by name. Falls back to built-in lenses. */
 export function getLens(name: string): ReviewLens | undefined {
-  return lensMap.get(name) ?? DEFAULT_LENSES.find((l) => l.name === name);
+  return lensMap.get(name) ?? BUILTIN_LENSES.find((l) => l.name === name);
 }
 
 /** Get all registered + built-in lenses (registered take precedence). */
 export function getAllLenses(): ReviewLens[] {
   const merged = new Map<string, ReviewLens>();
-  for (const lens of DEFAULT_LENSES) merged.set(lens.name, lens);
+  for (const lens of BUILTIN_LENSES) merged.set(lens.name, lens);
   for (const [name, lens] of lensMap) merged.set(name, lens);
   return Array.from(merged.values());
 }
@@ -657,7 +667,8 @@ export async function runFanOutReview(input: FanOutReviewInput): Promise<ReviewR
     : '';
 
   // ── Resolve lenses ──────────────────────────────────────────
-  const lensNames = input.lenses ?? DEFAULT_LENSES.slice(0, 3).map((l) => l.name);
+  const requestedLensNames = input.lenses ?? DEFAULT_LENSES.slice(0, 3).map((l) => l.name);
+  const lensNames = expandSecurityLensNames(requestedLensNames, { diff, stackHints });
   const resolvedLenses: ReviewLens[] = [];
   for (const name of lensNames) {
     const lens = getLens(name);
@@ -891,12 +902,23 @@ export async function runFanOutReview(input: FanOutReviewInput): Promise<ReviewR
       // Parse the lens response for findings
       const findings = parseFindingsBlock(result.value.text);
 
-      // Tag each finding with source=ai and the lens name for traceability
+      // Tag each finding with source=ai and the lens name for traceability.
+      // Typed security lenses keep `category: 'security'` so existing
+      // consumers stay compatible, and record the finer vulnerability type.
+      const lensVulnType = vulnerabilityTypeFromLensName(lens.name);
       for (const finding of findings) {
         finding.source = 'ai';
-        // Prefix category with lens name for disambiguation
-        if (!finding.category.includes(lens.name)) {
+        if (lensVulnType) {
+          finding.category = 'security';
+          finding.vulnerabilityType = lensVulnType;
+        } else if (!finding.category.includes(lens.name)) {
           finding.category = `${lens.name}`;
+        }
+        if (finding.category === 'security' && !finding.vulnerabilityType) {
+          const inferred = mapFindingToVulnerabilityType(finding);
+          if (inferred) finding.vulnerabilityType = inferred;
+        } else if (finding.vulnerabilityType) {
+          Object.assign(finding, attachVulnerabilityType(finding));
         }
       }
 

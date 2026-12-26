@@ -145,9 +145,10 @@ describe('Lens Registry', () => {
   it('getAllLenses includes built-in and custom lenses', () => {
     registerLens({ name: 'custom', label: 'Custom', system: 'Custom prompt.' });
     const all = getAllLenses();
-    expect(all.length).toBe(6);
+    expect(all.length).toBe(17);
     expect(all.map((l) => l.name)).toContain('custom');
     expect(all.map((l) => l.name)).toContain('security');
+    expect(all.map((l) => l.name)).toContain('security-injection');
   });
 
   it('resetLensRegistry clears custom registrations', () => {
@@ -432,6 +433,47 @@ describe('runFanOutReview', () => {
       location: 'auth.ts:10',
       ledgerStatus: 'open',
     });
+  });
+
+  it('expands the generic security lens when the diff matches typed signals', async () => {
+    const fn = makeFakeGenerateFn(PASSED_RESPONSE);
+    await runFanOutReview(
+      makeInput({
+        generateFns: [fn],
+        lenses: ['security'],
+        diff: `diff --git a/src/auth/jwt.ts b/src/auth/jwt.ts
+--- a/src/auth/jwt.ts
++++ b/src/auth/jwt.ts
+@@ -1,1 +1,2 @@
++import jwt from 'jsonwebtoken';
+`,
+      }),
+    );
+
+    expect(fn.mock.calls.length).toBeGreaterThan(1);
+    const systems = fn.mock.calls.map((call) => String(call[0]));
+    expect(systems.some((system) => system.includes('specializing in JWT'))).toBe(true);
+    expect(
+      systems.some((system) =>
+        system.includes('You are a security-focused code reviewer. Analyze ONLY security aspects'),
+      ),
+    ).toBe(false);
+  });
+
+  it('keeps category security and stamps vulnerabilityType for typed lenses', async () => {
+    const fn = makeFakeGenerateFn(
+      FINDING_RESPONSE('high', 'security', 'src/auth/jwt.ts', 4, 'Token verified without expiry'),
+    );
+    const result = await runFanOutReview(
+      makeInput({
+        generateFns: [fn],
+        lenses: ['security-jwt'],
+      }),
+    );
+
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(result.findings[0]?.category).toBe('security');
+    expect(result.findings[0]?.vulnerabilityType).toBe('jwt');
   });
 
   it('keeps overall PASSED when a lens is INCONCLUSIVE with no findings', async () => {

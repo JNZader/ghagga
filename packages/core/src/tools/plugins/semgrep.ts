@@ -11,6 +11,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { attachVulnerabilityType } from '../../security/map-static-vulnerability.js';
 import type { FindingSeverity, ReviewFinding } from '../../types.js';
 import type { ExecutionContext, RawToolOutput, ToolDefinition } from '../types.js';
 
@@ -59,20 +60,26 @@ export function parseSemgrepOutput(raw: RawToolOutput, repoDir: string): ReviewF
   try {
     const result = JSON.parse(raw.stdout) as {
       results?: Array<{
+        check_id?: string;
         path: string;
         start: { line: number };
         extra: { severity: string; message: string };
       }>;
     };
 
-    return (result.results ?? []).map((r) => ({
-      severity: mapSemgrepSeverity(r.extra.severity),
-      category: 'security',
-      file: r.path.replace(`${repoDir}/`, ''),
-      line: r.start.line,
-      message: r.extra.message,
-      source: 'semgrep' as const,
-    }));
+    return (result.results ?? []).map((r) =>
+      attachVulnerabilityType(
+        {
+          severity: mapSemgrepSeverity(r.extra.severity),
+          category: 'security',
+          file: r.path.replace(`${repoDir}/`, ''),
+          line: r.start.line,
+          message: r.extra.message,
+          source: 'semgrep' as const,
+        },
+        { checkId: r.check_id },
+      ),
+    );
   } catch {
     return [];
   }

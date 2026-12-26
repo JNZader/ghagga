@@ -108,6 +108,7 @@ describe('parseGolangciLintOutput', () => {
     const gosecFinding = findings.find((f) => f.message.includes('[gosec]'));
     expect(gosecFinding?.severity).toBe('high');
     expect(gosecFinding?.category).toBe('security');
+    expect(gosecFinding?.vulnerabilityType).toBe('secrets');
   });
 
   it('maps errcheck to quality category with medium severity', () => {

@@ -287,6 +287,13 @@ describe('parseGitleaksOutput', () => {
     }
   });
 
+  it('maps gitleaks findings to the secrets vulnerability type', () => {
+    const findings = parseGitleaksOutput(makeRaw(FIXTURE_JSON), '/workspace');
+    for (const finding of findings) {
+      expect(finding.vulnerabilityType).toBe('secrets');
+    }
+  });
+
   it('sets source to gitleaks', () => {
     const findings = parseGitleaksOutput(makeRaw(FIXTURE_JSON), '/workspace');
     for (const finding of findings) {

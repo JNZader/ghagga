@@ -91,6 +91,7 @@ export async function persistReviewObservations(
       const categoryLabel = taxonomyTag.category.toUpperCase().replace('_', ' ');
       const content = [
         `[${categoryLabel}] [${finding.severity.toUpperCase()}] ${finding.category}`,
+        finding.vulnerabilityType ? `Vulnerability: ${finding.vulnerabilityType}` : '',
         `File: ${sanitizedFile}${finding.line ? `:${finding.line}` : ''}`,
         `Issue: ${sanitizedMessage}`,
         sanitizedSuggestion ? `Fix: ${sanitizedSuggestion}` : '',
