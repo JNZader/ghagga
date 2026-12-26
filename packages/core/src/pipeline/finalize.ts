@@ -127,7 +127,7 @@ export async function finalize(state: PipelineState): Promise<void> {
     );
   }
 
-  // Security-class coverage over the 11-type taxonomy. Omit the field
+  // Security-class coverage over the 12-type taxonomy. Omit the field
   // when nothing applied so trivial reviews stay byte-identical.
   const securityCoverage = collectSecurityCoverage({
     filteredDiff: state.filteredDiff,

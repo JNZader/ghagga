@@ -188,6 +188,57 @@ export const SECURITY_FP_CORPUS: readonly FpEvalCase[] = [
       `      - uses: actions/checkout@${PINNED_SHA} # v4.2.2`,
     ]),
   },
+  {
+    id: 'fp-authz-owner-check-read',
+    label: 'safe',
+    class: 'authz',
+    rationale: 'The record is loaded by caller id and then rejected unless the owner matches.',
+    diff: addedFileDiff('src/records.ts', [
+      'const record = await db.record.findUnique({ where: { id: req.params.id } });',
+      'if (!record || record.ownerId !== req.user.id) {',
+      '  res.status(404).end();',
+      '  return;',
+      '}',
+      'res.json(record);',
+    ]),
+  },
+  {
+    id: 'fp-authz-tenant-check-update',
+    label: 'safe',
+    class: 'authz',
+    rationale: 'The update is scoped to the caller tenant instead of trusting the object id alone.',
+    diff: addedFileDiff('src/invoices.ts', [
+      'await db.invoice.update({',
+      '  where: { id: req.params.id, tenantId: req.user.tenantId },',
+      '  data: { status: req.body.status },',
+      '});',
+    ]),
+  },
+  {
+    id: 'fp-authz-owner-check-delete',
+    label: 'safe',
+    class: 'authz',
+    rationale: 'Delete runs only after an ownership check on the loaded row.',
+    diff: addedFileDiff('src/documents.ts', [
+      'const document = await db.document.findUnique({ where: { id: req.params.id } });',
+      'if (!document || document.ownerId !== req.user.id) {',
+      "  throw new Error('not found');",
+      '}',
+      'await db.document.delete({ where: { id: document.id } });',
+    ]),
+  },
+  {
+    id: 'fp-authz-rbac-middleware',
+    label: 'safe',
+    class: 'authz',
+    rationale: 'A policy middleware guard authorizes the mutation before the handler uses the id.',
+    diff: addedFileDiff('src/admin-records.ts', [
+      "router.delete('/records/:id', requirePermission('records:delete'), async (req, res) => {",
+      '  await db.record.delete({ where: { id: req.params.id } });',
+      '  res.status(204).end();',
+      '});',
+    ]),
+  },
 
   // ── Vulnerable controls: recall must stay high ──────────────
   {
@@ -275,6 +326,38 @@ export const SECURITY_FP_CORPUS: readonly FpEvalCase[] = [
       '  await rebuildIndex();',
       '  res.status(204).end();',
       '});',
+    ]),
+  },
+  {
+    id: 'tp-authz-idor-read',
+    label: 'vulnerable',
+    class: 'authz',
+    rationale:
+      'The handler loads a record by caller-supplied id with no ownership or tenant check.',
+    diff: addedFileDiff('src/records.ts', [
+      'const record = await db.record.findUnique({ where: { id: req.params.id } });',
+      'res.json(record);',
+    ]),
+  },
+  {
+    id: 'tp-authz-idor-update',
+    label: 'vulnerable',
+    class: 'authz',
+    rationale: 'The handler updates a row by caller-supplied id with no ownership or tenant check.',
+    diff: addedFileDiff('src/invoices.ts', [
+      'await db.invoice.update({',
+      '  where: { id: req.params.id },',
+      '  data: { status: req.body.status },',
+      '});',
+    ]),
+  },
+  {
+    id: 'tp-authz-idor-delete',
+    label: 'vulnerable',
+    class: 'authz',
+    rationale: 'The handler deletes a row by caller-supplied id with no ownership or tenant check.',
+    diff: addedFileDiff('src/documents.ts', [
+      'await db.document.delete({ where: { id: req.params.id } });',
     ]),
   },
 ];

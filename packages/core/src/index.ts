@@ -345,6 +345,19 @@ export {
 // ─── SARIF Output ───────────────────────────────────────────────
 
 export type {
+  AISVSCategory,
+  AISVSCheck,
+  AISVSFinding,
+  AISVSReport,
+  AISVSSeverity,
+} from './aisvs.js';
+export {
+  AISVS_CHECKS,
+  buildAISVSReport,
+  formatAISVSReport,
+  scanContentForAISVS,
+} from './aisvs.js';
+export type {
   SarifDocument,
   SarifLevel,
   SarifLocation,
@@ -352,6 +365,14 @@ export type {
   SarifRule,
 } from './sarif/index.js';
 export { buildSarif } from './sarif/index.js';
+export type { AisvsScanInput } from './security/aisvs-scan.js';
+export {
+  AISVS_SOURCE,
+  isLlmSecurityApplicable,
+  mapAisvsFinding,
+  runAisvsStaticScanIfApplicable,
+  scanDiffForAisvs,
+} from './security/aisvs-scan.js';
 export type { SecurityCheckDecision, SecurityCheckThreshold } from './security/check-decision.js';
 export {
   DEFAULT_SECURITY_CHECK_THRESHOLD,

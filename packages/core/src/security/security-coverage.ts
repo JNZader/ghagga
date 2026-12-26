@@ -1,7 +1,7 @@
 /**
  * Security-class coverage for a completed review.
  *
- * Tracks the 11-class taxonomy (`authz` … `logic`): which classes were
+ * Tracks the 12-class taxonomy (`authz` … `llm`): which classes were
  * actually evaluated (typed LLM lenses, a general security review, and/or
  * mapped static scanners), which did not apply to the diff, and which
  * applied but were omitted (token-budget truncation, configuration, or a
@@ -75,9 +75,10 @@ const STATIC_TOOL_TYPES: Record<string, readonly VulnerabilityType[]> = {
   gitleaks: ['secrets'],
   trivy: ['supply-chain'],
   zizmor: ['ci', 'secrets', 'supply-chain'],
-  semgrep: ['authz', 'injection', 'csrf', 'race', 'upload', 'jwt', 'ssrf', 'secrets'],
+  semgrep: ['authz', 'injection', 'csrf', 'race', 'upload', 'jwt', 'ssrf', 'secrets', 'llm'],
   bandit: ['authz', 'injection', 'race', 'upload', 'ssrf', 'secrets', 'logic'],
   'golangci-lint': ['authz', 'injection', 'race', 'upload', 'ssrf', 'secrets', 'logic'],
+  aisvs: ['llm'],
 };
 
 interface LensRunState {

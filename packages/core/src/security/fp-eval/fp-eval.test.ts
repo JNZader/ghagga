@@ -31,6 +31,7 @@ describe('security FP evaluation corpus', () => {
         'path-traversal',
         'unpinned-action',
         'unauthenticated-route',
+        'authz',
       ]),
     );
   });
@@ -70,6 +71,29 @@ describe('deterministic security pipeline', () => {
     const triaged = triageFindings(scanned, slices);
     expect(triaged.every((finding) => finding.ledgerStatus === 'refuted')).toBe(true);
     expect(openSecurityFindings(runDeterministicSecurityPipeline(evalCase!.diff))).toHaveLength(0);
+  });
+
+  it('keeps an ownership-checked object read closed after triage', () => {
+    const evalCase = SECURITY_FP_CORPUS.find((entry) => entry.id === 'fp-authz-owner-check-read');
+    expect(evalCase).toBeDefined();
+    const slices = parseDiffSlices(evalCase!.diff);
+    const scanned = scanDiffSlices(slices);
+    expect(scanned.some((finding) => finding.id === 'authz')).toBe(true);
+    const triaged = triageFindings(scanned, slices);
+    expect(
+      triaged
+        .filter((finding) => finding.id === 'authz')
+        .every((finding) => finding.ledgerStatus === 'refuted'),
+    ).toBe(true);
+    expect(openSecurityFindings(runDeterministicSecurityPipeline(evalCase!.diff))).toHaveLength(0);
+  });
+
+  it('keeps a direct object lookup by caller id open', () => {
+    const evalCase = SECURITY_FP_CORPUS.find((entry) => entry.id === 'tp-authz-idor-read');
+    expect(evalCase).toBeDefined();
+    const open = openSecurityFindings(runDeterministicSecurityPipeline(evalCase!.diff));
+    expect(open.length).toBeGreaterThan(0);
+    expect(open.some((finding) => finding.id === 'authz')).toBe(true);
   });
 
   it('keeps a concatenated SQL change open', () => {

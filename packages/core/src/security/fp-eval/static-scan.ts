@@ -23,7 +23,12 @@ const FILE_READ_SINK =
 const WORKFLOW_USES = /^\s*(?:-\s*)?uses:\s*['"]?[\w.-]+\/[\w./-]+@/;
 const ROUTE_HANDLER =
   /\b(?:app|router)\.(?:get|post|put|patch|delete)\s*\(|@(?:app|router)\.(?:get|post|put|patch|delete)\b|\bhttp\.HandleFunc\s*\(/i;
-const AUTH_HINT = /\b(?:requireAuth|authenticate|authMiddleware|ensureLoggedIn|passport)\b/i;
+const AUTH_HINT =
+  /\b(?:requireAuth|authenticate|authMiddleware|ensureLoggedIn|passport|requirePermission|requireRole)\b/i;
+const USER_SUPPLIED_ID =
+  /\b(?:req\.(?:params|query|body)|request\.(?:args|GET|POST)|params)\.(?:id|pk|uuid|userId|accountId|recordId|invoiceId|documentId)\b/;
+const OBJECT_ACCESS =
+  /\b(?:findUnique|findById|findOne|findFirst|getById|update(?:One|Many)?|delete(?:One|Many)?|destroy|remove)\s*\(/;
 
 function traceAt(file: string, line: number): SecurityTrace {
   const point = { file, line };
@@ -143,6 +148,19 @@ function scanLine(slice: DiffFileSlice, added: DiffAddedLine): ReviewFinding[] {
         'high',
         'HTTP route is declared without an authentication guard',
         'Require authentication unless the endpoint is intentionally public and read-only.',
+      ),
+    );
+  }
+
+  if (OBJECT_ACCESS.test(text) && USER_SUPPLIED_ID.test(slice.addedText)) {
+    hits.push(
+      finding(
+        slice,
+        added,
+        'authz',
+        'high',
+        'Object lookup or mutation uses a caller-supplied id',
+        'Check ownership, tenant, or an explicit policy before reading or changing the object.',
       ),
     );
   }

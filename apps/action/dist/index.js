@@ -108714,7 +108714,8 @@ var VULNERABILITY_TYPES = [
   "secrets",
   "supply-chain",
   "ci",
-  "logic"
+  "logic",
+  "llm"
 ];
 var FINDING_LEDGER_STATUS = {
   open: "open",
@@ -108814,6 +108815,10 @@ var TYPE_INFO = {
   logic: {
     label: "Business logic",
     summary: "Broken invariants around money, quotas, state machines, or ownership."
+  },
+  llm: {
+    label: "LLM / AI",
+    summary: "Prompt injection, unsafe tool execution, prompt or PII leakage, and missing tenant isolation in retrieval."
   }
 };
 function isVulnerabilityType(value) {
@@ -109031,6 +109036,8 @@ function typeMitigation(type, suggestion) {
       return /\b(?:allow-?list|validate(?:d)? url)\b/i.test(suggestion);
     case "upload":
       return /\b(?:content-?type|allow-?list|size limit|sanitize(?:d)? filename)\b/i.test(suggestion);
+    case "llm":
+      return /\b(?:sanitize|separate user message|schema|allow-?list|tenant|redact|parameteri[sz]e)\b/i.test(suggestion);
     default:
       return GENERIC_MITIGATION.test(suggestion);
   }
@@ -142192,7 +142199,11 @@ var SEMGREP_RULE_MAP = [
   { pattern: /idor|broken-access|missing-authz|authorization/i, type: "authz" },
   { pattern: /open-redirect/i, type: "ssrf" },
   { pattern: /race|toctou/i, type: "race" },
-  { pattern: /upload|multipart/i, type: "upload" }
+  { pattern: /upload|multipart/i, type: "upload" },
+  {
+    pattern: /prompt[-_.]?inject|llm[-_.]?(?:inject|security)|indirect[-_.]?prompt|mcp[-_.]?(?:tool|security)|excessive[-_.]?agency/i,
+    type: "llm"
+  }
 ];
 var BANDIT_TEST_MAP = {
   B102: "injection",
@@ -142315,7 +142326,11 @@ var TEXT_HINTS = [
   { pattern: /\b(?:hardcoded (?:secret|password|credential)|api key)\b/i, type: "secrets" },
   { pattern: /\b(?:idor|broken access|missing authorization)\b/i, type: "authz" },
   { pattern: /\b(?:race condition|toctou)\b/i, type: "race" },
-  { pattern: /\b(?:file upload|unrestricted upload)\b/i, type: "upload" }
+  { pattern: /\b(?:file upload|unrestricted upload)\b/i, type: "upload" },
+  {
+    pattern: /\b(?:prompt injection|indirect prompt injection|system[- ]prompt leak|excessive agency|unsafe mcp)\b/i,
+    type: "llm"
+  }
 ];
 function firstMatch(value, rules) {
   for (const rule of rules) {
@@ -142343,6 +142358,9 @@ function gosecIdFromMessage(message) {
 function mapFindingToVulnerabilityType(finding) {
   if (finding.source === "gitleaks" || finding.category === "secrets") {
     return "secrets";
+  }
+  if (finding.source === "aisvs" || /^AISVS-/i.test(finding.checkId ?? finding.message)) {
+    return "llm";
   }
   if (finding.source === "trivy" && finding.category === "dependency-vulnerability") {
     return "supply-chain";
@@ -142452,6 +142470,21 @@ var SIGNALS = {
     content: [
       /\b(?:price|discount|coupon|balance|refund|checkout|inventory|quota|one[- ]time|redeem)\b/i
     ]
+  },
+  llm: {
+    path: [
+      /(?:^|\/)(?:llm|rag|mcp|prompts?|embeddings?|vectordb|vector-store)(?:\/|$)/i,
+      /(?:openai|anthropic|langchain|ollama|litellm|chromadb|qdrant|modelcontextprotocol)/i
+    ],
+    content: [
+      /(?:from|require\()\s*['"](?:openai|@anthropic-ai\/[^'"]+|@google\/genai|ai|langchain|@langchain\/[^'"]+|@modelcontextprotocol\/[^'"]+|ollama|litellm|chromadb|pgvector|@qdrant\/[^'"]+|@pinecone-database\/[^'"]+)['"]/i,
+      /["'](?:openai|@anthropic-ai\/[^"']+|@google\/genai|langchain|@langchain\/[^"']+|@modelcontextprotocol\/[^"']+|ollama|litellm|chromadb|pgvector)["']\s*:/,
+      /\b(?:generateText|streamText|generateObject|streamObject|chat\.completions|anthropic\.messages|ChatOpenAI|ChatAnthropic|createOpenAI)\b/,
+      /\b(?:systemPrompt|system_prompt|promptTemplate|ChatPromptTemplate|PromptTemplate)\b/,
+      /\b(?:McpServer|StdioServerTransport|@modelcontextprotocol)\b/,
+      /\b(?:chromadb|pgvector|qdrant|pinecone|weaviate)\b/i,
+      /\bmcp(?:[-_ ]?(?:server|tool|client|sdk))?\b/i
+    ]
   }
 };
 var STACK_HINTS = {
@@ -142465,7 +142498,11 @@ var STACK_HINTS = {
   secrets: [/\b(?:vault|sops|sealed-secrets)\b/i],
   "supply-chain": [/\b(?:npm|pnpm|yarn|pip|cargo|maven|gradle|docker)\b/i],
   ci: [/\b(?:github actions|gitlab ci|jenkins)\b/i],
-  logic: [/\b(?:stripe|billing|payments)\b/i]
+  logic: [/\b(?:stripe|billing|payments)\b/i],
+  llm: [
+    /\b(?:openai|anthropic|langchain|ollama|litellm|chromadb|pgvector|qdrant|pinecone|@google\/genai|@modelcontextprotocol)\b/i,
+    /\b(?:llm|rag|mcp)\b/i
+  ]
 };
 function collectChangedPaths(diff) {
   const paths = /* @__PURE__ */ new Set();
@@ -142630,7 +142667,13 @@ var FOCUS = {
 - State-machine transitions that skip required prior states
 - Quota, rate, or one-time-use controls that can be replayed
 - Ownership changes that do not re-validate the actor
-- Workflow steps that trust client-supplied status or totals`
+- Workflow steps that trust client-supplied status or totals`,
+  llm: `Focus exclusively on LLM, agent, RAG, and MCP security:
+- Direct or indirect prompt injection through user, retrieved, or tool-returned content
+- Untrusted model output executed as code, queries, shell, or HTML
+- MCP or agent tools with excessive agency, missing schema checks, or unsandboxed side effects
+- System-prompt, credential, or PII leakage into logs, clients, or model context
+- Retrieval or vector search that skips tenant, owner, or collection isolation`
 };
 function buildLensSystem(type) {
   const info3 = getVulnerabilityTypeInfo(type);
@@ -147928,9 +147971,10 @@ var STATIC_TOOL_TYPES = {
   gitleaks: ["secrets"],
   trivy: ["supply-chain"],
   zizmor: ["ci", "secrets", "supply-chain"],
-  semgrep: ["authz", "injection", "csrf", "race", "upload", "jwt", "ssrf", "secrets"],
+  semgrep: ["authz", "injection", "csrf", "race", "upload", "jwt", "ssrf", "secrets", "llm"],
   bandit: ["authz", "injection", "race", "upload", "ssrf", "secrets", "logic"],
-  "golangci-lint": ["authz", "injection", "race", "upload", "ssrf", "secrets", "logic"]
+  "golangci-lint": ["authz", "injection", "race", "upload", "ssrf", "secrets", "logic"],
+  aisvs: ["llm"]
 };
 function parseLensRuns(modelsUsed) {
   if (!modelsUsed || modelsUsed.length === 0)
@@ -149015,6 +149059,211 @@ function formatNegativeExamplesPrompt(examples) {
   return ["PREVIOUSLY DISMISSED FINDINGS \u2014 do NOT suggest these again:", ...lines, ""].join("\n");
 }
 
+// ../../packages/core/dist/aisvs.js
+var AISVS_CHECKS = [
+  // C11 — Prompt Injection Prevention
+  {
+    id: "AISVS-11.1",
+    category: "prompt-injection",
+    severity: "critical",
+    title: "User input directly in system prompt",
+    description: "User-controlled content concatenated into system prompts without sanitization",
+    pattern: /system.*(?:prompt|message).*[`'"]\s*\$\{.*(?:user|input|query|message|body)/i,
+    recommendation: "Never interpolate user input into system prompts. Use a separate user message role."
+  },
+  {
+    id: "AISVS-11.2",
+    category: "prompt-injection",
+    severity: "high",
+    title: "Template literal with user content in prompt",
+    description: "Template strings embedding user variables in LLM prompts",
+    pattern: /(?:prompt|system|instruction)\s*[=:]\s*`[^`]*\$\{(?:req|ctx|params|body|query)\./i,
+    recommendation: "Sanitize user input before embedding in prompts. Use parameterized prompt templates."
+  },
+  {
+    id: "AISVS-11.3",
+    category: "prompt-injection",
+    severity: "medium",
+    title: "No input validation before LLM call",
+    description: "LLM API called with unvalidated external input",
+    pattern: /(?:generateText|chat\.completions|anthropic\.messages).*(?:req\.body|req\.query|req\.params)/i,
+    recommendation: "Validate and sanitize all external input before passing to LLM APIs."
+  },
+  // C12 — Output Validation
+  {
+    id: "AISVS-12.1",
+    category: "output-validation",
+    severity: "high",
+    title: "LLM output used in eval/exec",
+    description: "LLM response passed to eval(), exec(), or shell execution",
+    pattern: /(?:eval|exec|execSync|spawn|fork)\s*\(\s*(?:result|response|output|completion|text)\b/i,
+    recommendation: "Never execute LLM output as code. Parse and validate structured output instead."
+  },
+  {
+    id: "AISVS-12.2",
+    category: "output-validation",
+    severity: "high",
+    title: "LLM output rendered as HTML without escaping",
+    description: "AI-generated content inserted into DOM without sanitization",
+    pattern: /(?:innerHTML|dangerouslySetInnerHTML|v-html)\s*[=:]\s*.*(?:result|response|completion|generated)/i,
+    recommendation: "Always escape or sanitize LLM output before rendering in HTML."
+  },
+  {
+    id: "AISVS-12.3",
+    category: "output-validation",
+    severity: "medium",
+    title: "LLM output used in database query",
+    description: "AI response interpolated into SQL/NoSQL queries",
+    pattern: /(?:\.query|\.execute|\.run)\s*\(\s*[`'"]\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE).*\$\{.*(?:result|response|completion|output)/i,
+    recommendation: "Use parameterized queries. Never interpolate LLM output into database operations."
+  },
+  // C10 — MCP Security
+  {
+    id: "AISVS-10.1",
+    category: "mcp-security",
+    severity: "critical",
+    title: "MCP tool with shell execution",
+    description: "MCP tool handler that executes shell commands",
+    pattern: /(?:tool|handler)\s*[=:{].*(?:execSync|child_process|spawn\s*\(|exec\s*\()/i,
+    recommendation: "MCP tools should not execute arbitrary shell commands. Use allowlists and sandboxing."
+  },
+  {
+    id: "AISVS-10.2",
+    category: "mcp-security",
+    severity: "high",
+    title: "MCP tool without input validation",
+    description: "MCP tool that processes arguments without schema validation",
+    pattern: /(?:tool|handler).*(?:args|params|input)\s*(?:\.|\[)(?!.*(?:validate|schema|zod|parse))/i,
+    recommendation: "Validate all MCP tool inputs against a schema (Zod, JSON Schema)."
+  },
+  // C9 — Agentic Action Security
+  {
+    id: "AISVS-9.1",
+    category: "agentic-action",
+    severity: "critical",
+    title: "Agent with unrestricted file write",
+    description: "AI agent that can write to arbitrary file paths",
+    pattern: /(?:writeFile|fs\.write|save).*(?:path|file).*(?:agent|tool|action)/i,
+    recommendation: "Restrict agent file operations to a sandboxed directory. Use allowlists."
+  },
+  {
+    id: "AISVS-9.2",
+    category: "agentic-action",
+    severity: "high",
+    title: "Agent with network access without approval",
+    description: "AI agent making HTTP requests without user confirmation",
+    pattern: /(?:fetch|axios|http|request)\s*\(.*(?:agent|tool|action|generated)/i,
+    recommendation: "Require explicit user approval for agent network operations."
+  },
+  // Credential handling
+  {
+    id: "AISVS-C.1",
+    category: "credential-handling",
+    severity: "critical",
+    title: "API key in prompt or context",
+    description: "API keys or secrets included in LLM context",
+    pattern: /(?:prompt|context|system|message).*(?:api[_-]?key|secret|token|password)\s*[=:]/i,
+    recommendation: "Never include credentials in LLM prompts or context windows."
+  },
+  // Data leakage
+  {
+    id: "AISVS-D.1",
+    category: "data-leakage",
+    severity: "high",
+    title: "PII in LLM logging",
+    description: "Personal data logged alongside LLM requests/responses",
+    pattern: /(?:log|console|print).*(?:prompt|response|completion).*(?:email|phone|ssn|address|name)/i,
+    recommendation: "Redact PII from LLM request/response logs."
+  }
+];
+function scanContentForAISVS(content, filePath, checks = AISVS_CHECKS) {
+  const findings = [];
+  const lines = content.split("\n");
+  for (let i3 = 0; i3 < lines.length; i3++) {
+    const line = lines[i3];
+    for (const check2 of checks) {
+      if (check2.pattern.test(line)) {
+        findings.push({
+          checkId: check2.id,
+          category: check2.category,
+          severity: check2.severity,
+          title: check2.title,
+          file: filePath,
+          line: i3 + 1,
+          match: line.trim().slice(0, 120),
+          recommendation: check2.recommendation
+        });
+      }
+    }
+  }
+  return findings;
+}
+
+// ../../packages/core/dist/security/aisvs-scan.js
+var AISVS_SOURCE = "aisvs";
+var TEST_PATH3 = /(?:^|\/)(?:__tests__|tests?|mocks?|fixtures?)\/|\.(?:test|spec)\.[^/]+$/i;
+function isLlmSecurityApplicable(input2) {
+  return selectVulnerabilityTypes({
+    diff: input2.diff ?? "",
+    stackHints: input2.stackHints
+  }).includes("llm");
+}
+function mapSeverity(severity) {
+  return severity;
+}
+function mapAisvsFinding(finding) {
+  const point = { file: finding.file, line: finding.line };
+  return attachVulnerabilityType({
+    severity: mapSeverity(finding.severity),
+    category: "security",
+    file: finding.file,
+    line: finding.line,
+    message: `[${finding.checkId}] ${finding.title}`,
+    suggestion: finding.recommendation,
+    source: AISVS_SOURCE,
+    evidence: finding.match,
+    securityTrace: { source: point, path: point, missingGuard: point, sink: point },
+    vulnerabilityType: "llm"
+  });
+}
+function scanDiffForAisvs(diff) {
+  const findings = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const line of collectDiffScanLines(diff)) {
+    if (!line.added)
+      continue;
+    if (TEST_PATH3.test(line.file))
+      continue;
+    for (const hit of scanContentForAISVS(line.content, line.file)) {
+      const key = `${line.file}:${line.line}:${hit.checkId}`;
+      if (seen.has(key))
+        continue;
+      seen.add(key);
+      findings.push(mapAisvsFinding({ ...hit, line: line.line }));
+    }
+  }
+  return findings;
+}
+function runAisvsStaticScanIfApplicable(input2) {
+  if (!isLlmSecurityApplicable(input2))
+    return void 0;
+  const started = Date.now();
+  try {
+    return {
+      status: "success",
+      findings: scanDiffForAisvs(input2.diff ?? ""),
+      executionTimeMs: Date.now() - started
+    };
+  } catch (error63) {
+    return {
+      status: "error",
+      findings: [],
+      error: error63 instanceof Error ? error63.message : String(error63),
+      executionTimeMs: Date.now() - started
+    };
+  }
+}
+
 // ../../packages/core/dist/self-improve/index.js
 import { appendFileSync as appendFileSync2, existsSync as existsSync8, mkdirSync as mkdirSync3, readFileSync as readFileSync5 } from "node:fs";
 async function loadFeedback(storagePath) {
@@ -150037,12 +150286,24 @@ async function gatherContext(state3) {
     step: "static-analysis",
     message: input2.precomputedStaticAnalysis ? "Using precomputed static analysis from runner..." : "Running static analysis & memory search..."
   });
-  const [staticResult, rawMemoryContext, codeIntelOutcome, graphContextOutcome] = await Promise.all([
+  const [baseStaticResult, rawMemoryContext, codeIntelOutcome, graphContextOutcome] = await Promise.all([
     input2.precomputedStaticAnalysis ? Promise.resolve(input2.precomputedStaticAnalysis) : runStaticAnalysisSafe(fileList, input2, failedSteps),
     aiEnabled ? searchMemorySafe(input2, fileList, failedSteps) : Promise.resolve(null),
     queryCodeIntelSafe(input2, fileList, emit, failedSteps),
     gatherGraphContextSafe(input2, fileList, state3.loadedGraph, state3.loadedGraphMetadata, emit, failedSteps)
   ]);
+  let staticResult = baseStaticResult;
+  const aisvsResult = runAisvsStaticScanIfApplicable({
+    diff: state3.filteredDiff || input2.diff,
+    stackHints: state3.stackHints
+  });
+  if (aisvsResult) {
+    staticResult = { ...staticResult, aisvs: aisvsResult };
+    emit({
+      step: "static-analysis",
+      message: `AISVS scan: ${aisvsResult.findings.length} finding(s)`
+    });
+  }
   const codeIntelResults = codeIntelOutcome.results;
   state3.staticResult = staticResult;
   state3.rawMemoryContext = rawMemoryContext;
