@@ -550,6 +550,7 @@ export const VULNERABILITY_TYPES = [
   'supply-chain',
   'ci',
   'logic',
+  'llm',
 ] as const;
 export type VulnerabilityType = (typeof VULNERABILITY_TYPES)[number];
 

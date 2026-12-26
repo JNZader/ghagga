@@ -18,7 +18,8 @@ export type FpEvalClass =
   | 'xss'
   | 'path-traversal'
   | 'unpinned-action'
-  | 'unauthenticated-route';
+  | 'unauthenticated-route'
+  | 'authz';
 
 export interface FpEvalCase {
   /** Stable identifier used in reports and when adding cases. */

@@ -52,6 +52,29 @@ describe('collectSecurityCoverage', () => {
     expect(report.classes.find((c) => c.type === 'jwt')?.status).toBe('evaluated');
     expect(report.notApplicable).toContain('csrf');
     expect(report.notApplicable).toContain('upload');
+    expect(report.notApplicable).toContain('llm');
+  });
+
+  it('evaluates llm through AISVS when the diff touches AI code', () => {
+    const llmDiff = `diff --git a/src/chat.ts b/src/chat.ts
+--- a/src/chat.ts
++++ b/src/chat.ts
+@@ -1,1 +1,3 @@
++import OpenAI from 'openai';
++const completion = await openai.chat.completions.create({ model, messages });
+`;
+    const report = collectSecurityCoverage({
+      filteredDiff: llmDiff,
+      truncatedDiff: llmDiff,
+      mode: 'simple',
+      aiEnabled: false,
+      toolsRun: ['aisvs'],
+      findings: [],
+    });
+
+    expect(report.applicable).toBe(true);
+    expect(report.classes.find((c) => c.type === 'llm')?.status).toBe('evaluated');
+    expect(report.classes.find((c) => c.type === 'llm')?.via).toContain('static');
   });
 
   it('reports partial coverage when an applicable class was omitted', () => {
@@ -133,7 +156,8 @@ describe('collectSecurityCoverage', () => {
     });
 
     expect(report.applicable).toBe(false);
-    expect(report.notApplicable).toHaveLength(11);
+    expect(report.notApplicable).toHaveLength(12);
+    expect(report.notApplicable).toContain('llm');
   });
 
   it('is not applicable when the diff matches no vulnerability class', () => {
@@ -149,7 +173,8 @@ describe('collectSecurityCoverage', () => {
     expect(report.applicable).toBe(false);
     expect(report.evaluated).toEqual([]);
     expect(report.omitted).toEqual([]);
-    expect(report.notApplicable).toHaveLength(11);
+    expect(report.notApplicable).toHaveLength(12);
+    expect(report.notApplicable).toContain('llm');
   });
 
   it('treats a typed finding as applicable even without diff signals', () => {

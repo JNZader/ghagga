@@ -281,6 +281,10 @@ function typeMitigation(type: VulnerabilityType, suggestion: string): boolean {
       return /\b(?:content-?type|allow-?list|size limit|sanitize(?:d)? filename)\b/i.test(
         suggestion,
       );
+    case 'llm':
+      return /\b(?:sanitize|separate user message|schema|allow-?list|tenant|redact|parameteri[sz]e)\b/i.test(
+        suggestion,
+      );
     default:
       return GENERIC_MITIGATION.test(suggestion);
   }

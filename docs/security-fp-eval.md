@@ -43,7 +43,7 @@ CI runs the same suite in the **Security FP Eval** job on every pull request tha
 2. Add an object to `SECURITY_FP_CORPUS` with:
    - a stable `id` (`fp-…` for safe cases, `tp-…` for vulnerable controls)
    - `label`: `'safe'` or `'vulnerable'`
-   - `class`: one of `sql-injection`, `ssrf`, `hardcoded-secret`, `xss`, `path-traversal`, `unpinned-action`, `unauthenticated-route`
+   - `class`: one of `sql-injection`, `ssrf`, `hardcoded-secret`, `xss`, `path-traversal`, `unpinned-action`, `unauthenticated-route`, `authz`
    - a short `rationale`
    - a `diff` built with `addedFileDiff(path, lines)`
 3. Keep the case defensive: describe the coding pattern only. Do not add exploit strings, attack payloads, or live credentials.
@@ -58,4 +58,4 @@ Safe cases should still trip the broad scanner. If a safe case never produces a 
 - Negative examples (`packages/core/src/negative.ts`) suppress previously dismissed findings in later prompts. They are not a substitute for this corpus.
 - Stack-scoped negative memory (`packages/core/src/memory/negative-patterns.ts`) remembers dismissed security false positives per stack and injects a short prompt block into later reviews of that same stack.
 - The pre-publish filter (`packages/core/src/security/verify-before-publish.ts`) refutes incomplete or mitigated findings before a review is published. The eval runs that filter on every case.
-- AISVS checks (`packages/core/src/aisvs.ts`) cover AI-specific patterns. This suite covers stack-agnostic application diffs.
+- AISVS checks (`packages/core/src/aisvs.ts`) cover AI-specific patterns and run in the review pipeline only when the diff or stack touches LLM, RAG, or MCP code. Findings map to `vulnerabilityType: 'llm'`. This suite covers stack-agnostic application diffs, including authorization / IDOR look-alikes.

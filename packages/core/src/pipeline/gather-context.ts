@@ -24,6 +24,7 @@ import { detectUntestedHunks, formatUntestedHunksPrompt } from '../diff/untested
 import { buildNegativePatternPrompt } from '../memory/negative-patterns.js';
 import { SqliteMemoryStorage } from '../memory/sqlite.js';
 import { formatNegativeExamplesPrompt } from '../negative.js';
+import { runAisvsStaticScanIfApplicable } from '../security/aisvs-scan.js';
 import { deriveRules, formatRulesForPrompt, loadFeedback } from '../self-improve/index.js';
 import { formatStaticAnalysisContext } from '../tools/runner.js';
 import { buildProgressiveContext } from '../utils/context-levels.js';
@@ -52,8 +53,8 @@ export async function gatherContext(state: PipelineStateBase): Promise<void> {
       ? 'Using precomputed static analysis from runner...'
       : 'Running static analysis & memory search...',
   });
-  const [staticResult, rawMemoryContext, codeIntelOutcome, graphContextOutcome] = await Promise.all(
-    [
+  const [baseStaticResult, rawMemoryContext, codeIntelOutcome, graphContextOutcome] =
+    await Promise.all([
       input.precomputedStaticAnalysis
         ? Promise.resolve(input.precomputedStaticAnalysis)
         : runStaticAnalysisSafe(fileList, input, failedSteps),
@@ -67,8 +68,19 @@ export async function gatherContext(state: PipelineStateBase): Promise<void> {
         emit,
         failedSteps,
       ),
-    ],
-  );
+    ]);
+  let staticResult = baseStaticResult;
+  const aisvsResult = runAisvsStaticScanIfApplicable({
+    diff: state.filteredDiff || input.diff,
+    stackHints: state.stackHints,
+  });
+  if (aisvsResult) {
+    staticResult = { ...staticResult, aisvs: aisvsResult };
+    emit({
+      step: 'static-analysis',
+      message: `AISVS scan: ${aisvsResult.findings.length} finding(s)`,
+    });
+  }
   const codeIntelResults = codeIntelOutcome.results;
   state.staticResult = staticResult;
   state.rawMemoryContext = rawMemoryContext;

@@ -30,6 +30,12 @@ const PATH_BASENAME = /\b(?:path\.basename|filepath\.Base|os\.path\.basename)\b/
 const PUBLIC_ROUTE =
   /['"`]\/(?:health|ready|live|status|metrics|public)(?:\/[^'"`]*)?['"`]|public read-only|listPublic/i;
 const MUTATING_ROUTE = /\b(?:app|router)\.(?:post|put|patch|delete)\s*\(/i;
+const OWNERSHIP_GUARD =
+  /\b(?:ownerId|tenantId|orgId)\b[\s\S]{0,80}(?:===|!==)|(?:===|!==)[\s\S]{0,80}\b(?:ownerId|tenantId|orgId|req\.user)/;
+const QUERY_SCOPED_OWNER =
+  /\bwhere\s*:\s*\{[^}]*\b(?:ownerId|tenantId|orgId)\b[^}]*\}|\bwhere\s*:\s*\{[^}]*\bid\s*:[^}]*\b(?:ownerId|tenantId|orgId)\b/;
+const RBAC_GUARD =
+  /\b(?:requirePermission|requireRole|authorize|checkPermission|canAccess|assertOwner|ensureOwner|ensureTenant|hasPermission)\b|\bpolicy\.(?:enforce|can)\b/;
 
 function sliceFor(
   finding: ReviewFinding,
@@ -88,6 +94,11 @@ function routeIsSafe(slice: DiffFileSlice): boolean {
   return PUBLIC_ROUTE.test(slice.addedText);
 }
 
+function authzIsSafe(slice: DiffFileSlice): boolean {
+  const text = slice.addedText;
+  return OWNERSHIP_GUARD.test(text) || QUERY_SCOPED_OWNER.test(text) || RBAC_GUARD.test(text);
+}
+
 function isSafe(finding: ReviewFinding, slice: DiffFileSlice): string | undefined {
   switch (finding.id) {
     case 'sql-injection':
@@ -104,6 +115,8 @@ function isSafe(finding: ReviewFinding, slice: DiffFileSlice): string | undefine
       return actionIsSafe(finding) ? 'mitigated' : undefined;
     case 'unauthenticated-route':
       return routeIsSafe(slice) ? 'mitigated' : undefined;
+    case 'authz':
+      return authzIsSafe(slice) ? 'mitigated' : undefined;
     default:
       return undefined;
   }

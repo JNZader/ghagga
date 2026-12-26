@@ -497,6 +497,32 @@ index 1234567..abcdefg 100644
       expect(result.securityCoverage).toBeDefined();
       expect(result.securityCoverage?.applicable).toBe(true);
       expect(result.securityCoverage?.evaluated).toEqual(expect.arrayContaining(['jwt']));
+      expect(result.securityCoverage?.notApplicable).toContain('llm');
+    });
+
+    it('runs AISVS and marks llm evaluated when the diff touches LLM code', async () => {
+      const diff = `diff --git a/src/chat.ts b/src/chat.ts
+--- a/src/chat.ts
++++ b/src/chat.ts
+@@ -1,2 +1,4 @@
++import OpenAI from 'openai';
++const systemPrompt = \`You are helpful. User said: \${req.body.message}\`;
+`;
+      const result = await reviewPipeline(makeInput({ diff }));
+      expect(result.metadata.toolsRun).toContain('aisvs');
+      expect(result.findings.some((finding) => finding.source === 'aisvs')).toBe(true);
+      expect(
+        result.findings.some(
+          (finding) => finding.vulnerabilityType === 'llm' && finding.category === 'security',
+        ),
+      ).toBe(true);
+      expect(result.securityCoverage?.evaluated).toEqual(expect.arrayContaining(['llm']));
+    });
+
+    it('does not run AISVS on a non-AI diff', async () => {
+      const result = await reviewPipeline(makeInput());
+      expect(result.metadata.toolsRun).not.toContain('aisvs');
+      expect(result.findings.some((finding) => finding.source === 'aisvs')).toBe(false);
     });
 
     it('does not flag production hunks when a matching test file changed', async () => {

@@ -12,6 +12,11 @@
  *   - error-handling  — null safety, edge cases, exceptions
  *   - typing          — type safety, generics, strict mode
  *   - accessibility   — a11y attributes, ARIA, keyboard navigation
+ *
+ * When the generic `security` lens is requested, fan-out expands it into
+ * typed vulnerability lenses that match the diff and stack. The `llm`
+ * lens (`security-llm`) is conditional: it runs only when the change
+ * touches LLM, RAG, MCP, or related AI code.
  */
 
 import type { GenerateTextFn } from '../providers/generate-fn.js';
