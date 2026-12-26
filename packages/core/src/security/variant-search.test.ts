@@ -285,6 +285,19 @@ diff --git a/src/a.test.ts b/src/a.test.ts
     expect(variants[0]?.file).toBe('src/c.ts');
   });
 
+  it('does not throw when a confirmed finding is missing category or message', () => {
+    const incomplete = finding({
+      category: undefined as unknown as string,
+      message: undefined as unknown as string,
+    });
+    expect(() =>
+      appendSecurityVariants({
+        findings: [incomplete],
+        diff: SIBLING_DIFF,
+      }),
+    ).not.toThrow();
+  });
+
   it('returns the original findings when maxVariants is 0', () => {
     const seed = finding();
     const result = appendSecurityVariants({

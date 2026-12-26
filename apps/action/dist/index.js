@@ -147252,8 +147252,14 @@ var RULE_SINK_HINTS = [
 function isHighOrCritical(finding) {
   return finding.severity === "critical" || finding.severity === "high";
 }
+function findingText(value) {
+  return typeof value === "string" ? value : "";
+}
+function findingCategory(finding) {
+  return findingText(finding.category).trim().toLowerCase();
+}
 function isSecurityFinding(finding) {
-  const category = finding.category.trim().toLowerCase();
+  const category = findingCategory(finding);
   if (category === "dependency-vulnerability")
     return false;
   if (category === "security" || category === "secrets")
@@ -147413,7 +147419,7 @@ function signaturesFromMessage(message) {
   return signatures;
 }
 function extractRuleId(finding) {
-  const fromMessage = RULE_PREFIX_RE.exec(finding.message)?.[1];
+  const fromMessage = RULE_PREFIX_RE.exec(findingText(finding.message))?.[1];
   if (fromMessage && /[./_-]/.test(fromMessage))
     return fromMessage;
   if (finding.source !== "ai" && finding.id && /[./_-]/.test(finding.id))
@@ -147438,7 +147444,7 @@ function signaturesFromCodeIntel(finding, seedText, results) {
   const signatures = [];
   const seen = /* @__PURE__ */ new Set();
   for (const result of results) {
-    if (result.file !== finding.file)
+    if (result.file !== findingText(finding.file))
       continue;
     for (const callee of result.callees) {
       if (!seedText.includes(callee.symbol))
@@ -147455,7 +147461,7 @@ function signaturesFromCodeIntel(finding, seedText, results) {
 function extractVariantSignatures(finding, lines, codeIntelResults) {
   const signatures = [];
   const seen = /* @__PURE__ */ new Set();
-  const seedLine = lineAt(lines, finding.file, finding.line);
+  const seedLine = lineAt(lines, findingText(finding.file), finding.line);
   const sink = finding.securityTrace?.sink;
   const sinkLine = sink ? lineAt(lines, sink.file, sink.line) : void 0;
   const pushAll = (items) => {
@@ -147466,8 +147472,8 @@ function extractVariantSignatures(finding, lines, codeIntelResults) {
     pushAll(signaturesFromCode(sinkLine.content, "sink"));
   if (seedLine)
     pushAll(signaturesFromCode(seedLine.content, "helper"));
-  pushAll(signaturesFromMessage(`${finding.message}
-${finding.suggestion ?? ""}`));
+  pushAll(signaturesFromMessage(`${findingText(finding.message)}
+${findingText(finding.suggestion)}`));
   const ruleId = extractRuleId(finding);
   if (ruleId)
     pushAll(signaturesFromRule(ruleId));
@@ -147509,19 +147515,23 @@ function signatureMatches(content, signature) {
 function vulnerabilityClassOf(finding) {
   if (finding.vulnerabilityType)
     return finding.vulnerabilityType;
+  if (typeof finding.category !== "string" || typeof finding.message !== "string") {
+    return void 0;
+  }
   return mapFindingToVulnerabilityType(finding);
 }
 function seedLabelOf(finding) {
   if (finding.id?.trim())
     return finding.id.trim();
+  const file2 = findingText(finding.file);
   if (typeof finding.line === "number")
-    return `${finding.file}:${finding.line}`;
-  return finding.file;
+    return `${file2}:${finding.line}`;
+  return file2;
 }
 function occupiedLocations(findings) {
   const occupied = /* @__PURE__ */ new Set();
   for (const finding of findings) {
-    occupied.add(locationKey(finding.file, finding.line));
+    occupied.add(locationKey(findingText(finding.file), finding.line));
   }
   return occupied;
 }
@@ -147531,7 +147541,7 @@ function buildVariantFinding(seed, line, signature, index) {
   return {
     id,
     severity: seed.finding.severity,
-    category: seed.finding.category === "secrets" ? "secrets" : "security",
+    category: findingCategory(seed.finding) === "secrets" ? "secrets" : "security",
     vulnerabilityType: seed.vulnerabilityType,
     file: line.file,
     line: line.line,
@@ -147580,6 +147590,8 @@ function appendSecurityVariants(input2) {
       break;
     if (!isConfirmedSeed(finding))
       continue;
+    if (!findingText(finding.file))
+      continue;
     const signatures = extractVariantSignatures(finding, lines, input2.codeIntelResults);
     if (signatures.length === 0)
       continue;
@@ -147589,7 +147601,7 @@ function appendSecurityVariants(input2) {
       vulnerabilityType: vulnerabilityClassOf(finding),
       seedLabel: seedLabelOf(finding)
     };
-    const related = relatedFiles(finding.file, input2.codeIntelResults);
+    const related = relatedFiles(findingText(finding.file), input2.codeIntelResults);
     const scanLines = orderedScanLines(lines, related);
     for (const line of scanLines) {
       if (variants.length >= maxVariants)
