@@ -25,6 +25,7 @@ import {
   collectSecurityCoverage,
   shouldRenderSecurityCoverage,
 } from '../security/security-coverage.js';
+import { applySecuritySuggestionReReview } from '../security/suggestion-re-review.js';
 import { appendSecurityVariants } from '../security/variant-search.js';
 import { openFindingsStillFail, verifyBeforePublish } from '../security/verify-before-publish.js';
 import { FINDING_LEDGER_STATUS } from '../types.js';
@@ -86,6 +87,18 @@ export async function finalize(state: PipelineState): Promise<void> {
         error instanceof Error ? error.message : String(error),
       );
     }
+  }
+
+  // Re-review security suggestions before publish, including any variants
+  // appended above. A broken fix is replaced with a human-review marker;
+  // the original finding stays in the result.
+  try {
+    result.findings = applySecuritySuggestionReReview(result.findings);
+  } catch (error) {
+    console.warn(
+      '[ghagga] Security suggestion re-review failed (non-fatal):',
+      error instanceof Error ? error.message : String(error),
+    );
   }
 
   // ── Step 8: Persist to memory (awaited for SQLite correctness) ──

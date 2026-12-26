@@ -62,6 +62,7 @@ The test suite includes dedicated security audit tests that verify:
 - `timingSafeEqual` usage for webhook signature comparison
 - Privacy stripping covers all 24 secret patterns
 - Deterministic security false-positive evaluation (FPR and recall) on every pull request. See [Security false-positive evaluation](security-fp-eval.md).
+- Post-patch re-review of security suggestions: a fix is published only when it mitigates the reported vector, introduces no known unsafe pattern, and stays structurally coherent. A suggestion that fails is replaced with a human-review marker and the original finding is kept.
 
 ## Inline Runner Security Model
 

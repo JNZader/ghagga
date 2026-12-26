@@ -367,6 +367,21 @@ export {
   selectVulnerabilityTypes,
 } from './security/select-vulnerability-lenses.js';
 export type {
+  SecuritySuggestionCheck,
+  SecuritySuggestionCheckInput,
+  SecuritySuggestionVerdict,
+} from './security/suggestion-re-review.js';
+export {
+  applySecuritySuggestionReReview,
+  checkSecuritySuggestion,
+  degradeSuggestionsForSecurityRegressions,
+  HUMAN_REVIEW_SUGGESTION,
+  HUMAN_REVIEW_SUGGESTION_PREFIX,
+  isHumanReviewSuggestion,
+  isSecuritySuggestionFinding,
+  reReviewSecuritySuggestionsWithLlm,
+} from './security/suggestion-re-review.js';
+export type {
   DiffScanLine,
   VariantSearchInput,
   VariantSignature,

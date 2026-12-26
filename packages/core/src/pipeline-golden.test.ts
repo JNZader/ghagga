@@ -66,6 +66,13 @@ vi.mock('./exploitability/index.js', () => ({
   analyzeUsage: vi.fn(),
 }));
 vi.mock('./recursive/index.js', () => ({ recursiveReview: vi.fn() }));
+vi.mock('./security/suggestion-re-review.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./security/suggestion-re-review.js')>();
+  return {
+    ...actual,
+    reReviewSecuritySuggestionsWithLlm: vi.fn(async (findings: unknown) => findings),
+  };
+});
 vi.mock('./doc-validation/index.js', () => ({
   extractChangedSymbols: vi.fn(),
   scanDocsForSymbols: vi.fn(),

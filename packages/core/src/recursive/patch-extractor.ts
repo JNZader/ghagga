@@ -6,6 +6,7 @@
  */
 
 import { parseUnifiedDiff } from '../diff/index.js';
+import { isHumanReviewSuggestion } from '../security/suggestion-re-review.js';
 import type { ReviewFinding } from '../types.js';
 import type { SuggestionPatch } from './types.js';
 
@@ -30,6 +31,9 @@ export function extractPatches(findings: ReviewFinding[]): SuggestionPatch[] {
 
     // Skip empty/whitespace-only suggestions
     if (finding.suggestion.trim().length === 0) continue;
+
+    // A suggestion that failed security re-review is not an applicable patch.
+    if (isHumanReviewSuggestion(finding.suggestion)) continue;
 
     patches.push({
       file: finding.file,
