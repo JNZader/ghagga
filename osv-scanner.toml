@@ -1,0 +1,17 @@
+# OSV-Scanner 2.6.0 reads this file from the lockfile directory.
+# CI runs: ./osv-scanner --lockfile=pnpm-lock.yaml
+# This scanner version uses ignoreUntil (effectiveUntil landed in 2.7.1).
+#
+# GHSA-2gwh-2hvc-7qgh / CVE-2025-5890 flags @actions/glob 0.7.0, which is the
+# latest published release. @actions/cache 6.3.0 (also latest) still depends on
+# it, and the GHAGGA Action needs @actions/cache for tool-binary and review
+# memory caches. Upstream has not published a patched @actions/glob.
+#
+# The advisory describes ReDoS in globEscape. In 0.7.0 that helper uses linear
+# replacements, and GHAGGA only passes fixed tool-cache paths from the internal
+# registry (not attacker-controlled glob patterns). Revisit when a patched
+# @actions/glob or @actions/cache release is available.
+[[IgnoredVulns]]
+id = "GHSA-2gwh-2hvc-7qgh"
+ignoreUntil = 2027-03-31
+reason = "No patched @actions/glob release exists (latest is 0.7.0, pulled by @actions/cache 6.3.0). GHAGGA cache paths are fixed internal tool locations, and globEscape in 0.7.0 no longer uses the reported inefficient regex."

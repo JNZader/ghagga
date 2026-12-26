@@ -46,8 +46,7 @@ export type ForgeCompositionBuilder = (
  * blocking/soft-fail exit policy uniformly.
  */
 export type ForgePostbackOutcome =
-  | { kind: 'posted'; result: PostBackResult }
-  | { kind: 'missing-token' };
+  { kind: 'posted'; result: PostBackResult } | { kind: 'missing-token' };
 
 /** Inputs for {@link composeForgePostback}. */
 export interface ForgePostbackInput {

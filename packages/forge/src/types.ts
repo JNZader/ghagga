@@ -319,8 +319,7 @@ export interface NormalizedComment {
 
 /** A parsed, forge-agnostic webhook event. */
 export type ForgeEvent =
-  | { type: 'comment'; comment: NormalizedComment }
-  | { type: 'unsupported'; raw: unknown };
+  { type: 'comment'; comment: NormalizedComment } | { type: 'unsupported'; raw: unknown };
 
 /**
  * Minimal tenant-routing hint extracted from a webhook BEFORE verification.

@@ -135,10 +135,7 @@ interface SpecialistConfig {
  * and error-handling stays minimal, per design decision 3.
  */
 type SpecialistContextKey =
-  | 'staticContext'
-  | 'memoryContext'
-  | 'stackHints'
-  | 'graphNeighborhoodContext';
+  'staticContext' | 'memoryContext' | 'stackHints' | 'graphNeighborhoodContext';
 
 const SPECIALIST_CONTEXT_MAP: Record<WorkflowSpecialist, SpecialistContextKey[]> = {
   'security-audit': ['staticContext'],

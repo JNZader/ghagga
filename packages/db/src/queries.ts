@@ -2492,8 +2492,7 @@ export interface ExplanationNonAnswerOutcomePayload {
 }
 
 export type ExplanationOutcomePayload =
-  | ExplanationAnsweredOutcomePayload
-  | ExplanationNonAnswerOutcomePayload;
+  ExplanationAnsweredOutcomePayload | ExplanationNonAnswerOutcomePayload;
 
 export interface ExplanationInvocationSettlementRequest extends ExplanationInvocationRequest {
   expectedExecutionStatus: 'PENDING' | 'DISPATCH_RESERVED';

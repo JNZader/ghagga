@@ -73,8 +73,7 @@ export interface RejectedExplanationPublicationGuard {
   >;
 }
 export type ExplanationPublicationGuard =
-  | AuthorizedExplanationPublicationGuard
-  | RejectedExplanationPublicationGuard;
+  AuthorizedExplanationPublicationGuard | RejectedExplanationPublicationGuard;
 
 export interface ExplanationPublicationInput {
   readonly request: ExplanationRequest;
