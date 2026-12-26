@@ -25,19 +25,19 @@
     "ghagga-db": "workspace:*",
     "ghagga-forge": "workspace:*",
     "hono": "^4.13.28",
-    "hono-rate-limiter": "^0.5.4",
+    "hono-rate-limiter": "^0.5.5",
     "ioredis": "^6.2.0",
     "node-cron": "^4.6.0",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@stryker-mutator/core": "^10.1.1",
-    "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/node": "^26.6.1",
     "@types/node-cron": "^3.0.11",
     "tsx": "^4.23.16",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }
