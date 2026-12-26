@@ -11,14 +11,25 @@
  *   --category <name>   Finding category (e.g., "security", "style")
  *   --severity <level>  Finding severity (e.g., "high", "medium")
  *   --model <id>        Model that produced the finding
+ *   --file <path>       File path the finding was reported on
+ *   --reason <text>     Optional reason when the finding is rejected
  *   --path <file>       Path to the feedback storage file (default: ~/.ghagga/feedback.jsonl)
  */
 
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Command } from 'commander';
 import type { FindingOutcome } from 'ghagga-core';
-import { deriveRules, loadFeedback, recordFeedback } from 'ghagga-core';
+import {
+  deriveRules,
+  extractNegativePatternsFromDismissal,
+  loadFeedback,
+  persistNegativePattern,
+  recordFeedback,
+  SqliteMemoryStorage,
+} from 'ghagga-core';
 import { getConfigDir } from '../lib/config.js';
+import { resolveProjectId } from '../lib/git.js';
 import * as tui from '../ui/tui.js';
 
 // ─── Main command ────────────────────────────────────────────────
@@ -31,13 +42,22 @@ export const feedbackCommand = new Command('feedback')
   .option('--category <name>', 'Finding category (e.g., security, style)', 'general')
   .option('--severity <level>', 'Finding severity (e.g., critical, high, medium, low)', 'medium')
   .option('--model <id>', 'Model that produced the finding', 'unknown')
+  .option('--file <path>', 'File path the finding was reported on')
+  .option('--reason <text>', 'Optional reason when the finding is rejected')
   .option('--path <file>', 'Path to feedback storage file')
   .action(
     async (
       prUrl: string,
       findingHash: string,
       outcome: string,
-      opts: { category: string; severity: string; model: string; path?: string },
+      opts: {
+        category: string;
+        severity: string;
+        model: string;
+        file?: string;
+        reason?: string;
+        path?: string;
+      },
     ) => {
       const validOutcomes: FindingOutcome[] = ['accepted', 'rejected', 'modified'];
       if (!validOutcomes.includes(outcome as FindingOutcome)) {
@@ -61,6 +81,28 @@ export const feedbackCommand = new Command('feedback')
           },
           storagePath,
         );
+
+        if (outcome === 'rejected' && opts.category.trim().toLowerCase() === 'security') {
+          const negativePatterns = extractNegativePatternsFromDismissal({
+            category: opts.category,
+            file: opts.file,
+            pattern: findingHash,
+            reason: opts.reason ?? 'rejected in feedback',
+            source: 'feedback',
+          });
+          const dbPath = join(getConfigDir(), 'memory.db');
+          if (negativePatterns.length > 0 && existsSync(dbPath)) {
+            const storage = await SqliteMemoryStorage.create(dbPath);
+            try {
+              const project = resolveProjectId(process.cwd());
+              for (const pattern of negativePatterns) {
+                await persistNegativePattern(storage, project, pattern);
+              }
+            } finally {
+              await storage.close();
+            }
+          }
+        }
 
         tui.log.success(
           `✓ Feedback recorded\n` +

@@ -144,7 +144,7 @@ export {
   REDACTED_CONTENT,
   ZERO_ACCESS_PATTERNS,
 } from './utils/path-protection.js';
-export { detectStacks } from './utils/stack-detect.js';
+export { detectStacks, refineStacksFromText } from './utils/stack-detect.js';
 export {
   calculateRateSchedule,
   calculateTokenBudget,
@@ -220,6 +220,26 @@ export { ISSUE_TRIAGE_SYSTEM } from './agents/prompts.js';
 
 // ─── Negative Examples ──────────────────────────────────────────
 
+export type {
+  NegativePattern,
+  NegativePatternInput,
+  NegativePatternSource,
+} from './memory/negative-patterns.js';
+export {
+  buildNegativePatternPrompt,
+  extractNegativePatterns,
+  extractNegativePatternsFromDismissal,
+  formatNegativePatternContext,
+  isDismissedSecurityFinding,
+  isSecurityFinding,
+  MAX_NEGATIVE_PATTERN_ENTRIES,
+  MAX_NEGATIVE_PATTERN_TOKENS,
+  NEGATIVE_PATTERN_OBSERVATION_TYPE,
+  parseNegativePattern,
+  persistNegativePattern,
+  persistNegativePatternsFromReview,
+  searchNegativePatternsForStacks,
+} from './memory/negative-patterns.js';
 export {
   fingerprintContext,
   fingerprintFinding,

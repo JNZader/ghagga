@@ -758,6 +758,35 @@ FINDINGS:
     expect(refuter2).toHaveBeenCalledTimes(1);
   });
 
+  it('injects stack-scoped negative security patterns into the refuter prompt', async () => {
+    const lensFn = makeFakeGenerateFn(
+      FINDING_RESPONSE('critical', 'security', 'auth.ts', 10, 'SQL injection'),
+    );
+    const refuter1 = makeFakeGenerateFn('security-001: stands');
+    const refuter2 = makeFakeGenerateFn('security-001: stands');
+    const negativePatternsPrompt =
+      '## Previously dismissed security patterns for this stack\n\nThese security patterns were discarded before on stack(s): go.';
+
+    await runFanOutReview(
+      makeInput({
+        generateFns: [lensFn, refuter1, refuter2],
+        lenses: ['security'],
+        pinLensesToFirst: true,
+        refuterCount: 2,
+        negativePatternsPrompt,
+      }),
+    );
+
+    expect(refuter1).toHaveBeenCalledWith(
+      expect.stringContaining('Previously dismissed security patterns for this stack'),
+      expect.any(String),
+    );
+    expect(refuter2).toHaveBeenCalledWith(
+      expect.stringContaining('discarded before on stack(s): go'),
+      expect.any(String),
+    );
+  });
+
   it('1 refute + 1 stands keeps the critical finding open', async () => {
     const lensFn = makeFakeGenerateFn(
       FINDING_RESPONSE('critical', 'security', 'auth.ts', 10, 'SQL injection'),

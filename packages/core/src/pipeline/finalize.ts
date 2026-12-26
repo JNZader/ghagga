@@ -20,6 +20,7 @@
  * `coverageComplete: undefined` (not applicable).
  */
 
+import { persistNegativePatternsFromReview } from '../memory/negative-patterns.js';
 import { persistReviewObservations } from '../memory/persist.js';
 import {
   collectSecurityCoverage,
@@ -114,6 +115,12 @@ export async function finalize(state: PipelineState): Promise<void> {
           memoryStorage,
           reviewContext.repoFullName,
           reviewContext.prNumber,
+          result,
+        );
+        await persistNegativePatternsFromReview(
+          memoryStorage,
+          reviewContext.repoFullName,
+          state.stacks,
           result,
         );
       },

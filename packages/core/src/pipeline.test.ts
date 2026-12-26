@@ -527,6 +527,92 @@ diff --git a/src/index.test.ts b/src/index.test.ts
       );
     });
 
+    it('injects stack-filtered negative security memory into the review prompt', async () => {
+      const storage = {
+        searchObservations: vi.fn().mockResolvedValue([]),
+        saveObservation: vi.fn(),
+        createSession: vi.fn(),
+        endSession: vi.fn(),
+        close: vi.fn(),
+        listObservations: vi.fn().mockResolvedValue([
+          {
+            id: 1,
+            type: 'negative_pattern',
+            title: '[NEGATIVE_PATTERN] [typescript] injection',
+            content: [
+              'kind: negative_pattern',
+              'stack: typescript',
+              'vulnerabilityClass: injection',
+              'ruleId: injection:sql-concat',
+              'pattern: SQL concat in query helper',
+              'reason: parameterized queries already wrap this path',
+              'source: refutation',
+            ].join('\n'),
+            filePaths: [],
+            severity: 'info',
+            project: 'test/repo',
+            topicKey: 'negative_pattern:typescript',
+            revisionCount: 1,
+            createdAt: '2026-01-01T00:00:00Z',
+            updatedAt: '2026-01-01T00:00:00Z',
+          },
+          {
+            id: 2,
+            type: 'negative_pattern',
+            title: '[NEGATIVE_PATTERN] [python] injection',
+            content: [
+              'kind: negative_pattern',
+              'stack: python',
+              'vulnerabilityClass: injection',
+              'ruleId: injection:yaml-load',
+              'pattern: yaml.load without Loader',
+              'reason: safe loader already set',
+              'source: dismissal',
+            ].join('\n'),
+            filePaths: [],
+            severity: 'info',
+            project: 'test/repo',
+            topicKey: 'negative_pattern:python',
+            revisionCount: 1,
+            createdAt: '2026-01-01T00:00:00Z',
+            updatedAt: '2026-01-01T00:00:00Z',
+          },
+        ]),
+        getObservation: vi.fn(),
+        deleteObservation: vi.fn(),
+        getStats: vi.fn(),
+        clearObservations: vi.fn(),
+      };
+
+      await reviewPipeline(
+        makeInput({
+          settings: {
+            enableSemgrep: false,
+            enableTrivy: false,
+            enableCpd: false,
+            enableMemory: true,
+            customRules: [],
+            ignorePatterns: [],
+            reviewLevel: 'normal',
+          },
+          memoryStorage: storage as never,
+        }),
+      );
+
+      expect(runSimpleReview).toHaveBeenCalledWith(
+        expect.objectContaining({
+          checklistContext: expect.stringContaining(
+            'Previously dismissed security patterns for this stack',
+          ),
+        }),
+      );
+      const agentArgs = (runSimpleReview as MockedFunction<typeof runSimpleReview>).mock
+        .calls[0]![0];
+      expect(agentArgs.checklistContext).toContain('[typescript] injection');
+      expect(agentArgs.checklistContext).not.toContain('[python]');
+      expect(agentArgs.checklistContext).toContain('concrete, distinct exploitability evidence');
+    });
+
     it('early-return SKIPPED (all files filtered) carries NO semanticDiff', async () => {
       const mdOnlyDiff = `diff --git a/README.md b/README.md
 index 1234567..abcdefg 100644

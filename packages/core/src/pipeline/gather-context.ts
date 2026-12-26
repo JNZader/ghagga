@@ -21,6 +21,7 @@ import { buildCodeIntelSection } from '../agents/prompts.js';
 import { buildChecklistContext, resolveChecklistConfig } from '../checklist/index.js';
 import { buildCodeIntelContext } from '../code-intel/context.js';
 import { detectUntestedHunks, formatUntestedHunksPrompt } from '../diff/untested-hunks.js';
+import { buildNegativePatternPrompt } from '../memory/negative-patterns.js';
 import { SqliteMemoryStorage } from '../memory/sqlite.js';
 import { formatNegativeExamplesPrompt } from '../negative.js';
 import { deriveRules, formatRulesForPrompt, loadFeedback } from '../self-improve/index.js';
@@ -113,6 +114,41 @@ export async function gatherContext(state: PipelineStateBase): Promise<void> {
           emit({
             step: 'negative-examples',
             message: `Loaded ${uniqueExamples.length} dismissed finding(s) — injecting suppression context`,
+          });
+        }
+      },
+    );
+  }
+
+  // ── Step 5.0b: Stack-scoped negative security memory ────────
+  // Load dismissed security patterns for the stacks detected on this PR
+  // and keep the formatted block for checklist / refuter injection.
+  if (
+    input.settings.enableMemory &&
+    input.memoryStorage &&
+    input.context &&
+    state.stacks.length > 0 &&
+    input.features?.negativeExamples !== false
+  ) {
+    const memoryStorage = input.memoryStorage;
+    const reviewContext = input.context;
+    await runDegradable(
+      state,
+      {
+        step: 'negative-patterns',
+        warnLabel: '[ghagga] Negative pattern load failed (degrading gracefully):',
+        reportFailure: false,
+      },
+      async () => {
+        state.negativePatternsPrompt = await buildNegativePatternPrompt(
+          memoryStorage,
+          reviewContext.repoFullName,
+          state.stacks,
+        );
+        if (state.negativePatternsPrompt) {
+          emit({
+            step: 'negative-patterns',
+            message: 'Loaded dismissed security pattern(s) for the detected stack',
           });
         }
       },
@@ -236,5 +272,14 @@ export async function gatherContext(state: PipelineStateBase): Promise<void> {
       step: 'untested-hunks',
       message: `Flagged ${state.untestedHunks.hunks.length} production hunk(s) with no corresponding test changes`,
     });
+  }
+
+  // Inject stack-scoped negative security memory into the same channel
+  // every review voice already concatenates, including the workflow
+  // security specialist and fan-out security lenses.
+  if (state.negativePatternsPrompt) {
+    state.checklistContext = [state.checklistContext, state.negativePatternsPrompt]
+      .filter(Boolean)
+      .join('\n\n');
   }
 }

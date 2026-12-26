@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectStacks } from './stack-detect.js';
+import { detectStacks, refineStacksFromText } from './stack-detect.js';
 
 describe('detectStacks', () => {
   it('detects TypeScript from .ts files', () => {
@@ -143,5 +143,47 @@ describe('detectStacks', () => {
   it('maps .java to exactly "java" (not empty string)', () => {
     const stacks = detectStacks(['File.java']);
     expect(stacks).toEqual(['java']);
+  });
+
+  it('detects go from go.mod even without .go sources', () => {
+    expect(detectStacks(['go.mod'])).toEqual(['go']);
+  });
+
+  it('detects vite from vite.config.ts alongside typescript', () => {
+    const stacks = detectStacks(['vite.config.ts']);
+    expect(stacks).toContain('typescript');
+    expect(stacks).toContain('vite');
+  });
+
+  it('detects spring from application.yml', () => {
+    const stacks = detectStacks(['src/main/resources/application.yml']);
+    expect(stacks).toContain('java');
+    expect(stacks).toContain('spring');
+  });
+
+  it('detects python from pyproject.toml', () => {
+    expect(detectStacks(['pyproject.toml'])).toEqual(['python']);
+  });
+});
+
+describe('refineStacksFromText', () => {
+  it('adds gin when a Go diff imports gin-gonic', () => {
+    const stacks = refineStacksFromText(['go'], 'import "github.com/gin-gonic/gin"');
+    expect(stacks).toContain('go');
+    expect(stacks).toContain('gin');
+  });
+
+  it('adds spring when a Java diff references Spring Boot', () => {
+    const stacks = refineStacksFromText(['java'], '@SpringBootApplication class App {}');
+    expect(stacks).toContain('spring');
+  });
+
+  it('does not add gin to a Python stack from unrelated prose', () => {
+    const stacks = refineStacksFromText(['python'], 'the word gin appears in a comment');
+    expect(stacks).toEqual(['python']);
+  });
+
+  it('returns the original stacks when text is empty', () => {
+    expect(refineStacksFromText(['react'], '')).toEqual(['react']);
   });
 });
