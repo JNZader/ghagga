@@ -6,6 +6,8 @@
  */
 
 import { calculateReviewCost, formatCostFooter } from './cost-footer.js';
+import type { UntestedHunkReport } from './diff/untested-hunks.js';
+import { UNTESTED_HUNK_RENDER_CAP } from './diff/untested-hunks.js';
 import type { BlastRadiusDiagram } from './graph/schema.js';
 import { MAX_DIAGRAM_EDGES, MAX_DIAGRAM_NODES } from './graph/schema.js';
 import { findingLocationKey } from './review-comment-ux.js';
@@ -464,6 +466,41 @@ export function formatSemanticDiffSection(semanticDiff: SemanticDiff | undefined
   return section;
 }
 
+// ─── Untested production hunks section ─────────────────────────
+
+/**
+ * Render production hunks that have no corresponding test changes.
+ * Returns `''` when the report is missing or empty so comments stay
+ * byte-identical to the pre-feature output.
+ *
+ * File paths come from the PR diff (attacker-controlled) and are
+ * contained in inline code after `sanitizeInlineCodeName`.
+ */
+export function formatUntestedHunksSection(report: UntestedHunkReport | undefined): string {
+  if (!report || report.hunks.length === 0) return '';
+
+  const shown = report.hunks.slice(0, UNTESTED_HUNK_RENDER_CAP);
+  const remaining = report.hunks.length - shown.length;
+  const fileCount = report.files.length;
+
+  let section = `### Untested production hunks (${report.hunks.length})\n\n`;
+  section +=
+    fileCount === 1
+      ? '1 production file changed without a corresponding test update.\n\n'
+      : `${fileCount} production files changed without corresponding test updates.\n\n`;
+
+  for (const hunk of shown) {
+    const file = sanitizeInlineCodeName(hunk.file);
+    const header = sanitizeInlineCodeName(hunk.header);
+    section += `- \`${file}\` \`${header}\` (+${hunk.added} / -${hunk.removed})\n`;
+  }
+  if (remaining > 0) {
+    section += `\n_+${remaining} more untested ${remaining === 1 ? 'hunk' : 'hunks'}_\n`;
+  }
+  section += '\n';
+  return section;
+}
+
 // ─── Blast-Radius Diagram section ──────────────────────────────
 
 /**
@@ -819,6 +856,10 @@ export function formatReviewComment(
   // or no non-import entity survives the presentation filters, in which case
   // the comment stays byte-identical to having no section at all.
   comment += formatSemanticDiffSection(result.semanticDiff);
+
+  // Untested production hunks — silent when the report is absent/empty
+  // so comments without production-without-test changes stay identical.
+  comment += formatUntestedHunksSection(result.untestedHunks);
 
   // Refuted findings leave the open table and are listed, with the reason,
   // in one collapsed block. No refuted findings → the same array, so the

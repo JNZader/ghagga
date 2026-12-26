@@ -15,6 +15,7 @@ import {
   formatFileCategorySummary,
   formatReviewComment,
   formatSemanticDiffSection,
+  formatUntestedHunksSection,
   SEVERITY_EMOJI,
   STATUS_EMOJI,
 } from './format.js';
@@ -1120,6 +1121,58 @@ describe('formatReviewComment — "What changed" section', () => {
   });
 
   // ── R-render: byte-identical when no section renders ──
+
+  it('renders untested production hunks when the report is present', () => {
+    const result = makeResult({
+      untestedHunks: {
+        hunks: [
+          {
+            file: 'src/auth.ts',
+            header: '@@ -1,2 +1,3 @@',
+            oldStart: 1,
+            newStart: 1,
+            added: 1,
+            removed: 0,
+          },
+        ],
+        files: ['src/auth.ts'],
+        testFilesChanged: [],
+      },
+    });
+    const out = formatReviewComment(result);
+    expect(out).toContain('### Untested production hunks (1)');
+    expect(out).toContain('`src/auth.ts`');
+    expect(out).toContain('1 production file changed without a corresponding test update.');
+  });
+
+  it('is byte-identical when untestedHunks is undefined vs empty', () => {
+    const base = makeResult({ summary: 'identical', findings: [makeFinding()] });
+    const withEmpty = formatReviewComment({
+      ...base,
+      untestedHunks: { hunks: [], files: [], testFilesChanged: [] },
+    });
+    expect(withEmpty).toBe(formatReviewComment(base));
+    expect(formatUntestedHunksSection(undefined)).toBe('');
+  });
+
+  it('sanitizes attacker-controlled paths in the untested-hunks section', () => {
+    const section = formatUntestedHunksSection({
+      hunks: [
+        {
+          file: 'src/evil`inject.ts',
+          header: '@@ -1 +1 @@',
+          oldStart: 1,
+          newStart: 1,
+          added: 1,
+          removed: 0,
+        },
+      ],
+      files: ['src/evil`inject.ts'],
+      testFilesChanged: [],
+    });
+    expect(section).toContain('`src/evilinject.ts`');
+    expect(section).not.toContain('evil`inject');
+  });
 
   it('is byte-identical when semanticDiff is undefined vs absent (no section)', () => {
     const base = makeResult({ summary: 'identical', findings: [makeFinding()] });

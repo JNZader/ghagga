@@ -7,6 +7,7 @@ import {
   buildStaticAnalysisContext,
   COMPACT_CALIBRATION,
   CONSENSUS_FOR_SYSTEM,
+  DISALLOWED_SECURITY_EXCUSES,
   MEMORY_UNTRUSTED_LABEL,
   OUTPUT_STYLE_CALIBRATION,
   REVIEW_CALIBRATION,
@@ -15,6 +16,7 @@ import {
   UNTRUSTED_BLOCK_CHAR_CAP,
   UNTRUSTED_CONTENT_POLICY,
   WORKFLOW_SCOPE_SYSTEM,
+  WORKFLOW_SECURITY_SYSTEM,
   wrapUntrusted,
   wrapUntrustedDescription,
   wrapUntrustedDiff,
@@ -634,6 +636,30 @@ describe('SIMPLE_REVIEW_SYSTEM content', () => {
 
   it('still contains performance instruction', () => {
     expect(SIMPLE_REVIEW_SYSTEM).toContain('performance');
+  });
+
+  it('includes the disallowed security-review excuses', () => {
+    expect(SIMPLE_REVIEW_SYSTEM).toContain(DISALLOWED_SECURITY_EXCUSES);
+    expect(SIMPLE_REVIEW_SYSTEM).toContain('probably validated upstream');
+    expect(SIMPLE_REVIEW_SYSTEM).toContain("internal-only endpoint so auth isn't needed");
+    expect(SIMPLE_REVIEW_SYSTEM).toContain('unlikely to be exploited');
+  });
+});
+
+// ─── Disallowed security excuses ────────────────────────────────
+
+describe('DISALLOWED_SECURITY_EXCUSES', () => {
+  it('lists the hand-wavy rationalizations reviewers must not use', () => {
+    expect(DISALLOWED_SECURITY_EXCUSES).toContain('probably validated upstream');
+    expect(DISALLOWED_SECURITY_EXCUSES).toContain("internal-only endpoint so auth isn't needed");
+    expect(DISALLOWED_SECURITY_EXCUSES).toContain('unlikely to be exploited');
+    expect(DISALLOWED_SECURITY_EXCUSES).toContain('defense in depth handles it elsewhere');
+    expect(DISALLOWED_SECURITY_EXCUSES).toContain('out of scope for this diff');
+  });
+
+  it('is embedded in the workflow security prompt and review calibration', () => {
+    expect(WORKFLOW_SECURITY_SYSTEM).toContain(DISALLOWED_SECURITY_EXCUSES);
+    expect(REVIEW_CALIBRATION).toContain(DISALLOWED_SECURITY_EXCUSES);
   });
 });
 

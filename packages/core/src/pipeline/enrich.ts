@@ -111,6 +111,13 @@ export async function enrich(state: PipelineState): Promise<void> {
     );
   }
 
+  // Attach the untested-hunk report computed in gather-context. Omit the
+  // field entirely when nothing was flagged so comments and snapshots
+  // stay byte-identical for fully covered (or non-production) diffs.
+  if (state.untestedHunks.hunks.length > 0) {
+    result.untestedHunks = state.untestedHunks;
+  }
+
   // Add blast-radius metadata (if applicable)
   if (state.blastRadiusMetadata) {
     result.metadata.blastRadius = state.blastRadiusMetadata;

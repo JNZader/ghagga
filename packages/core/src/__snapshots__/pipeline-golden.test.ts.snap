@@ -36,6 +36,10 @@ exports[`golden: baseline & modes > baseline: simple mode, all optional steps of
       "step": "static-results",
     },
     {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
+    },
+    {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
       "step": "agent-start",
     },
@@ -88,6 +92,22 @@ exports[`golden: baseline & modes > baseline: simple mode, all optional steps of
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -127,6 +147,10 @@ exports[`golden: baseline & modes > mode: consensus 1`] = `
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running consensus agent with gateway/claude-sonnet-4-20250514...",
@@ -181,6 +205,22 @@ exports[`golden: baseline & modes > mode: consensus 1`] = `
     },
     "status": "PASSED",
     "summary": "consensus review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -220,6 +260,10 @@ exports[`golden: baseline & modes > mode: diagnostic falls back to simple on gat
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Diagnostic mode not supported with gateway — falling back to simple mode",
@@ -278,6 +322,22 @@ exports[`golden: baseline & modes > mode: diagnostic falls back to simple on gat
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -317,6 +377,10 @@ exports[`golden: baseline & modes > mode: diagnostic stays diagnostic on ollama 
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running diagnostic agent with ollama/llama3...",
@@ -371,6 +435,22 @@ exports[`golden: baseline & modes > mode: diagnostic stays diagnostic on ollama 
     },
     "status": "PASSED",
     "summary": "diagnostic review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -410,6 +490,10 @@ exports[`golden: baseline & modes > mode: fan-out (no lensDir → loadLensesFrom
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running fan-out agent with gateway/claude-sonnet-4-20250514...",
@@ -464,6 +548,22 @@ exports[`golden: baseline & modes > mode: fan-out (no lensDir → loadLensesFrom
     },
     "status": "PASSED",
     "summary": "fan-out review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -503,6 +603,10 @@ exports[`golden: baseline & modes > mode: workflow 1`] = `
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running workflow agent with gateway/claude-sonnet-4-20250514...",
@@ -557,6 +661,22 @@ exports[`golden: baseline & modes > mode: workflow 1`] = `
     },
     "status": "PASSED",
     "summary": "workflow review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -596,6 +716,10 @@ exports[`golden: baseline & modes > static-only: aiReviewEnabled=false skips the
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "AI review disabled — returning static analysis only",
@@ -668,6 +792,22 @@ exports[`golden: baseline & modes > static-only: aiReviewEnabled=false skips the
     },
     "status": "FAILED",
     "summary": "Static analysis found 1 finding(s). AI review was not performed.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -712,6 +852,10 @@ exports[`golden: blast-radius edges (B0.5) > enableBlastRadius without graphLoad
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 2 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -780,6 +924,31 @@ exports[`golden: blast-radius edges (B0.5) > enableBlastRadius without graphLoad
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+        "src/utils.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,2 +1,3 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+        {
+          "added": 1,
+          "file": "src/utils.ts",
+          "header": "@@ -1 +1,2 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -835,6 +1004,10 @@ exports[`golden: blast-radius edges (B0.5) > stale graph: emits staleness warnin
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -949,6 +1122,22 @@ exports[`golden: blast-radius edges (B0.5) > stale graph: emits staleness warnin
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,2 +1,3 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -992,6 +1181,10 @@ exports[`golden: chained multi-degradation (B0.5) > blast-radius + memory-search
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -1109,6 +1302,22 @@ exports[`golden: chained multi-degradation (B0.5) > blast-radius + memory-search
     },
     "status": "PARTIAL",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -1163,6 +1372,10 @@ exports[`golden: degradation WITHOUT failedSteps.push — 3 legacy sites (semant
       "step": "static-results",
     },
     {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
+    },
+    {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
       "step": "agent-start",
     },
@@ -1215,6 +1428,22 @@ exports[`golden: degradation WITHOUT failedSteps.push — 3 legacy sites (semant
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -1261,6 +1490,10 @@ exports[`golden: degradation WITHOUT failedSteps.push — 3 legacy sites (semant
       "step": "static-results",
     },
     {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
+    },
+    {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
       "step": "agent-start",
     },
@@ -1313,6 +1546,22 @@ exports[`golden: degradation WITHOUT failedSteps.push — 3 legacy sites (semant
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -1359,6 +1608,10 @@ exports[`golden: degradation WITHOUT failedSteps.push — 3 legacy sites (semant
       "step": "static-results",
     },
     {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
+    },
+    {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
       "step": "agent-start",
     },
@@ -1411,6 +1664,22 @@ exports[`golden: degradation WITHOUT failedSteps.push — 3 legacy sites (semant
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -1568,6 +1837,10 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > ai-enhance f
       "step": "static-results",
     },
     {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
+    },
+    {
       "message": "Enhancing findings with AI...",
       "step": "static-analysis",
     },
@@ -1652,6 +1925,22 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > ai-enhance f
     },
     "status": "PARTIAL",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -1691,6 +1980,10 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > ai-review fa
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -1773,6 +2066,22 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > ai-review fa
     },
     "status": "NEEDS_HUMAN_REVIEW",
     "summary": "AI review failed (LLM exploded). Static analysis results are shown below.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -1817,6 +2126,10 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > author-trust
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -1877,6 +2190,22 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > author-trust
     },
     "status": "PARTIAL",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -1925,6 +2254,10 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > blast-radius
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -1992,6 +2325,22 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > blast-radius
     },
     "status": "PARTIAL",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -2048,6 +2397,10 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > code-intel f
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -2116,6 +2469,22 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > code-intel f
     },
     "status": "PARTIAL",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -2160,6 +2529,10 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > doc-validati
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -2224,6 +2597,22 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > doc-validati
     },
     "status": "PARTIAL",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -2268,6 +2657,10 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > exploitabili
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -2370,6 +2763,22 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > exploitabili
     },
     "status": "PARTIAL",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -2414,6 +2823,10 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > memory-persi
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -2474,6 +2887,22 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > memory-persi
     },
     "status": "PARTIAL",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -2518,6 +2947,10 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > memory-searc
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -2578,6 +3011,22 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > memory-searc
     },
     "status": "PARTIAL",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -2622,6 +3071,10 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > recursive-re
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -2708,6 +3161,22 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > recursive-re
     },
     "status": "PARTIAL",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -2752,6 +3221,10 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > semantic-ran
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -2854,6 +3327,22 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > semantic-ran
     },
     "status": "PARTIAL",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -2898,6 +3387,10 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > static-analy
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -2958,6 +3451,22 @@ exports[`golden: forced degradation — 12 failedSteps.push sites > static-analy
     },
     "status": "PARTIAL",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [
     [
@@ -3038,6 +3547,10 @@ exports[`golden: kitchen-sink > everything ON: pins the final findings order (en
     {
       "message": "Checklist active: 4 dimensions",
       "step": "checklist",
+    },
+    {
+      "message": "Flagged 2 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Enhancing findings with AI...",
@@ -3380,6 +3893,31 @@ Past review: watch the parser.",
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+        "src/utils.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,2 +1,3 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+        {
+          "added": 1,
+          "file": "src/utils.ts",
+          "header": "@@ -1 +1,2 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -3419,6 +3957,10 @@ exports[`golden: optional steps ON (isolated) > author-trust ON: trusted author 
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "[trust] author=alice score=0.85 tier=trusted → mode=simple",
@@ -3477,6 +4019,22 @@ exports[`golden: optional steps ON (isolated) > author-trust ON: trusted author 
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -3525,6 +4083,10 @@ exports[`golden: optional steps ON (isolated) > blast-radius ON: exceeded cap fa
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 2 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -3607,6 +4169,31 @@ exports[`golden: optional steps ON (isolated) > blast-radius ON: exceeded cap fa
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+        "src/utils.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,2 +1,3 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+        {
+          "added": 1,
+          "file": "src/utils.ts",
+          "header": "@@ -1 +1,2 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -3658,6 +4245,10 @@ exports[`golden: optional steps ON (isolated) > blast-radius ON: graph available
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -3773,6 +4364,22 @@ exports[`golden: optional steps ON (isolated) > blast-radius ON: graph available
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,2 +1,3 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -3834,6 +4441,10 @@ exports[`golden: optional steps ON (isolated) > call-chain + reverse-deps ON: co
       "step": "static-results",
     },
     {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
+    },
+    {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
       "step": "agent-start",
     },
@@ -3947,6 +4558,22 @@ exports[`golden: optional steps ON (isolated) > call-chain + reverse-deps ON: co
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,2 +1,3 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -3990,6 +4617,10 @@ exports[`golden: optional steps ON (isolated) > checklist ON: context emitted an
     {
       "message": "Checklist active: 4 dimensions",
       "step": "checklist",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -4087,6 +4718,22 @@ exports[`golden: optional steps ON (isolated) > checklist ON: context emitted an
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -4134,6 +4781,10 @@ exports[`golden: optional steps ON (isolated) > code-intel ON: provider data flo
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -4196,6 +4847,22 @@ exports[`golden: optional steps ON (isolated) > code-intel ON: provider data flo
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -4235,6 +4902,10 @@ exports[`golden: optional steps ON (isolated) > doc-validation ON: stale referen
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -4321,6 +4992,22 @@ exports[`golden: optional steps ON (isolated) > doc-validation ON: stale referen
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -4360,6 +5047,10 @@ exports[`golden: optional steps ON (isolated) > enhance ON: compute in 5.5, appl
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Enhancing findings with AI...",
@@ -4456,6 +5147,22 @@ exports[`golden: optional steps ON (isolated) > enhance ON: compute in 5.5, appl
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -4495,6 +5202,10 @@ exports[`golden: optional steps ON (isolated) > exploitability + usage ON: trivy
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -4603,6 +5314,22 @@ exports[`golden: optional steps ON (isolated) > exploitability + usage ON: trivy
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -4642,6 +5369,10 @@ exports[`golden: optional steps ON (isolated) > memory ON: search feeds context 
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -4696,6 +5427,22 @@ exports[`golden: optional steps ON (isolated) > memory ON: search feeds context 
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -4739,6 +5486,10 @@ exports[`golden: optional steps ON (isolated) > negative-examples ON: SqliteMemo
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -4795,6 +5546,22 @@ exports[`golden: optional steps ON (isolated) > negative-examples ON: SqliteMemo
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -4834,6 +5601,10 @@ exports[`golden: optional steps ON (isolated) > recursive-review ON: regressions
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -4949,6 +5720,22 @@ exports[`golden: optional steps ON (isolated) > recursive-review ON: regressions
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -4992,6 +5779,10 @@ exports[`golden: optional steps ON (isolated) > self-improve ON: rules prepended
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -5047,6 +5838,22 @@ exports[`golden: optional steps ON (isolated) > self-improve ON: rules prepended
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -5086,6 +5893,10 @@ exports[`golden: optional steps ON (isolated) > semantic-ranking ON: findings re
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -5182,6 +5993,22 @@ exports[`golden: optional steps ON (isolated) > semantic-ranking ON: findings re
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -5221,6 +6048,10 @@ exports[`golden: output compression threading > default-ON snapshot: threading i
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -5275,6 +6106,22 @@ exports[`golden: output compression threading > default-ON snapshot: threading i
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -5325,6 +6172,10 @@ exports[`golden: path-protection tiers (B0.5) > blocked (.env) + redacted (.env.
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with gateway/claude-sonnet-4-20250514...",
@@ -5381,6 +6232,22 @@ exports[`golden: path-protection tiers (B0.5) > blocked (.env) + redacted (.env.
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,2 +1,3 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -5420,6 +6287,10 @@ exports[`golden: providers — cli-bridge & providerChain (B0.5) > cli-bridge di
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Diagnostic mode not supported with CLI bridge — falling back to simple mode",
@@ -5478,6 +6349,22 @@ exports[`golden: providers — cli-bridge & providerChain (B0.5) > cli-bridge di
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -5517,6 +6404,10 @@ exports[`golden: providers — cli-bridge & providerChain (B0.5) > cli-bridge si
   context levels: static=L2, memory=L2",
       "message": "Static analysis complete (context: static=L2, memory=L2)",
       "step": "static-results",
+    },
+    {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
     },
     {
       "message": "Running simple agent with cli-bridge/opencode...",
@@ -5571,6 +6462,22 @@ exports[`golden: providers — cli-bridge & providerChain (B0.5) > cli-bridge si
     },
     "status": "PASSED",
     "summary": "simple review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -5612,6 +6519,10 @@ exports[`golden: providers — cli-bridge & providerChain (B0.5) > consensus wit
       "step": "static-results",
     },
     {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
+    },
+    {
       "message": "Running consensus agent with gateway/model-a...",
       "step": "agent-start",
     },
@@ -5664,6 +6575,22 @@ exports[`golden: providers — cli-bridge & providerChain (B0.5) > consensus wit
     },
     "status": "PASSED",
     "summary": "consensus review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
@@ -5705,6 +6632,10 @@ exports[`golden: providers — cli-bridge & providerChain (B0.5) > consensus wit
       "step": "static-results",
     },
     {
+      "message": "Flagged 1 production hunk(s) with no corresponding test changes",
+      "step": "untested-hunks",
+    },
+    {
       "message": "Running consensus agent with gateway/model-a...",
       "step": "agent-start",
     },
@@ -5757,6 +6688,22 @@ exports[`golden: providers — cli-bridge & providerChain (B0.5) > consensus wit
     },
     "status": "PASSED",
     "summary": "consensus review OK.",
+    "untestedHunks": {
+      "files": [
+        "src/index.ts",
+      ],
+      "hunks": [
+        {
+          "added": 1,
+          "file": "src/index.ts",
+          "header": "@@ -1,3 +1,4 @@",
+          "newStart": 1,
+          "oldStart": 1,
+          "removed": 0,
+        },
+      ],
+      "testFilesChanged": [],
+    },
   },
   "warns": [],
 }
