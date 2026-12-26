@@ -13,10 +13,10 @@
  *   - typing          — type safety, generics, strict mode
  *   - accessibility   — a11y attributes, ARIA, keyboard navigation
  *
- * When the generic `security` lens is requested, fan-out expands it into
- * typed vulnerability lenses that match the diff and stack. The `llm`
- * lens (`security-llm`) is conditional: it runs only when the change
- * touches LLM, RAG, MCP, or related AI code.
+ * When the generic `security` lens is requested, fan-out keeps it and
+ * also runs typed vulnerability lenses that match the diff and stack.
+ * The `llm` lens (`security-llm`) is conditional: it runs only when the
+ * change touches LLM, RAG, MCP, or related AI code.
  */
 
 import type { GenerateTextFn } from '../providers/generate-fn.js';
@@ -43,6 +43,7 @@ import {
   buildMemoryContext,
   buildReviewLevelInstruction,
   COMPACT_CALIBRATION,
+  DISALLOWED_SECURITY_EXCUSES,
   OUTPUT_STYLE_CALIBRATION,
   REVIEW_CALIBRATION,
   STATIC_ANALYSIS_UNTRUSTED_LABEL,
@@ -121,7 +122,9 @@ SOURCE, PATH, MISSING_GUARD, and SINK are required on every security finding. Ea
 Always include the two axes and all four trace lines on every security finding.
 
 FAILED if: Any critical or high security issues. PASSED otherwise.
-Report ONLY security findings you are 90%+ confident about.`,
+Report ONLY security findings you are 90%+ confident about.
+
+${DISALLOWED_SECURITY_EXCUSES}`,
 };
 
 export const LENS_PERFORMANCE: ReviewLens = {
@@ -602,11 +605,13 @@ export function mergeFindings(
   const deduped = new Map<string, import('../types.js').ReviewFinding>();
 
   for (const finding of allFindings) {
-    // Key: file + line (or message for line-less findings)
+    // Key: file + line + vulnerability class (or message for line-less findings).
+    // Distinct classes on the same line must both survive the merge.
+    const vuln = finding.vulnerabilityType ?? '';
     const key =
       finding.line != null
-        ? `${finding.file}:${finding.line}`
-        : `${finding.file}::${finding.message}`;
+        ? `${finding.file}:${finding.line}:${vuln}`
+        : `${finding.file}::${finding.message}::${vuln}`;
 
     const existing = deduped.get(key);
     if (!existing) {

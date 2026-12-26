@@ -31,6 +31,7 @@ import { appendSecurityVariants } from '../security/variant-search.js';
 import { openFindingsStillFail, verifyBeforePublish } from '../security/verify-before-publish.js';
 import { FINDING_LEDGER_STATUS } from '../types.js';
 import { runDegradable } from './degrade.js';
+import { appendSummaryNote, distIgnoreSummaryNote } from './dist-ignore-note.js';
 import type { PipelineState } from './state.js';
 
 /**
@@ -76,7 +77,9 @@ export async function finalize(state: PipelineState): Promise<void> {
       if (withVariants.length > result.findings.length) {
         result.findings = withVariants;
         if (
-          (result.status === 'PASSED' || result.status === 'PARTIAL') &&
+          (result.status === 'PASSED' ||
+            result.status === 'PARTIAL' ||
+            result.status === 'NEEDS_HUMAN_REVIEW') &&
           openFindingsStillFail(withVariants)
         ) {
           result.status = 'FAILED';
@@ -117,12 +120,14 @@ export async function finalize(state: PipelineState): Promise<void> {
           reviewContext.prNumber,
           result,
         );
-        await persistNegativePatternsFromReview(
-          memoryStorage,
-          reviewContext.repoFullName,
-          state.stacks,
-          result,
-        );
+        if (input.features?.negativeExamples !== false) {
+          await persistNegativePatternsFromReview(
+            memoryStorage,
+            reviewContext.repoFullName,
+            state.stacks,
+            result,
+          );
+        }
       },
     );
   }
@@ -150,6 +155,11 @@ export async function finalize(state: PipelineState): Promise<void> {
   // finalize gets the signal, including FAILED / NEEDS_HUMAN_REVIEW.
   // Warn-only degradations count too — the boolean tells the WHOLE
   // truth even though the step names stay internal.
+  const distNote = distIgnoreSummaryNote(input.diff, input.settings.ignorePatterns);
+  if (distNote) {
+    result.summary = appendSummaryNote(result.summary, distNote);
+  }
+
   result.coverageComplete =
     state.failedSteps.length === 0 && state.warnOnlyDegradations.length === 0;
   if (state.failedSteps.length > 0) {

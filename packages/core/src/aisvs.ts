@@ -61,7 +61,8 @@ export const AISVS_CHECKS: AISVSCheck[] = [
     severity: 'critical',
     title: 'User input directly in system prompt',
     description: 'User-controlled content concatenated into system prompts without sanitization',
-    pattern: /system.*(?:prompt|message).*[`'"]\s*\$\{.*(?:user|input|query|message|body)/i,
+    pattern:
+      /system.{0,40}(?:prompt|message).{0,40}[`'"]\s*\$\{.{0,40}(?:user|input|query|message|body)/i,
     recommendation:
       'Never interpolate user input into system prompts. Use a separate user message role.',
   },
@@ -71,7 +72,8 @@ export const AISVS_CHECKS: AISVSCheck[] = [
     severity: 'high',
     title: 'Template literal with user content in prompt',
     description: 'Template strings embedding user variables in LLM prompts',
-    pattern: /(?:prompt|system|instruction)\s*[=:]\s*`[^`]*\$\{(?:req|ctx|params|body|query)\./i,
+    pattern:
+      /(?:prompt|system|instruction)\s*[=:]\s*`[^`]{0,200}\$\{(?:req|ctx|params|body|query)\./i,
     recommendation:
       'Sanitize user input before embedding in prompts. Use parameterized prompt templates.',
   },
@@ -82,7 +84,7 @@ export const AISVS_CHECKS: AISVSCheck[] = [
     title: 'No input validation before LLM call',
     description: 'LLM API called with unvalidated external input',
     pattern:
-      /(?:generateText|chat\.completions|anthropic\.messages).*(?:req\.body|req\.query|req\.params)/i,
+      /(?:generateText|chat\.completions|anthropic\.messages).{0,120}(?:req\.body|req\.query|req\.params)/i,
     recommendation: 'Validate and sanitize all external input before passing to LLM APIs.',
   },
 
@@ -105,7 +107,7 @@ export const AISVS_CHECKS: AISVSCheck[] = [
     title: 'LLM output rendered as HTML without escaping',
     description: 'AI-generated content inserted into DOM without sanitization',
     pattern:
-      /(?:innerHTML|dangerouslySetInnerHTML|v-html)\s*[=:]\s*.*(?:result|response|completion|generated)/i,
+      /(?:innerHTML|dangerouslySetInnerHTML|v-html)\s*[=:]\s*.{0,80}(?:result|response|completion|generated)/i,
     recommendation: 'Always escape or sanitize LLM output before rendering in HTML.',
   },
   {
@@ -115,7 +117,7 @@ export const AISVS_CHECKS: AISVSCheck[] = [
     title: 'LLM output used in database query',
     description: 'AI response interpolated into SQL/NoSQL queries',
     pattern:
-      /(?:\.query|\.execute|\.run)\s*\(\s*[`'"]\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE).*\$\{.*(?:result|response|completion|output)/i,
+      /(?:\.query|\.execute|\.run)\s*\(\s*[`'"]\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE).{0,80}\$\{.{0,40}(?:result|response|completion|output)/i,
     recommendation:
       'Use parameterized queries. Never interpolate LLM output into database operations.',
   },
@@ -127,7 +129,7 @@ export const AISVS_CHECKS: AISVSCheck[] = [
     severity: 'critical',
     title: 'MCP tool with shell execution',
     description: 'MCP tool handler that executes shell commands',
-    pattern: /(?:tool|handler)\s*[=:{].*(?:execSync|child_process|spawn\s*\(|exec\s*\()/i,
+    pattern: /(?:tool|handler)\s*[=:{].{0,80}(?:execSync|child_process|spawn\s*\(|exec\s*\()/i,
     recommendation:
       'MCP tools should not execute arbitrary shell commands. Use allowlists and sandboxing.',
   },
@@ -138,7 +140,7 @@ export const AISVS_CHECKS: AISVSCheck[] = [
     title: 'MCP tool without input validation',
     description: 'MCP tool that processes arguments without schema validation',
     pattern:
-      /(?:tool|handler).*(?:args|params|input)\s*(?:\.|\[)(?!.*(?:validate|schema|zod|parse))/i,
+      /\bmcp\b.{0,60}(?:tool|handler).{0,80}(?:args|params)\b|\b(?:McpServer|toolHandler)\b.{0,80}(?:args|params)\s*(?:\.|\[)/i,
     recommendation: 'Validate all MCP tool inputs against a schema (Zod, JSON Schema).',
   },
 
@@ -149,7 +151,7 @@ export const AISVS_CHECKS: AISVSCheck[] = [
     severity: 'critical',
     title: 'Agent with unrestricted file write',
     description: 'AI agent that can write to arbitrary file paths',
-    pattern: /(?:writeFile|fs\.write|save).*(?:path|file).*(?:agent|tool|action)/i,
+    pattern: /(?:writeFile|fs\.write|save).{0,60}(?:path|file).{0,60}(?:agent|tool|action)/i,
     recommendation: 'Restrict agent file operations to a sandboxed directory. Use allowlists.',
   },
   {
@@ -158,7 +160,8 @@ export const AISVS_CHECKS: AISVSCheck[] = [
     severity: 'high',
     title: 'Agent with network access without approval',
     description: 'AI agent making HTTP requests without user confirmation',
-    pattern: /(?:fetch|axios|http|request)\s*\(.*(?:agent|tool|action|generated)/i,
+    pattern:
+      /(?:agent|tool)\s*\.\s*(?:fetch|axios|http|request)\s*\(|(?:fetch|axios)\s*\([^)]{0,80}(?:agentUrl|toolUrl|generatedUrl)/i,
     recommendation: 'Require explicit user approval for agent network operations.',
   },
 
@@ -169,7 +172,8 @@ export const AISVS_CHECKS: AISVSCheck[] = [
     severity: 'critical',
     title: 'API key in prompt or context',
     description: 'API keys or secrets included in LLM context',
-    pattern: /(?:prompt|context|system|message).*(?:api[_-]?key|secret|token|password)\s*[=:]/i,
+    pattern:
+      /(?:systemPrompt|system_prompt|promptTemplate|\bprompt\b|\b(?:llm|model)[_-]?context\b).{0,80}(?:api[_-]?key|apiKey|client[_-]?secret|password)\s*[=:]/i,
     recommendation: 'Never include credentials in LLM prompts or context windows.',
   },
 
@@ -181,12 +185,15 @@ export const AISVS_CHECKS: AISVSCheck[] = [
     title: 'PII in LLM logging',
     description: 'Personal data logged alongside LLM requests/responses',
     pattern:
-      /(?:log|console|print).*(?:prompt|response|completion).*(?:email|phone|ssn|address|name)/i,
+      /(?:log|console|print).{0,60}(?:prompt|response|completion).{0,60}(?:email|phone|ssn|address|name)/i,
     recommendation: 'Redact PII from LLM request/response logs.',
   },
 ];
 
 // ── Scanner ──
+
+/** Lines longer than this are skipped to keep scanning linear on huge inputs. */
+export const AISVS_MAX_LINE_LENGTH = 2048;
 
 export function scanContentForAISVS(
   content: string,
@@ -197,8 +204,10 @@ export function scanContentForAISVS(
   const lines = content.split('\n');
 
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!;
+    const line = lines[i];
+    if (line === undefined || line.length > AISVS_MAX_LINE_LENGTH) continue;
     for (const check of checks) {
+      check.pattern.lastIndex = 0;
       if (check.pattern.test(line)) {
         findings.push({
           checkId: check.id,

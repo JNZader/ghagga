@@ -227,9 +227,11 @@ export type {
 } from './memory/negative-patterns.js';
 export {
   buildNegativePatternPrompt,
+  deleteNegativePatternsByFindingHash,
   extractNegativePatterns,
   extractNegativePatternsFromDismissal,
   formatNegativePatternContext,
+  GENERIC_NEGATIVE_PATTERN_STACK,
   isDismissedSecurityFinding,
   isSecurityFinding,
   MAX_NEGATIVE_PATTERN_ENTRIES,

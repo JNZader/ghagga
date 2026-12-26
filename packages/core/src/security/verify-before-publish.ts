@@ -101,9 +101,15 @@ export function verifyBeforePublish(findings: readonly ReviewFinding[]): ReviewF
   }
 }
 
+const VARIANT_SEARCH_SOURCE = 'variant-search';
+
 /** True when an open critical finding, or three open high findings, remain. */
 export function openFindingsStillFail(findings: readonly ReviewFinding[]): boolean {
-  const open = findings.filter((finding) => finding.ledgerStatus !== FINDING_LEDGER_STATUS.refuted);
+  const open = findings.filter(
+    (finding) =>
+      finding.ledgerStatus !== FINDING_LEDGER_STATUS.refuted &&
+      finding.source !== VARIANT_SEARCH_SOURCE,
+  );
   if (open.some((finding) => finding.severity === 'critical')) return true;
   return open.filter((finding) => finding.severity === 'high').length >= 3;
 }

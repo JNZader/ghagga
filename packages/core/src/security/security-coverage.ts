@@ -75,7 +75,7 @@ const STATIC_TOOL_TYPES: Record<string, readonly VulnerabilityType[]> = {
   gitleaks: ['secrets'],
   trivy: ['supply-chain'],
   zizmor: ['ci', 'secrets', 'supply-chain'],
-  semgrep: ['authz', 'injection', 'csrf', 'race', 'upload', 'jwt', 'ssrf', 'secrets', 'llm'],
+  semgrep: ['authz', 'injection', 'csrf', 'race', 'upload', 'jwt', 'ssrf', 'secrets'],
   bandit: ['authz', 'injection', 'race', 'upload', 'ssrf', 'secrets', 'logic'],
   'golangci-lint': ['authz', 'injection', 'race', 'upload', 'ssrf', 'secrets', 'logic'],
   aisvs: ['llm'],
@@ -124,17 +124,13 @@ function inferFanOutLenses(input: CollectSecurityCoverageInput): {
   if (parsed) {
     return { intended, ran: parsed.ran, failed: parsed.failed };
   }
-  // Mocked fan-out results often omit modelsUsed. Treat intended security
-  // lenses as having run unless the AI review itself failed.
+  // When modelsUsed is empty we cannot tell which lenses actually ran.
+  // Do not assume the intended set executed.
   const ran = new Set<string>();
   const failed = new Set<string>();
   if (input.aiReviewFailed) {
     for (const name of intended) {
       if (isSecurityLensName(name)) failed.add(name);
-    }
-  } else if (input.aiEnabled) {
-    for (const name of intended) {
-      if (isSecurityLensName(name)) ran.add(name);
     }
   }
   return { intended, ran, failed };
@@ -150,9 +146,17 @@ function staticTypesForTools(toolsRun: readonly string[]): Set<VulnerabilityType
   return types;
 }
 
+function isCoverageFinding(finding: ReviewFinding): boolean {
+  if (finding.ledgerStatus === 'refuted') return false;
+  if (finding.source === 'variant-search') return false;
+  if (finding.aiFiltered === true) return false;
+  return true;
+}
+
 function findingTypes(findings: readonly ReviewFinding[]): Set<VulnerabilityType> {
   const types = new Set<VulnerabilityType>();
   for (const finding of findings) {
+    if (!isCoverageFinding(finding)) continue;
     if (finding.vulnerabilityType) types.add(finding.vulnerabilityType);
   }
   return types;
@@ -223,7 +227,7 @@ export function collectSecurityCoverage(
     ) {
       via.push('review');
     }
-    if (staticCovered.has(type) || typedFindings.has(type)) via.push('static');
+    if (staticCovered.has(type)) via.push('static');
 
     if (via.length > 0) {
       classes.push({ type, status: 'evaluated', via });

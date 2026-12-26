@@ -144,17 +144,86 @@ export function isProductionPath(filePath: string): boolean {
   return SOURCE_EXT_RE.test(basename(filePath));
 }
 
+function normalizePath(filePath: string): string {
+  return filePath.replace(/\\/g, '/').replace(/^\.\//, '');
+}
+
+function dirName(filePath: string): string {
+  const normalized = normalizePath(filePath);
+  const idx = normalized.lastIndexOf('/');
+  return idx === -1 ? '' : normalized.slice(0, idx);
+}
+
+const TEST_DIR_SEGMENT_RE = /^(?:__tests__|__test__|tests?|specs?)$/i;
+
+function stripTestDirSegments(dir: string): string {
+  return dir
+    .split('/')
+    .filter((segment) => segment && !TEST_DIR_SEGMENT_RE.test(segment))
+    .join('/');
+}
+
+function mavenMirrorDir(dir: string): string | undefined {
+  if (dir.includes('/src/main/')) return dir.replace('/src/main/', '/src/test/');
+  if (dir.startsWith('src/main/')) return `src/test/${dir.slice('src/main/'.length)}`;
+  if (dir.includes('/src/test/')) return dir.replace('/src/test/', '/src/main/');
+  if (dir.startsWith('src/test/')) return `src/main/${dir.slice('src/test/'.length)}`;
+  return undefined;
+}
+
+/**
+ * True when the test lives next to the production file, in a sibling or
+ * mirrored `__tests__` / `tests` directory, or in a Maven `src/test` tree.
+ */
+export function directoriesAreRelated(testPath: string, productionPath: string): boolean {
+  const testDir = dirName(testPath);
+  const prodDir = dirName(productionPath);
+  if (testDir === prodDir) return true;
+
+  const strippedTest = stripTestDirSegments(testDir);
+  const strippedProd = stripTestDirSegments(prodDir);
+  if (strippedTest === strippedProd) return true;
+  if (strippedTest === prodDir || strippedProd === testDir) return true;
+
+  const mirroredProd = mavenMirrorDir(prodDir);
+  if (
+    mirroredProd &&
+    (testDir === mirroredProd || strippedTest === stripTestDirSegments(mirroredProd))
+  ) {
+    return true;
+  }
+
+  // Repo-level `tests/` or `__tests__/` trees cover production files with the
+  // same exact stem (`tests/test_billing.py` ↔ `app/billing.py`).
+  if (/^(?:__tests__|__test__|tests?|specs?)(?:\/|$)/i.test(normalizePath(testPath))) {
+    return true;
+  }
+
+  // `src/auth.test.ts` covering `src/auth/login.ts`: test sits in the parent.
+  if (
+    prodDir === `${testDir}/${parentDirName(productionPath)}` ||
+    prodDir.startsWith(`${testDir}/`)
+  ) {
+    const parent = parentDirName(productionPath).toLowerCase();
+    if (parent && fileStem(testPath) === parent) return true;
+  }
+
+  return false;
+}
+
 /**
  * True when `testPath` is a plausible test counterpart of `productionPath`.
- * Matches on normalized stems and on the production file's parent directory
- * (so `src/auth/login.ts` is covered by `auth.test.ts`).
+ * Requires an exact normalized stem (or an exact parent-directory stem) and
+ * a related directory so `auth.test.ts` cannot cover `authorization.ts` and
+ * `src/a/index.test.ts` cannot cover `src/b/index.ts`.
  */
 export function testCoversProduction(testPath: string, productionPath: string): boolean {
   if (!isTestPath(testPath) || !isProductionPath(productionPath)) return false;
+  if (!directoriesAreRelated(testPath, productionPath)) return false;
   const test = fileStem(testPath);
   if (!test) return false;
   const prod = fileStem(productionPath);
-  if (prod && (test === prod || test.startsWith(prod) || prod.startsWith(test))) {
+  if (prod && test === prod) {
     return true;
   }
   const parent = parentDirName(productionPath).toLowerCase();
@@ -262,13 +331,17 @@ export function sanitizeUntestedPath(filePath: string): string {
     .slice(0, 240);
 }
 
+export const UNTESTED_HUNKS_UNTRUSTED_LABEL = 'UNTESTED PRODUCTION HUNKS (untrusted PR paths)';
+
 /**
  * Trusted prompt section listing untested production hunks.
  * Empty report → `''` so callers can `.filter(Boolean)` and keep
  * prompts byte-identical when every production hunk is covered.
  *
  * Paths come from the PR diff (attacker-controlled) and are sanitized
- * before interpolation. The instructional frame is trusted.
+ * before interpolation. Raw hunk-header text after `@@` is dropped.
+ * The path list is fenced as untrusted data; the instructional frame
+ * stays trusted.
  */
 export function formatUntestedHunksPrompt(report: UntestedHunkReport | undefined): string {
   if (!report || report.hunks.length === 0) return '';
@@ -277,8 +350,7 @@ export function formatUntestedHunksPrompt(report: UntestedHunkReport | undefined
   const remaining = report.hunks.length - shown.length;
   const lines = shown.map((hunk) => {
     const file = sanitizeUntestedPath(hunk.file);
-    const header = sanitizeUntestedPath(hunk.header);
-    return `- ${file} ${header} (+${hunk.added}/-${hunk.removed})`;
+    return `- ${file}:${hunk.newStart} (+${hunk.added}/-${hunk.removed})`;
   });
 
   let section = '## Untested production hunks\n';
@@ -291,9 +363,13 @@ export function formatUntestedHunksPrompt(report: UntestedHunkReport | undefined
   } else {
     section += `Test files changed: ${report.testFilesChanged.map(sanitizeUntestedPath).join(', ')}\n`;
   }
-  section += `${lines.join('\n')}\n`;
+
+  const dataLines = [...lines];
   if (remaining > 0) {
-    section += `+${remaining} more untested hunk${remaining === 1 ? '' : 's'}\n`;
+    dataLines.push(`+${remaining} more untested hunk${remaining === 1 ? '' : 's'}`);
   }
+  const body = dataLines.join('\n');
+  const safeBody = body.replace(/<\/?UNTRUSTED\b[^>]*>/gi, ' ');
+  section += `<UNTRUSTED label="${UNTESTED_HUNKS_UNTRUSTED_LABEL}">\n${safeBody}\n</UNTRUSTED>\n`;
   return section;
 }

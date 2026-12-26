@@ -5,21 +5,43 @@
  * so the review pipeline will suppress it in future reviews.
  *
  * Usage:
- *   ghagga dismiss <finding-hash> --category <name> [--file <path>] [--reason <text>]
+ *   ghagga dismiss <finding-hash> --category <name> [--file <path>] [--reason <text>] [--pattern <text>]
  *   ghagga dismiss list
  *   ghagga dismiss remove <finding-hash>
  */
 
+import { existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { Command } from 'commander';
 import {
+  deleteNegativePatternsByFindingHash,
+  detectStacks,
   extractNegativePatternsFromDismissal,
   fingerprintContext,
   persistNegativePattern,
-  type SqliteMemoryStorage,
+  SqliteMemoryStorage,
+  type SqliteMemoryStorage as SqliteMemoryStorageType,
 } from 'ghagga-core';
+import { getConfigDir } from '../lib/config.js';
 import { resolveProjectId } from '../lib/git.js';
 import * as tui from '../ui/tui.js';
 import { formatTable, openMemoryOrExit, truncate } from './memory/utils.js';
+
+async function openOrCreateMemory(): Promise<{
+  storage: SqliteMemoryStorageType;
+  dbPath: string;
+  created: boolean;
+}> {
+  const configDir = getConfigDir();
+  const dbPath = join(configDir, 'memory.db');
+  if (existsSync(dbPath)) {
+    const { storage } = await openMemoryOrExit();
+    return { storage, dbPath, created: false };
+  }
+  mkdirSync(configDir, { recursive: true });
+  const storage = await SqliteMemoryStorage.create(dbPath);
+  return { storage, dbPath, created: true };
+}
 
 export const dismissCommand = new Command('dismiss')
   .description('Dismiss a finding so it does not appear in future reviews')
@@ -27,12 +49,12 @@ export const dismissCommand = new Command('dismiss')
   .option('--file <path>', 'File path the finding was reported on')
   .option('--category <name>', 'Finding category (e.g., "security", "style")')
   .option('--reason <text>', 'Optional reason for dismissal')
+  .option('--pattern <text>', 'Human-readable description of the dismissed pattern')
   .action(
     async (
       findingHash: string | undefined,
-      opts: { file?: string; category?: string; reason?: string },
+      opts: { file?: string; category?: string; reason?: string; pattern?: string },
     ) => {
-      // If no hash provided, show help
       if (!findingHash) {
         dismissCommand.help();
         return;
@@ -43,14 +65,14 @@ export const dismissCommand = new Command('dismiss')
         process.exit(1);
       }
 
-      const { storage } = await openMemoryOrExit();
+      const { storage, created } = await openOrCreateMemory();
       try {
         const filePath = opts.file;
         const contextHash = filePath
           ? fingerprintContext(filePath)
-          : fingerprintContext(findingHash); // fallback: hash of the hash itself
+          : fingerprintContext(findingHash);
 
-        (storage as SqliteMemoryStorage).saveNegativeExample({
+        (storage as SqliteMemoryStorageType).saveNegativeExample({
           findingHash,
           contextHash,
           category: opts.category,
@@ -59,20 +81,44 @@ export const dismissCommand = new Command('dismiss')
           createdAt: new Date(),
         });
 
+        const patternText = opts.pattern ?? opts.reason;
+        const stacks = filePath ? detectStacks([filePath]) : [];
         const negativePatterns = extractNegativePatternsFromDismissal({
           category: opts.category,
           file: filePath,
-          pattern: findingHash,
+          pattern: patternText,
           reason: opts.reason,
           source: 'dismissal',
+          findingHash,
         });
         const project = resolveProjectId(process.cwd());
         for (const pattern of negativePatterns) {
           await persistNegativePattern(storage, project, pattern);
         }
 
+        const notes: string[] = [];
+        if (created) {
+          notes.push('initialized memory.db');
+        }
+        if (!filePath) {
+          tui.log.warn(
+            'Warning: --file was not provided; stack-scoped pattern stored under a generic key.',
+          );
+        } else if (stacks.length === 0) {
+          tui.log.warn(
+            `Warning: could not detect a stack from ${filePath}; stack-scoped pattern stored under a generic key.`,
+          );
+        }
+
+        const stackSaved =
+          negativePatterns.length > 0 && filePath && stacks.length > 0
+            ? `\n  stack pattern: ${negativePatterns.map((pattern) => pattern.stack).join(', ')}`
+            : negativePatterns.length > 0
+              ? '\n  stack pattern: generic (not stack-specific)'
+              : '\n  stack pattern: not saved';
+
         tui.log.success(
-          `✓ Finding dismissed — will not appear in future reviews\n  hash: ${findingHash}\n  category: ${opts.category}${opts.reason ? `\n  reason: ${opts.reason}` : ''}`,
+          `✓ Finding dismissed — will not appear in future reviews\n  hash: ${findingHash}\n  category: ${opts.category}${opts.reason ? `\n  reason: ${opts.reason}` : ''}${stackSaved}${notes.length > 0 ? `\n  ${notes.join('; ')}` : ''}`,
         );
       } finally {
         await storage.close();
@@ -80,15 +126,13 @@ export const dismissCommand = new Command('dismiss')
     },
   );
 
-// ─── dismiss list ────────────────────────────────────────────────
-
 dismissCommand
   .command('list')
   .description('List all dismissed findings')
   .action(async () => {
     const { storage } = await openMemoryOrExit();
     try {
-      const examples = (storage as SqliteMemoryStorage).getAllNegativeExamples();
+      const examples = (storage as SqliteMemoryStorageType).getAllNegativeExamples();
 
       if (examples.length === 0) {
         tui.log.info('No dismissed findings.');
@@ -112,16 +156,20 @@ dismissCommand
     }
   });
 
-// ─── dismiss remove ──────────────────────────────────────────────
-
 dismissCommand
   .command('remove <finding-hash>')
   .description('Re-enable a previously dismissed finding')
   .action(async (findingHash: string) => {
     const { storage } = await openMemoryOrExit();
     try {
-      const deleted = (storage as SqliteMemoryStorage).deleteNegativeExample(findingHash);
-      if (deleted) {
+      const deleted = (storage as SqliteMemoryStorageType).deleteNegativeExample(findingHash);
+      const project = resolveProjectId(process.cwd());
+      const removedPatterns = await deleteNegativePatternsByFindingHash(
+        storage,
+        project,
+        findingHash,
+      );
+      if (deleted || removedPatterns > 0) {
         tui.log.success('✓ Dismissal removed — finding will appear in future reviews');
       } else {
         tui.log.info(`No dismissed finding found with hash: ${findingHash}`);

@@ -78,7 +78,7 @@ const FRAMEWORK_MARKERS: Array<{
   {
     stack: 'spring',
     requires: 'java',
-    path: /(?:^|\/)application\.(?:properties|ya?ml)$/i,
+    path: /(?:^|\/)src\/main\/resources\/application\.(?:properties|ya?ml)$/i,
     text: /org\.springframework|springframework|spring-boot|@SpringBootApplication/,
   },
 ];
@@ -98,6 +98,12 @@ function applyFrameworkPathMarkers(filePath: string, stacks: Set<string>): void 
 
   for (const marker of FRAMEWORK_MARKERS) {
     if (!marker.path?.test(filePath)) continue;
+    // Spring config files only count on a Java project path. A Node or
+    // Python repo that happens to contain `application.yml` must not
+    // inherit java/spring from the filename alone.
+    if (marker.stack === 'spring' && marker.requires && !stacks.has(marker.requires)) {
+      continue;
+    }
     if (marker.requires && !stacks.has(marker.requires)) {
       stacks.add(marker.requires);
     }
@@ -120,6 +126,11 @@ export function detectStacks(fileList: string[]): string[] {
 
     const base = basename(filePath).toLowerCase();
     addStacks(stacks, FILENAME_MAP[base]);
+  }
+
+  // Framework markers run after language detection so a Spring config
+  // listed before a `.java` file still sees the Java indicator.
+  for (const filePath of fileList) {
     applyFrameworkPathMarkers(filePath, stacks);
   }
 

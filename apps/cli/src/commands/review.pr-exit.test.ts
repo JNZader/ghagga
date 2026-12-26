@@ -19,6 +19,7 @@ vi.mock('ghagga-core', () => ({
   buildSarif: vi.fn().mockReturnValue({ version: '2.1.0', runs: [] }),
   formatReviewComment: vi.fn().mockReturnValue('<!-- ghagga-review -->\nbody'),
   formatBoxSummary: vi.fn().mockReturnValue([]),
+  fingerprintFinding: vi.fn().mockReturnValue('abcdef1234567890'),
   REVIEW_COMMENT_MARKER: '<!-- ghagga-review -->',
   DEFAULT_SETTINGS: {
     enableSemgrep: true,

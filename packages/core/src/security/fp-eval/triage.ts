@@ -37,11 +37,24 @@ const QUERY_SCOPED_OWNER =
 const RBAC_GUARD =
   /\b(?:requirePermission|requireRole|authorize|checkPermission|canAccess|assertOwner|ensureOwner|ensureTenant|hasPermission)\b|\bpolicy\.(?:enforce|can)\b/;
 
+const GUARD_WINDOW = 8;
+
 function sliceFor(
   finding: ReviewFinding,
   slices: readonly DiffFileSlice[],
 ): DiffFileSlice | undefined {
   return slices.find((slice) => slice.file === finding.file);
+}
+
+/** Text around the finding line so an unrelated guard cannot refute a distant sink. */
+function scopedText(finding: ReviewFinding, slice: DiffFileSlice): string {
+  const findingLine = finding.line;
+  if (typeof findingLine !== 'number') return slice.addedText;
+  const nearby = slice.addedLines.filter(
+    (entry) => Math.abs(entry.line - findingLine) <= GUARD_WINDOW,
+  );
+  if (nearby.length === 0) return finding.evidence ?? '';
+  return nearby.map((entry) => entry.text).join('\n');
 }
 
 function refute(finding: ReviewFinding, reason: string): ReviewFinding {
@@ -52,8 +65,8 @@ function refute(finding: ReviewFinding, reason: string): ReviewFinding {
   };
 }
 
-function sqlIsSafe(slice: DiffFileSlice): boolean {
-  const text = slice.addedText;
+function sqlIsSafe(finding: ReviewFinding, slice: DiffFileSlice): boolean {
+  const text = scopedText(finding, slice);
   if (SQL_CONCAT.test(text)) return false;
   if (SQL_PLACEHOLDER.test(text) && SQL_PARAMS_ARG.test(text)) return true;
   // Constant SQL with no interpolation is not an injection sink.
@@ -63,24 +76,24 @@ function sqlIsSafe(slice: DiffFileSlice): boolean {
 function ssrfIsSafe(finding: ReviewFinding, slice: DiffFileSlice): boolean {
   const line = finding.evidence ?? '';
   if (STRING_LITERAL_CALL.test(line)) return true;
-  return URL_ALLOWLIST.test(slice.addedText);
+  return URL_ALLOWLIST.test(scopedText(finding, slice));
 }
 
 function secretIsSafe(finding: ReviewFinding, slice: DiffFileSlice): boolean {
   if (TEST_PATH.test(slice.file)) return true;
-  const text = `${finding.evidence ?? ''}\n${slice.addedText}`;
+  const text = `${finding.evidence ?? ''}\n${scopedText(finding, slice)}`;
   if (PLACEHOLDER_SECRET.test(text)) return true;
   if (ENV_SECRET.test(text)) return true;
   if (SHA_PIN.test(text)) return true;
   return false;
 }
 
-function xssIsSafe(slice: DiffFileSlice): boolean {
-  return HTML_GUARD.test(slice.addedText);
+function xssIsSafe(finding: ReviewFinding, slice: DiffFileSlice): boolean {
+  return HTML_GUARD.test(scopedText(finding, slice));
 }
 
-function pathIsSafe(slice: DiffFileSlice): boolean {
-  const text = slice.addedText;
+function pathIsSafe(finding: ReviewFinding, slice: DiffFileSlice): boolean {
+  const text = scopedText(finding, slice);
   if (PATH_BASENAME.test(text)) return true;
   return PATH_CANONICAL.test(text) && PATH_PREFIX.test(text);
 }
@@ -89,34 +102,35 @@ function actionIsSafe(finding: ReviewFinding): boolean {
   return SHA_PIN.test(finding.evidence ?? '');
 }
 
-function routeIsSafe(slice: DiffFileSlice): boolean {
-  if (MUTATING_ROUTE.test(slice.addedText)) return false;
-  return PUBLIC_ROUTE.test(slice.addedText);
+function routeIsSafe(finding: ReviewFinding, slice: DiffFileSlice): boolean {
+  const text = scopedText(finding, slice);
+  if (MUTATING_ROUTE.test(text)) return false;
+  return PUBLIC_ROUTE.test(text);
 }
 
-function authzIsSafe(slice: DiffFileSlice): boolean {
-  const text = slice.addedText;
+function authzIsSafe(finding: ReviewFinding, slice: DiffFileSlice): boolean {
+  const text = scopedText(finding, slice);
   return OWNERSHIP_GUARD.test(text) || QUERY_SCOPED_OWNER.test(text) || RBAC_GUARD.test(text);
 }
 
 function isSafe(finding: ReviewFinding, slice: DiffFileSlice): string | undefined {
   switch (finding.id) {
     case 'sql-injection':
-      return sqlIsSafe(slice) ? 'mitigated' : undefined;
+      return sqlIsSafe(finding, slice) ? 'mitigated' : undefined;
     case 'ssrf':
       return ssrfIsSafe(finding, slice) ? 'mitigated' : undefined;
     case 'hardcoded-secret':
       return secretIsSafe(finding, slice) ? 'mitigated' : undefined;
     case 'xss':
-      return xssIsSafe(slice) ? 'mitigated' : undefined;
+      return xssIsSafe(finding, slice) ? 'mitigated' : undefined;
     case 'path-traversal':
-      return pathIsSafe(slice) ? 'mitigated' : undefined;
+      return pathIsSafe(finding, slice) ? 'mitigated' : undefined;
     case 'unpinned-action':
       return actionIsSafe(finding) ? 'mitigated' : undefined;
     case 'unauthenticated-route':
-      return routeIsSafe(slice) ? 'mitigated' : undefined;
+      return routeIsSafe(finding, slice) ? 'mitigated' : undefined;
     case 'authz':
-      return authzIsSafe(slice) ? 'mitigated' : undefined;
+      return authzIsSafe(finding, slice) ? 'mitigated' : undefined;
     default:
       return undefined;
   }

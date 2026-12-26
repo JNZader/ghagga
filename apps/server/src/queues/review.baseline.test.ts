@@ -412,7 +412,7 @@ describe('BASELINE: GitHub PR-review observable behavior (forge-rewire regressio
       **🤖 AI Review (1)**
       | Severity | Category | File | Message |
       |----------|----------|------|----------|
-      | 🟡 medium | best-practice | src/app.ts:1 | Avoid console.log in production code. |
+      | 🟡 medium | best-practice | src/app.ts:1 | Avoid console.log in production code. \`id:a55844ef6bd3\` |
 
       ### Files Changed (1)
       🔧 **Core**: \`app.ts\`

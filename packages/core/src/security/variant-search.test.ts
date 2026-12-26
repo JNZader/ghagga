@@ -131,9 +131,9 @@ describe('appendSecurityVariants', () => {
       'src/c.ts:2',
     ]);
     for (const variant of variants) {
-      expect(variant.severity).toBe('high');
+      expect(variant.severity).toBe('medium');
       expect(variant.vulnerabilityType).toBe('injection');
-      expect(variant.message).toContain('Variant of security-001 (injection)');
+      expect(variant.message).toContain('Unverified variant of security-001 (injection)');
       expect(variant.message).toContain('eval');
       expect(variant.groupId).toBe('security-001');
     }
@@ -146,7 +146,7 @@ describe('appendSecurityVariants', () => {
     });
     const variants = result.filter((item) => item.source === VARIANT_SEARCH_SOURCE);
     expect(variants).toHaveLength(2);
-    expect(variants.every((item) => item.severity === 'critical')).toBe(true);
+    expect(variants.every((item) => item.severity === 'medium')).toBe(true);
   });
 
   it('deduplicates by file and line against existing findings and later seeds', () => {
@@ -296,6 +296,42 @@ diff --git a/src/a.test.ts b/src/a.test.ts
         diff: SIBLING_DIFF,
       }),
     ).not.toThrow();
+  });
+
+  it('does not match comments or string literals that only mention the sink', () => {
+    const diff = `diff --git a/src/a.ts b/src/a.ts
+--- a/src/a.ts
++++ b/src/a.ts
+@@ -1,2 +1,3 @@
+ export function runA(input: string) {
++  return eval(input);
+ }
+diff --git a/src/b.ts b/src/b.ts
+--- a/src/b.ts
++++ b/src/b.ts
+@@ -1,2 +1,4 @@
+ export function runB(input: string) {
++  // eval is dangerous
++  const label = 'eval';
+ }
+`;
+    const result = appendSecurityVariants({
+      findings: [finding()],
+      diff,
+    });
+    expect(result.filter((item) => item.source === VARIANT_SEARCH_SOURCE)).toHaveLength(0);
+  });
+
+  it('does not mine signatures from the suggested fix', () => {
+    const signatures = extractVariantSignatures(
+      finding({
+        message: 'Untrusted input reaches a dynamic sink',
+        suggestion: 'Use execFile(cmd, args) or jwt.verify(token)',
+      }),
+      collectDiffScanLines(SIBLING_DIFF),
+    );
+    expect(signatures.map((item) => item.value)).not.toContain('execFile');
+    expect(signatures.map((item) => item.value)).not.toContain('jwt.verify');
   });
 
   it('returns the original findings when maxVariants is 0', () => {

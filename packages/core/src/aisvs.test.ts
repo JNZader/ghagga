@@ -69,6 +69,25 @@ describe('scanContentForAISVS', () => {
     expect(findings.some((f) => f.category === 'credential-handling')).toBe(true);
   });
 
+  it('does not flag ordinary non-LLM message/token/fetch/handler code', () => {
+    const samples = [
+      "const message = 'hello'; const token = getToken();",
+      'fetch(url, { action });',
+      'handler(args) { return args.input; }',
+    ];
+    for (const code of samples) {
+      const findings = scanContentForAISVS(code, 'normal.ts');
+      expect(
+        findings.filter((f) => ['AISVS-C.1', 'AISVS-9.2', 'AISVS-10.2'].includes(f.checkId)),
+      ).toEqual([]);
+    }
+  });
+
+  it('skips extremely long lines instead of scanning them', () => {
+    const longLine = `eval(result.text)${'x'.repeat(3000)}`;
+    expect(scanContentForAISVS(longLine, 'long.ts')).toEqual([]);
+  });
+
   it('returns empty for clean code', () => {
     const code = [
       'const x = "hello";',

@@ -15,6 +15,7 @@
 
 import type { GenerateTextFn } from '../providers/generate-fn.js';
 import type { ReviewFinding, VulnerabilityType } from '../types.js';
+import { runWithConcurrency } from '../utils/concurrency.js';
 import { isVulnerabilityType } from './vulnerability-types.js';
 
 /** Prefix written onto a suggestion that failed re-review. */
@@ -43,7 +44,10 @@ const SQL_SINK =
   /(?:(?:SELECT|INSERT|UPDATE|DELETE|DROP)\b[\s\S]{0,80}(?:\$\{|\+\s*[A-Za-z_]|['"`]\s*\+)|(?:query|execute|executemany|raw)\s*\(\s*(?:[`'"][^`'"]*[`'"]\s*\+|`[^`]*\$\{))/i;
 
 const SQL_MITIGATION =
-  /\b(?:parameteri[sz]ed|prepared statements?|bound parameters?|bind(?:ing)?(?:\s+parameters?)?|placeholders?|\$\d+|\?)\b/i;
+  /\b(?:parameteri[sz]ed|prepared statements?|bound parameters?|bind(?:ing)?(?:\s+parameters?)?|placeholders?)\b|\$\d+|\?|:[A-Za-z_][\w]*/i;
+
+const SQL_POSITIVE_BINDING =
+  /(?:\$\d+|\?|:[A-Za-z_][\w]*|%\s*s|\b(?:parameteri[sz]ed|prepared statements?|bound parameters?|bind(?:ing)?)\b|\.(?:query|execute|executemany)\s*\([^)]+,\s*(?:\[|\())/i;
 
 const SHELL_SINK =
   /(?:\b(?:exec|execSync|spawn|spawnSync|execFileSync)\s*\(\s*(?:[`'"][^`'"]*[`'"]\s*\+|`[^`]*\$\{)|child_process[\s\S]{0,40}(?:exec|spawn)\s*\()/i;
@@ -71,7 +75,16 @@ const AUTH_MITIGATION =
 const GENERIC_MITIGATION =
   /\b(?:sanitiz|validat|escap|allow-?list|parameteri[sz]|prepared statement|bound parameter|authori[sz]|authenticat|least privilege)\w*/i;
 
-const NESTED_QUANTIFIER = /\((?:[^()\\+*]|\\.)*[+*](?:[^()\\]|\\.)*\)[+*{]/;
+const NESTED_QUANTIFIER = /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)(?:[+*]|\{\d+,?\d*\})/;
+
+const REGEX_LITERAL_RE = /\/(?:\\.|\[(?:\\.|[^\]])*\]|[^/\\\n])+\/[gimsuy]*/g;
+const NEW_REGEXP_RE = /new\s+RegExp\s*\(\s*(['"`])([\s\S]*?)\1/g;
+
+/** Max concurrent LLM suggestion re-review calls. */
+export const SUGGESTION_REREVIEW_CONCURRENCY = 3;
+
+/** Max security suggestions sent to the optional LLM verifier. */
+export const SUGGESTION_REREVIEW_LLM_CAP = 20;
 
 interface AntiPattern {
   id: string;
@@ -108,7 +121,8 @@ export function isHumanReviewSuggestion(suggestion: string | undefined): boolean
 
 /** True when the finding is a security issue that can carry a suggested fix. */
 export function isSecuritySuggestionFinding(finding: ReviewFinding): boolean {
-  if (SECURITY_CATEGORIES.has(finding.category.trim().toLowerCase())) return true;
+  const category = finding.category?.trim().toLowerCase() ?? '';
+  if (SECURITY_CATEGORIES.has(category)) return true;
   if (finding.vulnerabilityType && isVulnerabilityType(finding.vulnerabilityType)) return true;
   const lens = finding.lens?.trim().toLowerCase() ?? '';
   return lens === 'security' || lens.startsWith('security-');
@@ -133,7 +147,8 @@ function classifyVectors(finding: ReviewFinding): VectorSpec[] {
   const text = `${finding.message}\n${finding.evidence ?? ''}\n${finding.vulnerabilityType ?? ''}`;
   const matched = INJECTION_VECTORS.filter(
     (vector) =>
-      vector.sink.test(text) || new RegExp(vector.id.replace('-', '[- ]?'), 'i').test(text),
+      vector.sink.test(text) ||
+      new RegExp(`\\b${vector.id.replace('-', '[- ]?')}\\b`, 'i').test(text),
   );
   if (matched.length > 0) return matched;
 
@@ -230,14 +245,64 @@ function structurallyCoherent(suggestion: string, originalBlock: string | undefi
   return reasons;
 }
 
+function codeLikeSuggestionText(suggestion: string): string {
+  if (looksLikeCode(suggestion)) {
+    return suggestion
+      .split('\n')
+      .filter((line) => looksLikeCode(line) || /[{};=]|=>/.test(line))
+      .join('\n');
+  }
+  return '';
+}
+
+function negatedSinkMention(suggestion: string, sink: RegExp): boolean {
+  const negated =
+    /\b(?:instead of|avoid|do not|don't|never|without|rather than|stop using)\b[\s\S]{0,40}/i;
+  if (!negated.test(suggestion)) return false;
+  const stripped = suggestion.replace(
+    /\b(?:instead of|avoid|do not|don't|never|without|rather than|stop using)\b[\s\S]{0,60}/gi,
+    ' ',
+  );
+  return !sink.test(stripped);
+}
+
+function regexBodies(suggestion: string): string[] {
+  const bodies: string[] = [];
+  REGEX_LITERAL_RE.lastIndex = 0;
+  let match = REGEX_LITERAL_RE.exec(suggestion);
+  while (match) {
+    bodies.push(match[0] ?? '');
+    match = REGEX_LITERAL_RE.exec(suggestion);
+  }
+  NEW_REGEXP_RE.lastIndex = 0;
+  match = NEW_REGEXP_RE.exec(suggestion);
+  while (match) {
+    bodies.push(match[2] ?? '');
+    match = NEW_REGEXP_RE.exec(suggestion);
+  }
+  return bodies;
+}
+
+function hasVulnerableRegex(suggestion: string): boolean {
+  return regexBodies(suggestion).some((body) => NESTED_QUANTIFIER.test(body));
+}
+
 function mitigationReasons(finding: ReviewFinding, suggestion: string): string[] {
   const reasons: string[] = [];
   const vectors = classifyVectors(finding);
   const codeLike = looksLikeCode(suggestion);
+  const codeText = codeLikeSuggestionText(suggestion);
 
   for (const vector of vectors) {
-    if (vector.sink.test(suggestion)) {
+    const sinkHaystack = codeLike ? codeText || suggestion : suggestion;
+    if (vector.sink.test(sinkHaystack) && !negatedSinkMention(suggestion, vector.sink)) {
       reasons.push(`suggestion still contains the ${vector.id} sink`);
+    } else if (
+      vector.id === 'sql-injection' &&
+      codeLike &&
+      !SQL_POSITIVE_BINDING.test(suggestion)
+    ) {
+      reasons.push('suggestion does not mitigate the sql-injection vector');
     } else if (
       codeLike &&
       !vector.mitigation.test(suggestion) &&
@@ -282,7 +347,7 @@ function typeMitigation(type: VulnerabilityType, suggestion: string): boolean {
         suggestion,
       );
     case 'llm':
-      return /\b(?:sanitize|separate user message|schema|allow-?list|tenant|redact|parameteri[sz]e)\b/i.test(
+      return /\b(?:sanitize|separate user message|schema|allow-?list|tenant|redact|parameteri[sz]e|approval|confirm|credential|secret|sandbox|context window|least privilege)\b/i.test(
         suggestion,
       );
     default:
@@ -293,7 +358,14 @@ function typeMitigation(type: VulnerabilityType, suggestion: string): boolean {
 function newAntiPatternReasons(finding: ReviewFinding, suggestion: string): string[] {
   const reasons: string[] = [];
   for (const anti of NEW_ANTI_PATTERNS) {
-    if (!anti.pattern.test(suggestion)) continue;
+    if (anti.id === 'vulnerable-regex') {
+      if (!hasVulnerableRegex(suggestion)) continue;
+    } else if (!anti.pattern.test(codeLikeSuggestionText(suggestion) || suggestion)) {
+      continue;
+    }
+    if (anti.id !== 'vulnerable-regex' && negatedSinkMention(suggestion, anti.pattern)) {
+      continue;
+    }
     // The original finding already named this sink: treat it as an incomplete
     // fix in mitigationReasons, unless the suggestion is introducing it on a
     // different class of finding.
@@ -316,6 +388,9 @@ export function checkSecuritySuggestion(
   input: SecuritySuggestionCheckInput,
 ): SecuritySuggestionCheck {
   const finding = input.finding;
+  if (finding.source === 'aisvs') {
+    return { verdict: 'accepted', reasons: [] };
+  }
   const raw = (input.suggestion ?? finding.suggestion ?? '').trim();
   if (!isSecuritySuggestionFinding(finding) || raw.length === 0 || isHumanReviewSuggestion(raw)) {
     return { verdict: 'accepted', reasons: [] };
@@ -350,15 +425,15 @@ function degradeFinding(finding: ReviewFinding, reasons: string[]): ReviewFindin
 export function applySecuritySuggestionReReview(
   findings: readonly ReviewFinding[],
 ): ReviewFinding[] {
-  try {
-    return findings.map((finding) => {
+  return findings.map((finding) => {
+    try {
       const check = checkSecuritySuggestion({ finding });
       if (check.verdict === 'accepted') return finding;
       return degradeFinding(finding, check.reasons);
-    });
-  } catch {
-    return [...findings];
-  }
+    } catch {
+      return finding;
+    }
+  });
 }
 
 const LLM_SYSTEM = `You re-review a suggested security fix before it is published.
@@ -375,7 +450,7 @@ STATUS: FAILED
 REASON: [one sentence]`;
 
 function parseLlmVerdict(text: string): { failed: boolean; reason: string } {
-  const failed = /STATUS:\s*FAILED/i.test(text);
+  const failed = /^STATUS:\s*FAILED/im.test(text);
   const reasonMatch = /REASON:\s*(.+)/i.exec(text);
   return {
     failed,
@@ -392,37 +467,54 @@ export async function reReviewSecuritySuggestionsWithLlm(
   findings: readonly ReviewFinding[],
   generateFn: GenerateTextFn,
 ): Promise<ReviewFinding[]> {
-  const next: ReviewFinding[] = [];
-  for (const finding of findings) {
-    if (
-      !isSecuritySuggestionFinding(finding) ||
-      !finding.suggestion ||
-      isHumanReviewSuggestion(finding.suggestion)
-    ) {
-      next.push(finding);
-      continue;
-    }
+  const next: ReviewFinding[] = findings.map((finding) => finding);
+  const pending: number[] = [];
 
-    const deterministic = checkSecuritySuggestion({ finding });
-    if (deterministic.verdict === 'rejected') {
-      next.push(degradeFinding(finding, deterministic.reasons));
-      continue;
-    }
-
+  for (let index = 0; index < findings.length; index++) {
+    const finding = findings[index];
+    if (!finding) continue;
     try {
-      const prompt = [
-        `FILE: ${finding.file}`,
-        `LINE: ${finding.line ?? 'N/A'}`,
-        `MESSAGE: ${finding.message}`,
-        `SUGGESTION:\n${finding.suggestion}`,
-      ].join('\n');
-      const result = await generateFn(LLM_SYSTEM, prompt);
-      const parsed = parseLlmVerdict(result.text);
-      next.push(parsed.failed ? degradeFinding(finding, [parsed.reason]) : finding);
+      if (
+        !isSecuritySuggestionFinding(finding) ||
+        !finding.suggestion ||
+        isHumanReviewSuggestion(finding.suggestion)
+      ) {
+        continue;
+      }
+
+      const deterministic = checkSecuritySuggestion({ finding });
+      if (deterministic.verdict === 'rejected') {
+        next[index] = degradeFinding(finding, deterministic.reasons);
+        continue;
+      }
+      pending.push(index);
     } catch {
-      next.push(finding);
+      next[index] = finding;
     }
   }
+
+  const capped = pending.slice(0, SUGGESTION_REREVIEW_LLM_CAP);
+  const tasks = capped.map((index) => {
+    return async () => {
+      const finding = findings[index];
+      if (!finding) return;
+      try {
+        const prompt = [
+          `FILE: ${finding.file}`,
+          `LINE: ${finding.line ?? 'N/A'}`,
+          `MESSAGE: ${finding.message}`,
+          `SUGGESTION:\n${finding.suggestion}`,
+        ].join('\n');
+        const result = await generateFn(LLM_SYSTEM, prompt);
+        const parsed = parseLlmVerdict(result.text);
+        next[index] = parsed.failed ? degradeFinding(finding, [parsed.reason]) : finding;
+      } catch {
+        next[index] = finding;
+      }
+    };
+  });
+
+  await runWithConcurrency(tasks, { concurrency: SUGGESTION_REREVIEW_CONCURRENCY });
   return next;
 }
 

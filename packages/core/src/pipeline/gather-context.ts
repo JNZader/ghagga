@@ -139,7 +139,6 @@ export async function gatherContext(state: PipelineStateBase): Promise<void> {
     input.settings.enableMemory &&
     input.memoryStorage &&
     input.context &&
-    state.stacks.length > 0 &&
     input.features?.negativeExamples !== false
   ) {
     const memoryStorage = input.memoryStorage;

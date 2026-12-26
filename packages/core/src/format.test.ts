@@ -194,6 +194,7 @@ describe('formatReviewComment', () => {
     // Findings content
     expect(output).toContain('src/auth.ts:10');
     expect(output).toContain('SQL injection');
+    expect(output).toMatch(/`id:[0-9a-f]{12}`/);
     expect(output).toContain('Dockerfile:5');
     expect(output).toContain('Outdated base image');
     expect(output).toContain('src/utils.ts:20');
@@ -1142,8 +1143,31 @@ describe('formatReviewComment — "What changed" section', () => {
     });
     const out = formatReviewComment(result);
     expect(out).toContain('### Untested production hunks (1)');
-    expect(out).toContain('`src/auth.ts`');
+    expect(out).toContain('`src/auth.ts:1`');
     expect(out).toContain('1 production file changed without a corresponding test update.');
+  });
+
+  it('keeps a blank line between What changed and Untested production hunks', () => {
+    const result = makeResult({
+      semanticDiff: makeSemanticDiff([makeChange({ kind: 'function_added', name: 'foo' })]),
+      untestedHunks: {
+        hunks: [
+          {
+            file: 'src/auth.ts',
+            header: '@@ -1,2 +1,3 @@',
+            oldStart: 1,
+            newStart: 1,
+            added: 1,
+            removed: 0,
+          },
+        ],
+        files: ['src/auth.ts'],
+        testFilesChanged: [],
+      },
+    });
+    const out = formatReviewComment(result);
+    expect(out).toContain('</details>\n\n### Untested production hunks (1)');
+    expect(out).not.toContain('</details>\n### Untested production hunks');
   });
 
   it('is byte-identical when untestedHunks is undefined vs empty', () => {
@@ -1238,7 +1262,7 @@ describe('formatReviewComment — "What changed" section', () => {
       files: ['src/evil`inject.ts'],
       testFilesChanged: [],
     });
-    expect(section).toContain('`src/evilinject.ts`');
+    expect(section).toContain('`src/evilinject.ts:1`');
     expect(section).not.toContain('evil`inject');
   });
 
@@ -1739,28 +1763,28 @@ Ten findings.
 **🔧 Semgrep (3)**
 | Severity | Category | File | Message |
 |----------|----------|------|----------|
-| 🔴 critical | cat | src/a.ts:1 | finding 1 (critical/semgrep) |
-| 🟠 high | cat | src/b.ts:2 | finding 2 (high/semgrep) |
-| 🟢 low | cat | src/c.ts:3 | finding 3 (low/semgrep) |
+| 🔴 critical | cat | src/a.ts:1 | finding 1 (critical/semgrep) \`id:a2daf1d950d3\` |
+| 🟠 high | cat | src/b.ts:2 | finding 2 (high/semgrep) \`id:3a704d6c6771\` |
+| 🟢 low | cat | src/c.ts:3 | finding 3 (low/semgrep) \`id:d86cda7fd098\` |
 
 **🔧 Trivy (2)**
 | Severity | Category | File | Message |
 |----------|----------|------|----------|
-| 🟡 medium | cat | Dockerfile:4 | finding 4 (medium/trivy) |
-| 🟣 info | cat | Dockerfile:5 | finding 5 (info/trivy) |
+| 🟡 medium | cat | Dockerfile:4 | finding 4 (medium/trivy) \`id:126931fff249\` |
+| 🟣 info | cat | Dockerfile:5 | finding 5 (info/trivy) \`id:e96fdba1988f\` |
 
 **🔧 PMD/CPD (2)**
 | Severity | Category | File | Message |
 |----------|----------|------|----------|
-| 🟢 low | cat | src/d.ts:6 | finding 6 (low/cpd) |
-| 🟢 low | cat | src/e.ts:7 | finding 7 (low/cpd) |
+| 🟢 low | cat | src/d.ts:6 | finding 6 (low/cpd) \`id:0e9744e862d5\` |
+| 🟢 low | cat | src/e.ts:7 | finding 7 (low/cpd) \`id:aa8fb44b6537\` |
 
 **🤖 AI Review (3)**
 | Severity | Category | File | Message |
 |----------|----------|------|----------|
-| 🟠 high | cat | src/f.ts:8 | finding 8 (high/ai) |
-| 🟡 medium | cat | src/g.ts:9 | finding 9 (medium/ai) |
-| 🟡 medium | cat | src/h.ts:10 | finding 10 (medium/ai) |
+| 🟠 high | cat | src/f.ts:8 | finding 8 (high/ai) \`id:78939aa289c4\` |
+| 🟡 medium | cat | src/g.ts:9 | finding 9 (medium/ai) \`id:395dde6c5ad5\` |
+| 🟡 medium | cat | src/h.ts:10 | finding 10 (medium/ai) \`id:7630cb57f51e\` |
 
 ### Static Analysis
 ✅ Tools run: semgrep, trivy, cpd
@@ -1818,7 +1842,7 @@ Found one potential issue in the diff.
 **🤖 AI Review (1)**
 | Severity | Category | File | Message |
 |----------|----------|------|----------|
-| 🟡 medium | best-practice | src/app.ts:1 | Avoid console.log in production code. |
+| 🟡 medium | best-practice | src/app.ts:1 | Avoid console.log in production code. \`id:a55844ef6bd3\` |
 
 ### Files Changed (1)
 🔧 **Core**: \`app.ts\`

@@ -202,6 +202,7 @@ vi.mock('ghagga-core', () => {
     // The real ui/format.ts imports this from ghagga-core (D2) — stub it or
     // formatMarkdownResult throws under this whole-module mock.
     formatBlastRadiusSection: vi.fn().mockReturnValue(''),
+    fingerprintFinding: vi.fn().mockReturnValue('abcdef1234567890'),
     REVIEW_COMMENT_MARKER: '<!-- ghagga-review -->',
     EngramMemoryStorage: { create: vi.fn() },
     buildSarif: vi.fn().mockReturnValue({

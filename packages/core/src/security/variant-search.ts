@@ -316,13 +316,59 @@ function extractCalls(text: string): string[] {
   return calls;
 }
 
+const DANGEROUS_TOKEN_RES: ReadonlyArray<{ token: string; re: RegExp }> = [...DANGEROUS_TOKENS].map(
+  (token) => ({ token, re: new RegExp(`\\b${escapeRegExp(token)}\\b`) }),
+);
+
 function extractDangerousTokens(text: string): string[] {
   const found: string[] = [];
-  for (const token of DANGEROUS_TOKENS) {
-    const re = new RegExp(`\\b${escapeRegExp(token)}\\b`);
+  for (const { token, re } of DANGEROUS_TOKEN_RES) {
+    re.lastIndex = 0;
     if (re.test(text)) found.push(token);
   }
   return found;
+}
+
+/**
+ * Strip comments and string/template literals so a mention such as
+ * `// eval is dangerous` or `'eval'` is not treated as a real call.
+ */
+export function stripCommentsAndStrings(content: string): string {
+  let out = '';
+  let i = 0;
+  while (i < content.length) {
+    const ch = content[i];
+    if (ch === undefined) break;
+    const next = content[i + 1];
+    if (ch === '/' && next === '/') break;
+    if (ch === '#') break;
+    if (ch === '/' && next === '*') {
+      const end = content.indexOf('*/', i + 2);
+      i = end === -1 ? content.length : end + 2;
+      out += ' ';
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      const quote = ch;
+      i += 1;
+      while (i < content.length) {
+        if (content[i] === '\\') {
+          i += 2;
+          continue;
+        }
+        if (content[i] === quote) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      out += ' ';
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
 }
 
 function signaturesFromCode(text: string, kind: VariantSignatureKind): VariantSignature[] {
@@ -439,9 +485,10 @@ export function extractVariantSignatures(
 
   if (sinkLine) pushAll(signaturesFromCode(sinkLine.content, 'sink'));
   if (seedLine) pushAll(signaturesFromCode(seedLine.content, 'helper'));
-  pushAll(
-    signaturesFromMessage(`${findingText(finding.message)}\n${findingText(finding.suggestion)}`),
-  );
+  // Signatures come from the sink, seed line, message, and rule — never
+  // from the suggested fix, which often names the safe replacement
+  // (`execFile`, `jwt.verify`) and would flag valid code as a variant.
+  pushAll(signaturesFromMessage(findingText(finding.message)));
 
   const ruleId = extractRuleId(finding);
   if (ruleId) pushAll(signaturesFromRule(ruleId));
@@ -472,16 +519,31 @@ function relatedFiles(
   return related;
 }
 
-function signatureMatches(content: string, signature: VariantSignature): boolean {
+interface CompiledSignature {
+  signature: VariantSignature;
+  callRe?: RegExp;
+  tokenRe: RegExp;
+}
+
+function compileSignature(signature: VariantSignature): CompiledSignature {
+  const escaped = escapeRegExp(signature.value);
+  return {
+    signature,
+    callRe: signature.match === 'call' ? new RegExp(`\\b${escaped}\\s*\\(`) : undefined,
+    tokenRe: new RegExp(`\\b${escaped}\\b`),
+  };
+}
+
+function signatureMatches(content: string, compiled: CompiledSignature): boolean {
+  const code = stripCommentsAndStrings(content);
+  if (!code.trim()) return false;
+  const { signature, callRe, tokenRe } = compiled;
   if (signature.match === 'call') {
-    const re = new RegExp(`\\b${escapeRegExp(signature.value)}\\s*\\(`);
-    if (re.test(content)) return true;
-    if (isDangerous(signature.value)) {
-      return new RegExp(`\\b${escapeRegExp(signature.value)}\\b`).test(content);
-    }
+    if (callRe?.test(code)) return true;
+    if (isDangerous(signature.value)) return tokenRe.test(code);
     return false;
   }
-  return new RegExp(`\\b${escapeRegExp(signature.value)}\\b`).test(content);
+  return tokenRe.test(code);
 }
 
 function vulnerabilityClassOf(finding: ReviewFinding): VulnerabilityType | undefined {
@@ -517,20 +579,25 @@ function buildVariantFinding(
   const id = `variant-${String(index).padStart(3, '0')}`;
   return {
     id,
-    severity: seed.finding.severity,
+    severity: variantSeverity(),
     category: findingCategory(seed.finding) === 'secrets' ? 'secrets' : 'security',
     vulnerabilityType: seed.vulnerabilityType,
     file: line.file,
     line: line.line,
     location: `${line.file}:${line.line}`,
-    message: `Variant of ${seed.seedLabel} (${vuln}): same ${signature.kind} \`${signature.value}\` also appears in this hunk.`,
-    evidence: `Matched ${signature.kind} ${signature.value} from seed ${seed.seedLabel} (${vuln}).`,
+    message: `Unverified variant of ${seed.seedLabel} (${vuln}): same ${signature.kind} \`${signature.value}\` also appears in this hunk. Needs review.`,
+    evidence: `Matched ${signature.kind} ${signature.value} from seed ${seed.seedLabel} (${vuln}). Heuristic sibling match; not independently confirmed.`,
     suggestion: seed.finding.suggestion,
     source: VARIANT_SEARCH_SOURCE,
     lens: seed.finding.lens,
     groupId: seed.finding.groupId ?? seed.finding.id ?? seed.seedLabel,
     ledgerStatus: FINDING_LEDGER_STATUS.open,
   };
+}
+
+/** Sibling variants never inherit seed severity above medium. */
+function variantSeverity(): ReviewFinding['severity'] {
+  return 'medium';
 }
 
 function orderedScanLines(lines: readonly DiffScanLine[], related: Set<string>): DiffScanLine[] {
@@ -572,6 +639,7 @@ export function appendSecurityVariants(input: VariantSearchInput): ReviewFinding
 
     const signatures = extractVariantSignatures(finding, lines, input.codeIntelResults);
     if (signatures.length === 0) continue;
+    const compiled = signatures.map(compileSignature);
 
     const seed: SeedContext = {
       finding,
@@ -590,11 +658,11 @@ export function appendSecurityVariants(input: VariantSearchInput): ReviewFinding
       if (occupied.has(key)) continue;
       if (line.file === finding.file && line.line === finding.line) continue;
 
-      const matched = signatures.find((signature) => signatureMatches(line.content, signature));
+      const matched = compiled.find((entry) => signatureMatches(line.content, entry));
       if (!matched) continue;
 
       occupied.add(key);
-      variants.push(buildVariantFinding(seed, line, matched, variants.length + 1));
+      variants.push(buildVariantFinding(seed, line, matched.signature, variants.length + 1));
     }
   }
 

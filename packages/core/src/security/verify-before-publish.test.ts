@@ -104,6 +104,24 @@ describe('verifyBeforePublish', () => {
     expect(openFindingsStillFail(results)).toBe(false);
   });
 
+  it('does not fail a review solely because of sibling variants', () => {
+    expect(
+      openFindingsStillFail([
+        finding({
+          source: 'variant-search',
+          severity: 'high',
+          message: 'Unverified variant',
+        }),
+        finding({
+          source: 'variant-search',
+          severity: 'critical',
+          message: 'Unverified variant 2',
+          line: 8,
+        }),
+      ]),
+    ).toBe(false);
+  });
+
   it('still fails when an open critical finding remains', () => {
     const results = verifyBeforePublish([
       finding(),

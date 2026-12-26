@@ -16,12 +16,13 @@
  *   --path <file>       Path to the feedback storage file (default: ~/.ghagga/feedback.jsonl)
  */
 
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Command } from 'commander';
 import type { FindingOutcome } from 'ghagga-core';
 import {
   deriveRules,
+  detectStacks,
   extractNegativePatternsFromDismissal,
   loadFeedback,
   persistNegativePattern,
@@ -44,6 +45,7 @@ export const feedbackCommand = new Command('feedback')
   .option('--model <id>', 'Model that produced the finding', 'unknown')
   .option('--file <path>', 'File path the finding was reported on')
   .option('--reason <text>', 'Optional reason when the finding is rejected')
+  .option('--pattern <text>', 'Human-readable description of the rejected pattern')
   .option('--path <file>', 'Path to feedback storage file')
   .action(
     async (
@@ -56,6 +58,7 @@ export const feedbackCommand = new Command('feedback')
         model: string;
         file?: string;
         reason?: string;
+        pattern?: string;
         path?: string;
       },
     ) => {
@@ -83,15 +86,38 @@ export const feedbackCommand = new Command('feedback')
         );
 
         if (outcome === 'rejected' && opts.category.trim().toLowerCase() === 'security') {
+          const patternText = opts.pattern ?? opts.reason;
+          const stacks = opts.file ? detectStacks([opts.file]) : [];
           const negativePatterns = extractNegativePatternsFromDismissal({
             category: opts.category,
             file: opts.file,
-            pattern: findingHash,
+            pattern: patternText,
             reason: opts.reason ?? 'rejected in feedback',
             source: 'feedback',
+            findingHash,
           });
-          const dbPath = join(getConfigDir(), 'memory.db');
-          if (negativePatterns.length > 0 && existsSync(dbPath)) {
+          const configDir = getConfigDir();
+          const dbPath = join(configDir, 'memory.db');
+          if (negativePatterns.length === 0) {
+            tui.log.warn(
+              'Warning: rejected security feedback was recorded, but no stack pattern was saved.',
+            );
+          } else {
+            if (!existsSync(dbPath)) {
+              mkdirSync(configDir, { recursive: true });
+              tui.log.warn(
+                'Warning: memory.db did not exist yet; initializing it for this dismissal.',
+              );
+            }
+            if (!opts.file) {
+              tui.log.warn(
+                'Warning: --file was not provided; stack-scoped pattern stored under a generic key.',
+              );
+            } else if (stacks.length === 0) {
+              tui.log.warn(
+                `Warning: could not detect a stack from ${opts.file}; stack-scoped pattern stored under a generic key.`,
+              );
+            }
             const storage = await SqliteMemoryStorage.create(dbPath);
             try {
               const project = resolveProjectId(process.cwd());
