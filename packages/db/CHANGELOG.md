@@ -1,5 +1,19 @@
 # ghagga-db
 
+## 3.10.0
+
+### Minor Changes
+
+- 10fc417: Add a conditional `llm` security lens and run OWASP AISVS checks only when a change touches LLM, RAG, or MCP code. Expand the security false-positive corpus with authorization and IDOR cases.
+- 89b2f6e: Add an `openai-compatible` LLM provider that calls any OpenAI-compatible chat API with a base URL, an API key, and a model. `groq` stays as a deprecated alias pinned to the Groq API and `GROQ_API_KEY`.
+- 11113f5: Remember dismissed security false positives per stack and inject a short, stack-filtered prompt block so later reviews of the same stack do not repeat them without distinct exploitability evidence.
+- a668af2: Add typed security lenses (`authz`, `injection`, `csrf`, `race`, `upload`, `jwt`, `ssrf`, `secrets`, `supply-chain`, `ci`, `logic`) that fan-out selects from the diff and stack. Findings keep `category: 'security'` and carry an optional `vulnerabilityType`. Static scanners map deterministic rule ids onto the same taxonomy.
+
+### Patch Changes
+
+- e8e9bf2: Fix confirmed security-review audit findings: keep the general security lens beside typed lenses, stop unverified sibling variants from failing reviews, fence untrusted prompt data, tighten AISVS/suggestion/coverage/CLI dismissal behavior, and surface finding hashes in review output.
+- ea9c45a: Show a compact security-class coverage summary on the PR comment when typed security analysis ran, and ignore `**/dist/**` by default so compiled bundles are not reviewed.
+
 ## 3.9.0
 
 ### Minor Changes

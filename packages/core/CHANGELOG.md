@@ -1,5 +1,23 @@
 # ghagga-core
 
+## 3.10.0
+
+### Minor Changes
+
+- 10fc417: Add a conditional `llm` security lens and run OWASP AISVS checks only when a change touches LLM, RAG, or MCP code. Expand the security false-positive corpus with authorization and IDOR cases.
+- 89b2f6e: Add an `openai-compatible` LLM provider that calls any OpenAI-compatible chat API with a base URL, an API key, and a model. `groq` stays as a deprecated alias pinned to the Groq API and `GROQ_API_KEY`.
+- ea9c45a: Show a compact security-class coverage summary on the PR comment when typed security analysis ran, and ignore `**/dist/**` by default so compiled bundles are not reviewed.
+- 37cbf88: Re-review security suggestions before publish: keep fixes that mitigate the reported vector, and replace incomplete or unsafe patches with a human-review marker without dropping the original finding.
+- b7ee6ba: After a confirmed high or critical security finding, scan the remaining diff hunks for sibling instances of the same sink, helper, or static rule and append capped variant findings.
+- 11113f5: Remember dismissed security false positives per stack and inject a short, stack-filtered prompt block so later reviews of the same stack do not repeat them without distinct exploitability evidence.
+- 13de2ca: Flag production diff hunks that have no corresponding test changes, surface them in the review context and PR summary, and forbid hand-wavy excuses in security review prompts.
+- a668af2: Add typed security lenses (`authz`, `injection`, `csrf`, `race`, `upload`, `jwt`, `ssrf`, `secrets`, `supply-chain`, `ci`, `logic`) that fan-out selects from the diff and stack. Findings keep `category: 'security'` and carry an optional `vulnerabilityType`. Static scanners map deterministic rule ids onto the same taxonomy.
+
+### Patch Changes
+
+- e8e9bf2: Fix confirmed security-review audit findings: keep the general security lens beside typed lenses, stop unverified sibling variants from failing reviews, fence untrusted prompt data, tighten AISVS/suggestion/coverage/CLI dismissal behavior, and surface finding hashes in review output.
+- 52675d1: Add a deterministic security false-positive evaluation suite with FPR and recall thresholds for CI.
+
 ## 3.9.0
 
 ### Minor Changes

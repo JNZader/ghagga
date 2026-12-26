@@ -1,5 +1,25 @@
 # @ghagga/types
 
+## 3.1.0
+
+### Minor Changes
+
+- 89b2f6e: Add an `openai-compatible` LLM provider that calls any OpenAI-compatible chat API with a base URL, an API key, and a model. `groq` stays as a deprecated alias pinned to the Groq API and `GROQ_API_KEY`.
+
+### Patch Changes
+
+- Updated dependencies [10fc417]
+- Updated dependencies [e8e9bf2]
+- Updated dependencies [89b2f6e]
+- Updated dependencies [ea9c45a]
+- Updated dependencies [52675d1]
+- Updated dependencies [37cbf88]
+- Updated dependencies [b7ee6ba]
+- Updated dependencies [11113f5]
+- Updated dependencies [13de2ca]
+- Updated dependencies [a668af2]
+  - ghagga-core@3.10.0
+
 ## 3.0.11
 
 ### Patch Changes
