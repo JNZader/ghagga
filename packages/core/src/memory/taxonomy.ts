@@ -8,13 +8,7 @@
 // ─── Types ──────────────────────────────────────────────────────
 
 export type MemoryCategory =
-  | 'fact'
-  | 'preference'
-  | 'relationship'
-  | 'skill'
-  | 'bug_pattern'
-  | 'decision'
-  | 'constraint';
+  'fact' | 'preference' | 'relationship' | 'skill' | 'bug_pattern' | 'decision' | 'constraint';
 
 export interface TaxonomyTag {
   category: MemoryCategory;

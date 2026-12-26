@@ -118,13 +118,7 @@ const TRIAGE_ALLOWED_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
  * routed to the `issue-analysis` queue, never `enqueueReview`.
  */
 type CommentCommand =
-  | 'review'
-  | 'security'
-  | 'perf'
-  | 'describe'
-  | 'fan-out'
-  | 'triage'
-  | 'explain';
+  'review' | 'security' | 'perf' | 'describe' | 'fan-out' | 'triage' | 'explain';
 
 /** Parsed result from a comment command */
 interface ParsedCommand {

@@ -17,12 +17,7 @@
  * regex-capable language forces a compile error until an extractor exists.
  */
 export type RegexSupportedLanguage =
-  | 'typescript'
-  | 'javascript'
-  | 'python'
-  | 'go'
-  | 'java'
-  | 'rust';
+  'typescript' | 'javascript' | 'python' | 'go' | 'java' | 'rust';
 
 /**
  * Languages only reachable via a SCIP indexer — no regex extractor exists

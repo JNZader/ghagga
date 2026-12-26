@@ -12,12 +12,7 @@ export type { EmbeddingProvider, EmbeddingProviderFactory } from './embed.js';
 // ─── Review Input ───────────────────────────────────────────────
 
 export type ReviewMode =
-  | 'simple'
-  | 'workflow'
-  | 'consensus'
-  | 'diagnostic'
-  | 'fan-out'
-  | 'hybrid-4r';
+  'simple' | 'workflow' | 'consensus' | 'diagnostic' | 'fan-out' | 'hybrid-4r';
 
 /**
  * Supported LLM provider modes.
@@ -377,12 +372,7 @@ export interface Hypothesis {
 // ─── Review Output ──────────────────────────────────────────────
 
 export type ReviewStatus =
-  | 'PASSED'
-  | 'FAILED'
-  | 'NEEDS_HUMAN_REVIEW'
-  | 'SKIPPED'
-  | 'PARTIAL'
-  | 'INCONCLUSIVE';
+  'PASSED' | 'FAILED' | 'NEEDS_HUMAN_REVIEW' | 'SKIPPED' | 'PARTIAL' | 'INCONCLUSIVE';
 export type FindingSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info';
 export type FindingSource = 'ai' | 'semgrep' | 'trivy' | 'cpd' | (string & {});
 
@@ -794,13 +784,7 @@ export const DEFAULT_DECAY_CONFIG: DecayConfig = {
 // ─── Memory Types ───────────────────────────────────────────────
 
 export type ObservationType =
-  | 'decision'
-  | 'pattern'
-  | 'bugfix'
-  | 'learning'
-  | 'architecture'
-  | 'config'
-  | 'discovery';
+  'decision' | 'pattern' | 'bugfix' | 'learning' | 'architecture' | 'config' | 'discovery';
 
 export interface MemoryObservation {
   /** Observation type */

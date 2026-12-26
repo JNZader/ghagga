@@ -32,14 +32,7 @@ export type ToolName =
   | 'sonarqube';
 
 export type ToolCategory =
-  | 'security'
-  | 'quality'
-  | 'secrets'
-  | 'complexity'
-  | 'duplication'
-  | 'sca'
-  | 'docs'
-  | 'linting';
+  'security' | 'quality' | 'secrets' | 'complexity' | 'duplication' | 'sca' | 'docs' | 'linting';
 
 export type ToolTier = 'always-on' | 'auto-detect';
 

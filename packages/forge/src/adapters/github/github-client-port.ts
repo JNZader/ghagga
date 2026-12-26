@@ -35,14 +35,7 @@ export interface GitHubRevisionPinnedSnapshot {
 
 /** Reaction emojis the underlying GitHub client accepts. */
 export type GitHubReactionContent =
-  | '+1'
-  | '-1'
-  | 'laugh'
-  | 'confused'
-  | 'heart'
-  | 'hooray'
-  | 'rocket'
-  | 'eyes';
+  '+1' | '-1' | 'laugh' | 'confused' | 'heart' | 'hooray' | 'rocket' | 'eyes';
 
 /**
  * The set of GitHub client functions the {@link GitHubForgeAdapter} depends on.
