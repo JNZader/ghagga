@@ -18,6 +18,11 @@ import {
 import { analyzeExploitability, analyzeUsage } from '../exploitability/index.js';
 import { rankFindings } from '../ranking/index.js';
 import { recursiveReview } from '../recursive/index.js';
+import {
+  applySecuritySuggestionReReview,
+  degradeSuggestionsForSecurityRegressions,
+  reReviewSecuritySuggestionsWithLlm,
+} from '../security/suggestion-re-review.js';
 import { extractSemanticDiff } from '../semantic-diff/index.js';
 import { runDegradable } from './degrade.js';
 import { resolveGenerateTextFns } from './providers.js';
@@ -225,6 +230,11 @@ export async function enrich(state: PipelineState): Promise<void> {
     });
   }
 
+  // Deterministic security-suggestion re-review before patches are extracted.
+  // Failed fixes are marked for human review so recursive review does not
+  // treat a broken suggestion as an applicable patch.
+  result.findings = applySecuritySuggestionReReview(result.findings);
+
   // ── Step 7.6: Recursive review (optional) ──────────────────────
   if (input.settings.enableRecursiveReview && state.aiEnabled && result.findings.length > 0) {
     emit({ step: 'recursive-review', message: 'Running recursive review on suggested fixes...' });
@@ -262,6 +272,10 @@ export async function enrich(state: PipelineState): Promise<void> {
           // Add regressions to the findings array
           if (report.regressions.length > 0) {
             result.findings = [...result.findings, ...report.regressions];
+            result.findings = degradeSuggestionsForSecurityRegressions(
+              result.findings,
+              report.regressions,
+            );
             emit({
               step: 'recursive-review',
               message: `Recursive review: ${report.regressions.length} regression(s) found in suggested fixes`,
@@ -272,6 +286,13 @@ export async function enrich(state: PipelineState): Promise<void> {
               message: `Recursive review: suggestions validated — ${report.converged ? 'converged' : 'no regressions'} after ${report.iterations} iteration(s)`,
             });
           }
+        }
+
+        if (generateFns[0]) {
+          result.findings = await reReviewSecuritySuggestionsWithLlm(
+            result.findings,
+            generateFns[0],
+          );
         }
       },
     );

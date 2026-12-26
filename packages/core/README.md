@@ -50,6 +50,10 @@ Legacy names (`github`, `openai`, `anthropic`, `google`, `qwen`, and the rest of
 
 > **Tip:** For the CLI, install [`ghagga`](https://www.npmjs.com/package/ghagga).
 
+## Security suggestion re-review
+
+Before a security suggestion is published, the pipeline checks that the fix mitigates the reported vector, does not introduce a known unsafe pattern, and stays structurally coherent. A suggestion that fails is replaced with a human-review marker; the original finding is kept. When recursive review is enabled, an LLM pass can reject a suggestion the deterministic checker kept.
+
 ## Security false-positive evaluation
 
 `pnpm --filter ghagga-core test:security-fp` runs the deterministic security FP corpus. See [docs/security-fp-eval.md](../../docs/security-fp-eval.md) for thresholds and how to add cases.

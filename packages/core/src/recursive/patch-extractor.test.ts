@@ -88,6 +88,22 @@ describe('extractPatches', () => {
     expect(extractPatches(findings)).toEqual([]);
   });
 
+  it('skips suggestions marked for human review after security re-review', () => {
+    const findings: ReviewFinding[] = [
+      {
+        severity: 'high',
+        category: 'security',
+        file: 'src/auth.ts',
+        line: 42,
+        message: 'SQL injection vulnerability',
+        suggestion: 'Needs human review: the suggested security fix did not pass re-review.',
+        source: 'ai',
+      },
+    ];
+
+    expect(extractPatches(findings)).toEqual([]);
+  });
+
   it('skips findings with whitespace-only suggestions', () => {
     const findings: ReviewFinding[] = [
       {
