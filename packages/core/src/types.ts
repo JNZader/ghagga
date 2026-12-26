@@ -467,6 +467,16 @@ export interface ReviewResult {
   untestedHunks?: import('./diff/untested-hunks.js').UntestedHunkReport;
 
   /**
+   * Per-class security coverage over the vulnerability taxonomy.
+   * Attached in finalize when at least one class applied to the diff, a
+   * typed security lens ran, or a typed finding was produced. Absent on
+   * trivial reviews so comments stay unchanged.
+   *
+   * Consumed by `formatReviewComment` for the security-coverage section.
+   */
+  securityCoverage?: import('./security/security-coverage.js').SecurityCoverageReport;
+
+  /**
    * Pipeline steps that failed but were gracefully degraded. Present whenever
    * at least one TRACKED step degraded, REGARDLESS of status — a FAILED or
    * NEEDS_HUMAN_REVIEW review with degraded steps carries it too (only a
@@ -1164,6 +1174,7 @@ export const DEFAULT_SETTINGS: ReviewSettings = {
     'Cargo.lock',
     'poetry.lock',
     'go.sum',
+    '**/dist/**',
   ],
   reviewLevel: 'normal',
   enabledTools: [],

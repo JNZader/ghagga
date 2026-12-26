@@ -31,6 +31,7 @@ describe('DEFAULT_REPO_SETTINGS', () => {
       '.gitignore',
       'LICENSE',
       '*.lock',
+      '**/dist/**',
     ]);
   });
 });

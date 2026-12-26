@@ -273,6 +273,7 @@ export {
   formatBlastRadiusSection,
   formatFileCategorySummary,
   formatReviewComment,
+  formatSecurityCoverageSection,
   formatUntestedHunksSection,
   REVIEW_COMMENT_MARKER,
   SEVERITY_EMOJI,
@@ -348,6 +349,18 @@ export {
   mapSemgrepCheckId,
   mapZizmorRuleId,
 } from './security/map-static-vulnerability.js';
+export type {
+  CollectSecurityCoverageInput,
+  SecurityClassCoverage,
+  SecurityCoverageReport,
+  SecurityCoverageStatus,
+  SecurityCoverageVia,
+  SecurityOmitReason,
+} from './security/security-coverage.js';
+export {
+  collectSecurityCoverage,
+  shouldRenderSecurityCoverage,
+} from './security/security-coverage.js';
 export type { VulnerabilityLensSelectionInput } from './security/select-vulnerability-lenses.js';
 export {
   expandSecurityLensNames,

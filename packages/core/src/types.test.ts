@@ -41,6 +41,7 @@ describe('DEFAULT_SETTINGS', () => {
     expect(DEFAULT_SETTINGS.ignorePatterns).toContain('Cargo.lock');
     expect(DEFAULT_SETTINGS.ignorePatterns).toContain('poetry.lock');
     expect(DEFAULT_SETTINGS.ignorePatterns).toContain('go.sum');
+    expect(DEFAULT_SETTINGS.ignorePatterns).toContain('**/dist/**');
   });
 });
 
