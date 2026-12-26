@@ -147453,7 +147453,7 @@ var NEGATIVE_PATTERN_KIND = "negative_pattern";
 var MAX_NEGATIVE_PATTERN_ENTRIES = 8;
 var MAX_NEGATIVE_PATTERN_TOKENS = 400;
 var LIST_LIMIT = 50;
-var SECURITY_CATEGORIES = /* @__PURE__ */ new Set(["security", "secrets", "dependency-vulnerability"]);
+var SECURITY_CATEGORIES2 = /* @__PURE__ */ new Set(["security", "secrets", "dependency-vulnerability"]);
 var MAX_REASON_LENGTH = 160;
 var MAX_PATTERN_LENGTH = 120;
 function normalizeToken(value) {
@@ -147472,7 +147472,7 @@ function hashKey(value) {
 }
 function isSecurityFinding(finding) {
   const category = finding.category.trim().toLowerCase();
-  return SECURITY_CATEGORIES.has(category) || finding.vulnerabilityType != null;
+  return SECURITY_CATEGORIES2.has(category) || finding.vulnerabilityType != null;
 }
 function isDismissedSecurityFinding(finding) {
   if (!isSecurityFinding(finding))
@@ -148230,7 +148230,7 @@ function findingText(value) {
 function findingCategory(finding) {
   return findingText(finding.category).trim().toLowerCase();
 }
-function isSecurityFinding(finding) {
+function isSecurityFinding2(finding) {
   const category = findingCategory(finding);
   if (category === "dependency-vulnerability")
     return false;
@@ -148245,7 +148245,7 @@ function isSecurityFinding(finding) {
 function isConfirmedSeed(finding) {
   if (!isHighOrCritical(finding))
     return false;
-  if (!isSecurityFinding(finding))
+  if (!isSecurityFinding2(finding))
     return false;
   if (finding.ledgerStatus === FINDING_LEDGER_STATUS.refuted)
     return false;
@@ -148484,7 +148484,7 @@ function signatureMatches(content, signature) {
   }
   return new RegExp(`\\b${escapeRegExp(signature.value)}\\b`).test(content);
 }
-function vulnerabilityClassOf(finding) {
+function vulnerabilityClassOf2(finding) {
   if (finding.vulnerabilityType)
     return finding.vulnerabilityType;
   if (typeof finding.category !== "string" || typeof finding.message !== "string") {
@@ -148570,7 +148570,7 @@ function appendSecurityVariants(input2) {
     const seed = {
       finding,
       signatures,
-      vulnerabilityType: vulnerabilityClassOf(finding),
+      vulnerabilityType: vulnerabilityClassOf2(finding),
       seedLabel: seedLabelOf(finding)
     };
     const related = relatedFiles(findingText(finding.file), input2.codeIntelResults);
