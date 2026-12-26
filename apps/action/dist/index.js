@@ -38396,13 +38396,13 @@ var require_lookup = __commonJS({
       let current = import_node_path8.default.resolve(cwd);
       while (true) {
         directories.push(current);
-        const marker6 = await getProjectRootMarker(current);
-        if (marker6) {
+        const marker7 = await getProjectRootMarker(current);
+        if (marker7) {
           return {
             directories,
             stoppedAt: current,
             stopReason: "project-root-marker",
-            markerPath: marker6.path
+            markerPath: marker7.path
           };
         }
         const parent = import_node_path8.default.dirname(current);
@@ -77412,12 +77412,12 @@ var AvroReader = class {
       this._itemsRemainingInBlock--;
       this._objectIndex++;
       if (this._itemsRemainingInBlock === 0) {
-        const marker6 = await AvroParser.readFixedBytes(this._dataStream, AVRO_SYNC_MARKER_SIZE, {
+        const marker7 = await AvroParser.readFixedBytes(this._dataStream, AVRO_SYNC_MARKER_SIZE, {
           abortSignal: options.abortSignal
         });
         this._blockOffset = this._initialBlockOffset + this._dataStream.position;
         this._objectIndex = 0;
-        if (!arraysEqual(this._syncMarker, marker6)) {
+        if (!arraysEqual(this._syncMarker, marker7)) {
           throw new Error("Stream is not a valid Avro file.");
         }
         try {
@@ -80833,7 +80833,7 @@ var PageBlobClient = class _PageBlobClient extends BlobClient {
    * @param marker - A string value that identifies the portion of the list to be returned with the next list operation.
    * @param options - Options to PageBlob Get Page Ranges Segment operation.
    */
-  async listPageRangesSegment(offset = 0, count, marker6, options = {}) {
+  async listPageRangesSegment(offset = 0, count, marker7, options = {}) {
     return tracingClient.withSpan("PageBlobClient-getPageRangesSegment", options, async (updatedOptions) => {
       return assertResponse(await this.pageBlobContext.getPageRanges({
         abortSignal: options.abortSignal,
@@ -80843,7 +80843,7 @@ var PageBlobClient = class _PageBlobClient extends BlobClient {
           ifTags: options.conditions?.tagConditions
         },
         range: rangeToString({ offset, count }),
-        marker: marker6,
+        marker: marker7,
         maxPageSize: options.maxPageSize,
         tracingOptions: updatedOptions.tracingOptions
       }));
@@ -80863,14 +80863,14 @@ var PageBlobClient = class _PageBlobClient extends BlobClient {
    *                          items. The marker value is opaque to the client.
    * @param options - Options to List Page Ranges operation.
    */
-  async *listPageRangeItemSegments(offset = 0, count, marker6, options = {}) {
+  async *listPageRangeItemSegments(offset = 0, count, marker7, options = {}) {
     let getPageRangeItemSegmentsResponse;
-    if (!!marker6 || marker6 === void 0) {
+    if (!!marker7 || marker7 === void 0) {
       do {
-        getPageRangeItemSegmentsResponse = await this.listPageRangesSegment(offset, count, marker6, options);
-        marker6 = getPageRangeItemSegmentsResponse.continuationToken;
+        getPageRangeItemSegmentsResponse = await this.listPageRangesSegment(offset, count, marker7, options);
+        marker7 = getPageRangeItemSegmentsResponse.continuationToken;
         yield await getPageRangeItemSegmentsResponse;
-      } while (marker6);
+      } while (marker7);
     }
   }
   /**
@@ -80881,8 +80881,8 @@ var PageBlobClient = class _PageBlobClient extends BlobClient {
    * @param options - Options to List Page Ranges operation.
    */
   async *listPageRangeItems(offset = 0, count, options = {}) {
-    let marker6;
-    for await (const getPageRangesSegment of this.listPageRangeItemSegments(offset, count, marker6, options)) {
+    let marker7;
+    for await (const getPageRangesSegment of this.listPageRangeItemSegments(offset, count, marker7, options)) {
       yield* ExtractPageRangeInfoItems(getPageRangesSegment);
     }
   }
@@ -81026,7 +81026,7 @@ var PageBlobClient = class _PageBlobClient extends BlobClient {
    * @param marker - A string value that identifies the portion of the get to be returned with the next get operation.
    * @param options - Options to the Page Blob Get Page Ranges Diff operation.
    */
-  async listPageRangesDiffSegment(offset, count, prevSnapshotOrUrl, marker6, options = {}) {
+  async listPageRangesDiffSegment(offset, count, prevSnapshotOrUrl, marker7, options = {}) {
     return tracingClient.withSpan("PageBlobClient-getPageRangesDiffSegment", options, async (updatedOptions) => {
       return assertResponse(await this.pageBlobContext.getPageRangesDiff({
         abortSignal: options?.abortSignal,
@@ -81040,7 +81040,7 @@ var PageBlobClient = class _PageBlobClient extends BlobClient {
           offset,
           count
         }),
-        marker: marker6,
+        marker: marker7,
         maxPageSize: options?.maxPageSize,
         tracingOptions: updatedOptions.tracingOptions
       }));
@@ -81062,14 +81062,14 @@ var PageBlobClient = class _PageBlobClient extends BlobClient {
    *                          items. The marker value is opaque to the client.
    * @param options - Options to the Page Blob Get Page Ranges Diff operation.
    */
-  async *listPageRangeDiffItemSegments(offset, count, prevSnapshotOrUrl, marker6, options) {
+  async *listPageRangeDiffItemSegments(offset, count, prevSnapshotOrUrl, marker7, options) {
     let getPageRangeItemSegmentsResponse;
-    if (!!marker6 || marker6 === void 0) {
+    if (!!marker7 || marker7 === void 0) {
       do {
-        getPageRangeItemSegmentsResponse = await this.listPageRangesDiffSegment(offset, count, prevSnapshotOrUrl, marker6, options);
-        marker6 = getPageRangeItemSegmentsResponse.continuationToken;
+        getPageRangeItemSegmentsResponse = await this.listPageRangesDiffSegment(offset, count, prevSnapshotOrUrl, marker7, options);
+        marker7 = getPageRangeItemSegmentsResponse.continuationToken;
         yield await getPageRangeItemSegmentsResponse;
-      } while (marker6);
+      } while (marker7);
     }
   }
   /**
@@ -81081,8 +81081,8 @@ var PageBlobClient = class _PageBlobClient extends BlobClient {
    * @param options - Options to the Page Blob Get Page Ranges Diff operation.
    */
   async *listPageRangeDiffItems(offset, count, prevSnapshotOrUrl, options) {
-    let marker6;
-    for await (const getPageRangesSegment of this.listPageRangeDiffItemSegments(offset, count, prevSnapshotOrUrl, marker6, options)) {
+    let marker7;
+    for await (const getPageRangesSegment of this.listPageRangeDiffItemSegments(offset, count, prevSnapshotOrUrl, marker7, options)) {
       yield* ExtractPageRangeInfoItems(getPageRangesSegment);
     }
   }
@@ -88101,13 +88101,13 @@ function scanContent(filePath, content, symbolPatterns, results) {
       continue;
     }
     const cleanLine = line.startsWith("+") || line.startsWith("-") ? line.slice(1) : line;
-    for (const { symbol: symbol8, regex } of symbolPatterns) {
+    for (const { symbol: symbol7, regex } of symbolPatterns) {
       regex.lastIndex = 0;
       if (regex.test(cleanLine)) {
         results.push({
           file: filePath,
           line: i3 + 1,
-          symbol: symbol8,
+          symbol: symbol7,
           context: cleanLine.trim().slice(0, 120)
         });
       }
@@ -88355,19 +88355,19 @@ function detectSymbolCalls(content, symbols) {
     return [];
   const stripped = content.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/#.*$/gm, "");
   const called = [];
-  for (const symbol8 of symbols) {
-    if (symbol8.endsWith(".*")) {
-      const ns = symbol8.slice(0, -2);
+  for (const symbol7 of symbols) {
+    if (symbol7.endsWith(".*")) {
+      const ns = symbol7.slice(0, -2);
       const nsPattern = new RegExp(`\\b${escapeRegex2(ns)}\\s*\\.\\s*\\w+`, "g");
       if (nsPattern.test(stripped)) {
-        called.push(symbol8);
+        called.push(symbol7);
       }
       continue;
     }
-    const callPattern = new RegExp(`\\b${escapeRegex2(symbol8)}\\s*[.([:\`]`, "g");
-    const refPattern = new RegExp(`[,(]\\s*${escapeRegex2(symbol8)}\\s*[,)]`, "g");
+    const callPattern = new RegExp(`\\b${escapeRegex2(symbol7)}\\s*[.([:\`]`, "g");
+    const refPattern = new RegExp(`[,(]\\s*${escapeRegex2(symbol7)}\\s*[,)]`, "g");
     if (callPattern.test(stripped) || refPattern.test(stripped)) {
-      called.push(symbol8);
+      called.push(symbol7);
     }
   }
   return called;
@@ -109259,8 +109259,8 @@ var BOUNDARY_MARKERS = [
 ];
 function defangMarkers(content, markers, defangCodeFence) {
   let out2 = content;
-  for (const marker6 of markers) {
-    out2 = out2.replace(new RegExp(`</${marker6}>`, "gi"), `\u2039/${marker6}\u203A`).replace(new RegExp(`<${marker6}`, "gi"), `\u2039${marker6}`);
+  for (const marker7 of markers) {
+    out2 = out2.replace(new RegExp(`</${marker7}>`, "gi"), `\u2039/${marker7}\u203A`).replace(new RegExp(`<${marker7}`, "gi"), `\u2039${marker7}`);
   }
   if (defangCodeFence) {
     out2 = out2.replace(/`{3,}/g, (m2) => "\uFF40".repeat(m2.length));
@@ -109272,9 +109272,9 @@ function sanitizeUntrusted(content) {
   const capped = capUntrusted(content);
   return defangMarkers(capped, [...BOUNDARY_MARKERS], false);
 }
-function sanitizeForMarker(content, marker6, hasInnerCodeFence) {
+function sanitizeForMarker(content, marker7, hasInnerCodeFence) {
   const capped = capUntrusted(content);
-  void marker6;
+  void marker7;
   return defangMarkers(capped, [...BOUNDARY_MARKERS], hasInnerCodeFence);
 }
 function wrapUntrusted(label, content) {
@@ -110632,8 +110632,8 @@ var AISDKError = class AISDKError2 extends Error {
   static isInstance(error63) {
     return AISDKError2.hasMarker(error63, marker$18);
   }
-  static hasMarker(error63, marker6) {
-    const markerSymbol = Symbol.for(marker6);
+  static hasMarker(error63, marker7) {
+    const markerSymbol = Symbol.for(marker7);
     return error63 != null && typeof error63 === "object" && markerSymbol in error63 && typeof error63[markerSymbol] === "boolean" && error63[markerSymbol] === true;
   }
 };
@@ -110911,11 +110911,10 @@ function isJSONObject(value) {
   return value != null && typeof value === "object" && Object.entries(value).every(([key, val]) => typeof key === "string" && (val === void 0 || isJSONValue(val)));
 }
 
-// ../../node_modules/.pnpm/@ai-sdk+provider-utils@5.0.99_zod@4.6.7/node_modules/@ai-sdk/provider-utils/dist/utils-fd1e595d.js
+// ../../node_modules/.pnpm/@ai-sdk+provider-utils@5.0.97_zod@4.6.7/node_modules/@ai-sdk/provider-utils/dist/utils-gP4PPmxe.js
 function asArray(value) {
   return value === void 0 ? [] : Array.isArray(value) ? value : [value];
 }
-var ASYNC_TOOL_EXECUTION = /* @__PURE__ */ Symbol.for("vercel.ai.tool.asyncToolExecution");
 function combineHeaders(...headers) {
   const combinedHeaders = {};
   for (const currentHeaders of headers) if (currentHeaders != null) Object.assign(combinedHeaders, currentHeaders);
@@ -111260,7 +111259,7 @@ function handleFetchError({ error: error63, url: url4, requestBodyValues }) {
   }
   return error63;
 }
-var VERSION7 = "5.0.99";
+var VERSION7 = "5.0.97";
 function normalizeHeaders(headers) {
   if (headers == null) return {};
   const normalized = {};
@@ -113350,7 +113349,7 @@ var EventSourceParserStream = class extends TransformStream {
   }
 };
 
-// ../../node_modules/.pnpm/@ai-sdk+provider-utils@5.0.99_zod@4.6.7/node_modules/@ai-sdk/provider-utils/dist/validate-5f20661f.js
+// ../../node_modules/.pnpm/@ai-sdk+provider-utils@5.0.97_zod@4.6.7/node_modules/@ai-sdk/provider-utils/dist/validate-ULTDlOKk.js
 var schemaSymbol = /* @__PURE__ */ Symbol.for("vercel.ai.schema");
 function lazySchema(createSchema) {
   let schema;
@@ -113577,7 +113576,7 @@ async function resolveProviderOptions({ providerOptions, namespaces, resolution,
   };
 }
 
-// ../../node_modules/.pnpm/@ai-sdk+provider-utils@5.0.99_zod@4.6.7/node_modules/@ai-sdk/provider-utils/dist/schema-ba7249aa.js
+// ../../node_modules/.pnpm/@ai-sdk+provider-utils@5.0.97_zod@4.6.7/node_modules/@ai-sdk/provider-utils/dist/schema-DYfCsyVm.js
 function addAdditionalPropertiesToJsonSchema(jsonSchema2) {
   if (jsonSchema2.type === "object" || Array.isArray(jsonSchema2.type) && jsonSchema2.type.includes("object")) {
     const { additionalProperties } = jsonSchema2;
@@ -115069,7 +115068,7 @@ var createStatusCodeErrorResponseHandler = () => async ({ response, url: url4, r
 var WORKFLOW_SERIALIZE = /* @__PURE__ */ Symbol.for("workflow-serialize");
 var WORKFLOW_DESERIALIZE = /* @__PURE__ */ Symbol.for("workflow-deserialize");
 
-// ../../node_modules/.pnpm/@ai-sdk+openai-compatible@3.0.112_zod@4.6.7/node_modules/@ai-sdk/openai-compatible/dist/index.js
+// ../../node_modules/.pnpm/@ai-sdk+openai-compatible@3.0.110_zod@4.6.7/node_modules/@ai-sdk/openai-compatible/dist/index.js
 var openaiCompatibleProviderOptions = {
   language: {
     user: { description: "A unique identifier representing your end-user, which can help providers to monitor and detect abuse." },
@@ -116689,7 +116688,7 @@ async function fileToBlob(file2, fetch3) {
   const data = file2.data instanceof Uint8Array ? file2.data : convertBase64ToUint8Array(file2.data);
   return new Blob([data], { type: file2.mediaType });
 }
-var VERSION8 = "3.0.112";
+var VERSION8 = "3.0.110";
 function createOpenAICompatible(options) {
   const baseURL = withoutTrailingSlash(options.baseURL);
   const providerName = options.name;
@@ -116737,32 +116736,715 @@ function createOpenAICompatible(options) {
   return provider;
 }
 
-// ../../node_modules/.pnpm/@ai-sdk+gateway@4.0.180_zod@4.6.7/node_modules/@ai-sdk/gateway/dist/gateway-realtime-auth.js
-var GATEWAY_REALTIME_SUBPROTOCOL = "ai-gateway-realtime.v1";
-var GATEWAY_TRANSCRIPTION_SUBPROTOCOL = "ai-gateway-transcription.v1";
-var GATEWAY_SPEECH_SUBPROTOCOL = "ai-gateway-speech.v1";
-var GATEWAY_AUTH_SUBPROTOCOL_PREFIX = "ai-gateway-auth.";
-var GATEWAY_TEAM_SUBPROTOCOL_PREFIX = "ai-gateway-team.";
-function getGatewayRealtimeProtocols(token, options) {
-  return buildGatewayProtocols(GATEWAY_REALTIME_SUBPROTOCOL, token, options);
+// ../../node_modules/.pnpm/ai@7.1.16_zod@4.6.7/node_modules/ai/dist/helpers-BEJBLoQw.js
+var name$19 = "AI_InvalidArgumentError";
+var marker$192 = `vercel.ai.error.${name$19}`;
+var symbol$192 = Symbol.for(marker$192);
+var InvalidArgumentError2 = class extends AISDKError {
+  constructor({ parameter, value, message }) {
+    super({
+      name: name$19,
+      message: `Invalid argument for parameter ${parameter}: ${message}`
+    });
+    this[symbol$192] = true;
+    this.parameter = parameter;
+    this.value = value;
+  }
+  static isInstance(error63) {
+    return AISDKError.hasMarker(error63, marker$192);
+  }
+};
+var name$182 = "AI_InvalidStreamPartError";
+var marker$182 = `vercel.ai.error.${name$182}`;
+var symbol$182 = Symbol.for(marker$182);
+var name$172 = "AI_InvalidToolApprovalError";
+var marker$172 = `vercel.ai.error.${name$172}`;
+var symbol$172 = Symbol.for(marker$172);
+var InvalidToolApprovalError = class extends AISDKError {
+  constructor({ approvalId }) {
+    super({
+      name: name$172,
+      message: `Tool approval response references unknown approvalId: "${approvalId}". No matching tool-approval-request found in message history.`
+    });
+    this[symbol$172] = true;
+    this.approvalId = approvalId;
+  }
+  static isInstance(error63) {
+    return AISDKError.hasMarker(error63, marker$172);
+  }
+};
+var name$162 = "AI_InvalidToolApprovalSignatureError";
+var marker$162 = `vercel.ai.error.${name$162}`;
+var symbol$162 = Symbol.for(marker$162);
+var InvalidToolApprovalSignatureError = class extends AISDKError {
+  constructor({ approvalId, toolCallId, reason }) {
+    super({
+      name: name$162,
+      message: `Tool approval signature verification failed for approval "${approvalId}" (tool call "${toolCallId}"): ${reason}`
+    });
+    this[symbol$162] = true;
+    this.approvalId = approvalId;
+    this.toolCallId = toolCallId;
+  }
+  static isInstance(error63) {
+    return AISDKError.hasMarker(error63, marker$162);
+  }
+};
+var name$152 = "AI_InvalidToolInputError";
+var marker$152 = `vercel.ai.error.${name$152}`;
+var symbol$152 = Symbol.for(marker$152);
+var InvalidToolInputError = class extends AISDKError {
+  constructor({ toolInput, toolName, cause, message = `Invalid input for tool ${toolName}: ${getErrorMessage2(cause)}` }) {
+    super({
+      name: name$152,
+      message,
+      cause
+    });
+    this[symbol$152] = true;
+    this.toolInput = toolInput;
+    this.toolName = toolName;
+  }
+  static isInstance(error63) {
+    return AISDKError.hasMarker(error63, marker$152);
+  }
+};
+var name$142 = "AI_ToolCallNotFoundForApprovalError";
+var marker$142 = `vercel.ai.error.${name$142}`;
+var symbol$142 = Symbol.for(marker$142);
+var ToolCallNotFoundForApprovalError = class extends AISDKError {
+  constructor({ toolCallId, approvalId }) {
+    super({
+      name: name$142,
+      message: `Tool call "${toolCallId}" not found for approval request "${approvalId}".`
+    });
+    this[symbol$142] = true;
+    this.toolCallId = toolCallId;
+    this.approvalId = approvalId;
+  }
+  static isInstance(error63) {
+    return AISDKError.hasMarker(error63, marker$142);
+  }
+};
+var name$132 = "AI_MissingToolResultsError";
+var marker$132 = `vercel.ai.error.${name$132}`;
+var symbol$132 = Symbol.for(marker$132);
+var MissingToolResultsError = class extends AISDKError {
+  constructor({ toolCallIds }) {
+    super({
+      name: name$132,
+      message: `Tool result${toolCallIds.length > 1 ? "s are" : " is"} missing for tool call${toolCallIds.length > 1 ? "s" : ""} ${toolCallIds.join(", ")}.`
+    });
+    this[symbol$132] = true;
+    this.toolCallIds = toolCallIds;
+  }
+  static isInstance(error63) {
+    return AISDKError.hasMarker(error63, marker$132);
+  }
+};
+var name$122 = "AI_NoImageGeneratedError";
+var marker$122 = `vercel.ai.error.${name$122}`;
+var symbol$122 = Symbol.for(marker$122);
+var name$112 = "AI_NoObjectGeneratedError";
+var marker$112 = `vercel.ai.error.${name$112}`;
+var symbol$112 = Symbol.for(marker$112);
+var name$102 = "AI_NoOutputGeneratedError";
+var marker$102 = `vercel.ai.error.${name$102}`;
+var symbol$102 = Symbol.for(marker$102);
+var NoOutputGeneratedError = class extends AISDKError {
+  constructor({ message = "No output generated.", cause } = {}) {
+    super({
+      name: name$102,
+      message,
+      cause
+    });
+    this[symbol$102] = true;
+  }
+  static isInstance(error63) {
+    return AISDKError.hasMarker(error63, marker$102);
+  }
+};
+var name$92 = "AI_NoSpeechGeneratedError";
+var marker$92 = `vercel.ai.error.${name$92}`;
+var symbol$92 = Symbol.for(marker$92);
+var name$82 = "AI_NoTranscriptGeneratedError";
+var marker$82 = `vercel.ai.error.${name$82}`;
+var symbol$82 = Symbol.for(marker$82);
+var name$72 = "AI_NoTranslationGeneratedError";
+var marker$72 = `vercel.ai.error.${name$72}`;
+var symbol$72 = Symbol.for(marker$72);
+var name$62 = "AI_NoVideoGeneratedError";
+var marker$62 = `vercel.ai.error.${name$62}`;
+var symbol$62 = Symbol.for(marker$62);
+var name$52 = "AI_NoSuchToolError";
+var marker$52 = `vercel.ai.error.${name$52}`;
+var symbol$52 = Symbol.for(marker$52);
+var NoSuchToolError = class extends AISDKError {
+  constructor({ toolName, availableTools, message = `Model tried to call unavailable tool '${toolName}'. ${availableTools === void 0 ? "No tools are available." : `Available tools: ${availableTools.join(", ")}.`}` }) {
+    super({
+      name: name$52,
+      message
+    });
+    this[symbol$52] = true;
+    this.toolName = toolName;
+    this.availableTools = availableTools;
+  }
+  static isInstance(error63) {
+    return AISDKError.hasMarker(error63, marker$52);
+  }
+};
+var name$42 = "AI_StreamProviderError";
+var marker$42 = `vercel.ai.error.${name$42}`;
+var symbol$42 = Symbol.for(marker$42);
+var name$32 = "AI_ToolCallRepairError";
+var marker$32 = `vercel.ai.error.${name$32}`;
+var symbol$32 = Symbol.for(marker$32);
+var ToolCallRepairError = class extends AISDKError {
+  constructor({ cause, originalError, message = `Error repairing tool call: ${getErrorMessage2(cause)}` }) {
+    super({
+      name: name$32,
+      message,
+      cause
+    });
+    this[symbol$32] = true;
+    this.originalError = originalError;
+  }
+  static isInstance(error63) {
+    return AISDKError.hasMarker(error63, marker$32);
+  }
+};
+var name$22 = "AI_ToolChoiceViolationError";
+var marker$23 = `vercel.ai.error.${name$22}`;
+var symbol$22 = Symbol.for(marker$23);
+var ToolChoiceViolationError = class extends AISDKError {
+  constructor({ toolChoice, finishReason, provider, modelId, content, message = toolChoice.type === "none" ? "Model response contained a tool call even though tool choice was none." : toolChoice.type === "required" ? "Model response did not contain a tool call even though tool choice was required." : `Model response did not contain a call to the required tool '${toolChoice.toolName}'.` }) {
+    super({
+      name: name$22,
+      message
+    });
+    this[symbol$22] = true;
+    this.toolChoice = toolChoice;
+    this.finishReason = finishReason;
+    this.provider = provider;
+    this.modelId = modelId;
+    this.content = content;
+  }
+  static isInstance(error63) {
+    return AISDKError.hasMarker(error63, marker$23);
+  }
+};
+var UnsupportedModelVersionError = class extends AISDKError {
+  constructor(options) {
+    super({
+      name: "AI_UnsupportedModelVersionError",
+      message: `Unsupported model version ${options.version} for provider "${options.provider}" and model "${options.modelId}". AI SDK 5 only supports models that implement specification version "v2".`
+    });
+    this.version = options.version;
+    this.provider = options.provider;
+    this.modelId = options.modelId;
+  }
+};
+var name$110 = "AI_UIMessageStreamError";
+var marker$110 = `vercel.ai.error.${name$110}`;
+var symbol$110 = Symbol.for(marker$110);
+var name4 = "AI_RetryError";
+var marker4 = `vercel.ai.error.${name4}`;
+var symbol4 = Symbol.for(marker4);
+var RetryError = class extends AISDKError {
+  constructor({ message, reason, errors }) {
+    super({
+      name: name4,
+      message
+    });
+    this[symbol4] = true;
+    this.reason = reason;
+    this.errors = errors;
+    this.lastError = errors[errors.length - 1];
+  }
+  static isInstance(error63) {
+    return AISDKError.hasMarker(error63, marker4);
+  }
+};
+async function notify(options) {
+  await Promise.all(asArray(options.callbacks).map(async (callback) => {
+    try {
+      await callback?.(options.event);
+    } catch {
+    }
+  }));
 }
-function getGatewayTranscriptionProtocols(token, options) {
-  return buildGatewayProtocols(GATEWAY_TRANSCRIPTION_SUBPROTOCOL, token, options);
+var deprecationCodes = /* @__PURE__ */ new Map([
+  ["generateObject", "AISDK_DEP_GENERATE_OBJECT"],
+  ["streamObject", "AISDK_DEP_STREAM_OBJECT"],
+  ["experimental_generateSpeech", "AISDK_DEP_EXPERIMENTAL_GENERATE_SPEECH"],
+  ["experimental_transcribe", "AISDK_DEP_EXPERIMENTAL_TRANSCRIBE"],
+  ["experimental_streamTranscribe", "AISDK_DEP_EXPERIMENTAL_STREAM_TRANSCRIBE"],
+  ["experimental_streamTranslate", "AISDK_DEP_EXPERIMENTAL_STREAM_TRANSLATE"],
+  ['"image" content part', "AISDK_DEP_IMAGE_CONTENT_PART"],
+  ['"tool-result" content of type "file-data"', "AISDK_DEP_TOOL_RESULT_FILE_DATA"],
+  ['"tool-result" content of type "file-url"', "AISDK_DEP_TOOL_RESULT_FILE_URL"],
+  ['"tool-result" content of type "file-id"', "AISDK_DEP_TOOL_RESULT_FILE_ID"],
+  ['"tool-result" content of type "file-reference"', "AISDK_DEP_TOOL_RESULT_FILE_REFERENCE"],
+  ['"tool-result" content of type "image-data"', "AISDK_DEP_TOOL_RESULT_IMAGE_DATA"],
+  ['"tool-result" content of type "image-url"', "AISDK_DEP_TOOL_RESULT_IMAGE_URL"],
+  ['"tool-result" content of type "image-file-id"', "AISDK_DEP_TOOL_RESULT_IMAGE_FILE_ID"],
+  ['"tool-result" content of type "image-file-reference"', "AISDK_DEP_TOOL_RESULT_IMAGE_FILE_REFERENCE"],
+  ["rawInput in output-error UI message parts", "AISDK_DEP_UI_MESSAGE_RAW_INPUT"]
+]);
+function encodeCodePart(value) {
+  return value.replace(/[^a-zA-Z0-9]/g, (character) => `_${character.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`);
 }
-function getGatewaySpeechProtocols(token, options) {
-  return buildGatewayProtocols(GATEWAY_SPEECH_SUBPROTOCOL, token, options);
+function getDeprecationCode({ setting, provider }) {
+  if (provider == null) return deprecationCodes.get(setting) ?? `AISDK_DEP_SETTING_${encodeCodePart(setting)}`;
+  return `AISDK_DEP_PROVIDER_${encodeCodePart(provider)}__${encodeCodePart(setting)}`;
 }
-function buildGatewayProtocols(marker6, token, options) {
-  const protocols = [marker6, `${GATEWAY_AUTH_SUBPROTOCOL_PREFIX}${token}`];
-  if (options?.teamIdOrSlug) protocols.push(`${GATEWAY_TEAM_SUBPROTOCOL_PREFIX}${encodeSubprotocolValue(options.teamIdOrSlug)}`);
-  return protocols;
+function formatWarning({ warning: warning2, provider, model }) {
+  const prefix2 = `AI SDK Warning${provider != null && model != null ? ` (${provider} / ${model})` : ""}:`;
+  switch (warning2.type) {
+    case "unsupported": {
+      let message = `${prefix2} The feature "${warning2.feature}" is not supported.`;
+      if (warning2.details) message += ` ${warning2.details}`;
+      return message;
+    }
+    case "compatibility": {
+      let message = `${prefix2} The feature "${warning2.feature}" is used in a compatibility mode.`;
+      if (warning2.details) message += ` ${warning2.details}`;
+      return message;
+    }
+    case "deprecated":
+      return `${prefix2} Deprecated: "${warning2.setting}". ${warning2.message}`;
+    case "other":
+      return `${prefix2} ${warning2.message}`;
+    default:
+      return `${prefix2} ${JSON.stringify(warning2, null, 2)}`;
+  }
 }
-function encodeSubprotocolValue(value) {
-  const bytes = new TextEncoder().encode(value);
-  let binary2 = "";
-  for (const byte of bytes) binary2 += String.fromCharCode(byte);
-  return btoa(binary2).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/u, "");
+var FIRST_WARNING_INFO_MESSAGE = "AI SDK Warning System: To turn off warning logging, set the AI_SDK_LOG_WARNINGS global to false.";
+var hasLoggedBefore = false;
+var emittedDeprecationCodes = /* @__PURE__ */ new Set();
+function emitWarning({ message, type, code }) {
+  if (typeof process !== "undefined" && typeof process.emitWarning === "function") process.emitWarning(message, code == null ? { type } : {
+    type,
+    code
+  });
+  else console.warn(code == null ? message : `[${code}] ${message}`);
 }
+var logWarnings = (options) => {
+  if (options.warnings.length === 0) return;
+  const logger7 = globalThis.AI_SDK_LOG_WARNINGS;
+  if (logger7 === false) return;
+  if (typeof logger7 === "function") {
+    logger7(options);
+    return;
+  }
+  if (!hasLoggedBefore) {
+    hasLoggedBefore = true;
+    emitWarning({
+      message: FIRST_WARNING_INFO_MESSAGE,
+      type: "Warning"
+    });
+  }
+  for (const warning2 of options.warnings) {
+    const code = warning2.type === "deprecated" ? getDeprecationCode({
+      setting: warning2.setting,
+      provider: options.provider
+    }) : void 0;
+    if (code != null) {
+      if (emittedDeprecationCodes.has(code)) continue;
+      emittedDeprecationCodes.add(code);
+    }
+    emitWarning({
+      message: formatWarning({
+        warning: warning2,
+        provider: options.provider,
+        model: options.model
+      }),
+      type: warning2.type === "deprecated" ? "DeprecationWarning" : "Warning",
+      code
+    });
+  }
+};
+function createLogWarnings(onWarning) {
+  if (onWarning == null) return logWarnings;
+  return (options) => {
+    if (options.warnings.length > 0) notify({
+      event: options,
+      callbacks: onWarning
+    });
+  };
+}
+function logV2CompatibilityWarning({ provider, modelId, onWarning }) {
+  createLogWarnings(onWarning)({
+    warnings: [{
+      type: "compatibility",
+      feature: "specificationVersion",
+      details: `Using v2 specification compatibility mode. Some features may not be available.`
+    }],
+    provider,
+    model: modelId
+  });
+}
+function asLanguageModelV3(model, onWarning) {
+  if (model.specificationVersion === "v3") return model;
+  logV2CompatibilityWarning({
+    provider: model.provider,
+    modelId: model.modelId,
+    onWarning
+  });
+  return new Proxy(model, { get(target, prop) {
+    switch (prop) {
+      case "specificationVersion":
+        return "v3";
+      case "doGenerate":
+        return async (...args2) => {
+          const result = await target.doGenerate(...args2);
+          return {
+            ...result,
+            finishReason: convertV2FinishReasonToV3(result.finishReason),
+            usage: convertV2UsageToV3(result.usage)
+          };
+        };
+      case "doStream":
+        return async (...args2) => {
+          const result = await target.doStream(...args2);
+          return {
+            ...result,
+            stream: convertV2StreamToV3(result.stream)
+          };
+        };
+      default:
+        return target[prop];
+    }
+  } });
+}
+function convertV2StreamToV3(stream2) {
+  return stream2.pipeThrough(new TransformStream({ transform(chunk, controller) {
+    switch (chunk.type) {
+      case "finish":
+        controller.enqueue({
+          ...chunk,
+          finishReason: convertV2FinishReasonToV3(chunk.finishReason),
+          usage: convertV2UsageToV3(chunk.usage)
+        });
+        break;
+      default:
+        controller.enqueue(chunk);
+    }
+  } }));
+}
+function convertV2FinishReasonToV3(finishReason) {
+  return {
+    unified: finishReason === "unknown" ? "other" : finishReason,
+    raw: void 0
+  };
+}
+function convertV2UsageToV3(usage) {
+  return {
+    inputTokens: {
+      total: usage.inputTokens,
+      noCache: void 0,
+      cacheRead: usage.cachedInputTokens,
+      cacheWrite: void 0
+    },
+    outputTokens: {
+      total: usage.outputTokens,
+      text: void 0,
+      reasoning: usage.reasoningTokens
+    },
+    raw: usage.totalTokens == null ? void 0 : { totalTokens: usage.totalTokens }
+  };
+}
+function asLanguageModelV4(model, onWarning) {
+  if (model.specificationVersion === "v4") return model;
+  const v3Model = model.specificationVersion === "v2" ? asLanguageModelV3(model, onWarning) : model;
+  return new Proxy(v3Model, { get(target, prop) {
+    switch (prop) {
+      case "specificationVersion":
+        return "v4";
+      case "doGenerate":
+        return async (options) => {
+          const result = await target.doGenerate({
+            ...options,
+            prompt: convertV4PromptToV3(options.prompt)
+          });
+          return {
+            ...result,
+            content: result.content.map(convertV3ContentToV4)
+          };
+        };
+      case "doStream":
+        return async (options) => {
+          const result = await target.doStream({
+            ...options,
+            prompt: convertV4PromptToV3(options.prompt)
+          });
+          return {
+            ...result,
+            stream: convertV3StreamToV4(result.stream)
+          };
+        };
+      default:
+        return target[prop];
+    }
+  } });
+}
+function convertV4PromptToV3(prompt) {
+  return prompt.map((message) => {
+    if (message.role === "system") return message;
+    return {
+      ...message,
+      content: message.content.map((part) => {
+        switch (part.type) {
+          case "file":
+            return {
+              ...part,
+              data: convertV4FileDataToV3(part.data)
+            };
+          case "tool-result":
+            return {
+              ...part,
+              output: convertV4ToolResultOutputToV3(part.output)
+            };
+          default:
+            return part;
+        }
+      })
+    };
+  });
+}
+function convertV4FileDataToV3(data) {
+  switch (data.type) {
+    case "data":
+      return data.data;
+    case "url":
+      return data.url;
+    case "reference":
+    case "text":
+      return data;
+  }
+}
+function convertV4ToolResultOutputToV3(output2) {
+  if (output2.type !== "content") return output2;
+  return {
+    ...output2,
+    value: output2.value.map((part) => {
+      if (part.type !== "file") return part;
+      switch (part.data.type) {
+        case "data":
+          return {
+            type: "file-data",
+            data: typeof part.data.data === "string" ? part.data.data : convertUint8ArrayToBase64(part.data.data),
+            mediaType: part.mediaType,
+            filename: part.filename,
+            providerOptions: part.providerOptions
+          };
+        case "url":
+          return {
+            type: "file-url",
+            url: part.data.url.toString(),
+            providerOptions: part.providerOptions
+          };
+        case "reference":
+          return {
+            type: "file-id",
+            fileId: part.data.reference,
+            providerOptions: part.providerOptions
+          };
+        case "text":
+          return part;
+      }
+    })
+  };
+}
+function convertV3ContentToV4(content) {
+  return content.type === "file" ? {
+    ...content,
+    data: {
+      type: "data",
+      data: content.data
+    }
+  } : content;
+}
+function convertV3StreamToV4(stream2) {
+  return stream2.pipeThrough(new TransformStream({ transform(chunk, controller) {
+    controller.enqueue(chunk.type === "file" ? {
+      ...chunk,
+      data: {
+        type: "data",
+        data: chunk.data
+      }
+    } : chunk);
+  } }));
+}
+var VERSION9 = "7.1.16";
+var download = async ({ url: url4, maxBytes, abortSignal, fetch: fetch3 }) => {
+  const urlText = url4.toString();
+  try {
+    const headers = withUserAgentSuffix({}, `ai-sdk/${VERSION9}`, getRuntimeEnvironmentUserAgent());
+    const response = await fetchUntrustedUrl({
+      url: urlText,
+      headers,
+      abortSignal,
+      fetch: fetch3
+    });
+    if (!response.ok) {
+      await cancelResponseBody(response);
+      throw new DownloadError({
+        url: urlText,
+        statusCode: response.status,
+        statusText: response.statusText
+      });
+    }
+    return {
+      data: await readResponseWithSizeLimit({
+        response,
+        url: urlText,
+        maxBytes: maxBytes ?? DEFAULT_MAX_DOWNLOAD_SIZE
+      }),
+      mediaType: response.headers.get("content-type") ?? void 0
+    };
+  } catch (error63) {
+    if (DownloadError.isInstance(error63)) throw error63;
+    throw new DownloadError({
+      url: urlText,
+      cause: error63
+    });
+  }
+};
+var createDefaultDownloadFunction = (download$2 = download, abortSignal) => (requestedDownloads) => Promise.all(requestedDownloads.map(async (requestedDownload) => requestedDownload.isUrlSupportedByModel ? null : await download$2({
+  ...requestedDownload,
+  abortSignal: abortSignal ?? requestedDownload.abortSignal
+})));
+function mergeObjects(base, overrides) {
+  if (base === void 0 && overrides === void 0) return;
+  if (base === void 0) return overrides;
+  if (overrides === void 0) return base;
+  const result = { ...base };
+  for (const key in overrides) {
+    if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
+    if (Object.prototype.hasOwnProperty.call(overrides, key)) {
+      const overridesValue = overrides[key];
+      if (overridesValue === void 0) continue;
+      const baseValue = key in base ? base[key] : void 0;
+      const isSourceObject = overridesValue !== null && typeof overridesValue === "object" && !Array.isArray(overridesValue) && !(overridesValue instanceof Date) && !(overridesValue instanceof RegExp);
+      const isTargetObject = baseValue !== null && baseValue !== void 0 && typeof baseValue === "object" && !Array.isArray(baseValue) && !(baseValue instanceof Date) && !(baseValue instanceof RegExp);
+      if (isSourceObject && isTargetObject) result[key] = mergeObjects(baseValue, overridesValue);
+      else result[key] = overridesValue;
+    }
+  }
+  return result;
+}
+function isNonEmptyObject(object3) {
+  return object3 != null && Object.keys(object3).length > 0;
+}
+function asLanguageModelUsage(usage) {
+  return {
+    inputTokens: usage.inputTokens.total,
+    inputTokenDetails: {
+      noCacheTokens: usage.inputTokens.noCache,
+      cacheReadTokens: usage.inputTokens.cacheRead,
+      cacheWriteTokens: usage.inputTokens.cacheWrite
+    },
+    outputTokens: usage.outputTokens.total,
+    outputTokenDetails: {
+      textTokens: usage.outputTokens.text,
+      reasoningTokens: usage.outputTokens.reasoning
+    },
+    totalTokens: addTokenCounts(usage.inputTokens.total, usage.outputTokens.total),
+    raw: usage.raw
+  };
+}
+function addLanguageModelUsage(usage1, usage2) {
+  const raw = isNullLanguageModelUsage(usage1) ? usage2.raw : isNullLanguageModelUsage(usage2) ? usage1.raw : void 0;
+  return {
+    inputTokens: addTokenCounts(usage1.inputTokens, usage2.inputTokens),
+    inputTokenDetails: {
+      noCacheTokens: addTokenCounts(usage1.inputTokenDetails?.noCacheTokens, usage2.inputTokenDetails?.noCacheTokens),
+      cacheReadTokens: addTokenCounts(usage1.inputTokenDetails?.cacheReadTokens, usage2.inputTokenDetails?.cacheReadTokens),
+      cacheWriteTokens: addTokenCounts(usage1.inputTokenDetails?.cacheWriteTokens, usage2.inputTokenDetails?.cacheWriteTokens)
+    },
+    outputTokens: addTokenCounts(usage1.outputTokens, usage2.outputTokens),
+    outputTokenDetails: {
+      textTokens: addTokenCounts(usage1.outputTokenDetails?.textTokens, usage2.outputTokenDetails?.textTokens),
+      reasoningTokens: addTokenCounts(usage1.outputTokenDetails?.reasoningTokens, usage2.outputTokenDetails?.reasoningTokens)
+    },
+    totalTokens: addTokenCounts(usage1.totalTokens, usage2.totalTokens),
+    ...raw == null ? {} : { raw }
+  };
+}
+function isNullLanguageModelUsage(usage) {
+  return usage.inputTokens == null && usage.inputTokenDetails?.noCacheTokens == null && usage.inputTokenDetails?.cacheReadTokens == null && usage.inputTokenDetails?.cacheWriteTokens == null && usage.outputTokens == null && usage.outputTokenDetails?.textTokens == null && usage.outputTokenDetails?.reasoningTokens == null && usage.totalTokens == null && usage.raw == null;
+}
+function addTokenCounts(tokenCount1, tokenCount2) {
+  return tokenCount1 == null && tokenCount2 == null ? void 0 : (tokenCount1 ?? 0) + (tokenCount2 ?? 0);
+}
+function getOwn(obj, key) {
+  return obj != null && Object.hasOwn(obj, key) ? obj[key] : void 0;
+}
+function mergeAbortSignals(...signals) {
+  const validSignals = filterNullable(...signals).map((signal) => typeof signal === "number" ? AbortSignal.timeout(signal) : signal);
+  return validSignals.length === 0 ? void 0 : validSignals.length === 1 ? validSignals[0] : AbortSignal.any(validSignals);
+}
+function now() {
+  return globalThis?.performance?.now() ?? Date.now();
+}
+function setAbortTimeout({ abortController, label, timeoutMs }) {
+  if (abortController == null || timeoutMs == null) return;
+  return setTimeout(() => abortController.abort(new DOMException(`${label} timeout of ${timeoutMs}ms exceeded`, "TimeoutError")), timeoutMs);
+}
+function mergeCallbacks(...callbacks) {
+  return async (event) => {
+    await Promise.allSettled(callbacks.map(async (callback) => {
+      await callback?.(event);
+    }));
+  };
+}
+function isNodeRuntime2() {
+  return globalThis.process?.release?.name === "node";
+}
+function isDeepEqualData(obj1, obj2) {
+  if (obj1 === obj2) return true;
+  if (obj1 == null || obj2 == null) return false;
+  if (typeof obj1 !== "object" && typeof obj2 !== "object") return obj1 === obj2;
+  if (obj1.constructor !== obj2.constructor) return false;
+  if (obj1 instanceof Date && obj2 instanceof Date) return obj1.getTime() === obj2.getTime();
+  if (Array.isArray(obj1)) {
+    if (obj1.length !== obj2.length) return false;
+    for (let i3 = 0; i3 < obj1.length; i3++) if (!isDeepEqualData(obj1[i3], obj2[i3])) return false;
+    return true;
+  }
+  const keys1 = Object.keys(obj1);
+  const keys2 = Object.keys(obj2);
+  if (keys1.length !== keys2.length) return false;
+  for (const key of keys1) {
+    if (!keys2.includes(key)) return false;
+    if (!isDeepEqualData(obj1[key], obj2[key])) return false;
+  }
+  return true;
+}
+var encoder2 = new TextEncoder();
+function canonicalJSON(value) {
+  if (value === null || value === void 0) return JSON.stringify(value);
+  if (typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((element) => element === void 0 ? "null" : canonicalJSON(element)).join(",")}]`;
+  return `{${Object.keys(value).sort().map((k2) => `${JSON.stringify(k2)}:${canonicalJSON(value[k2])}`).join(",")}}`;
+}
+function toBase64url(bytes) {
+  return convertUint8ArrayToBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+async function hashCanonical(value) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder2.encode(canonicalJSON(value)));
+  return toBase64url(new Uint8Array(digest));
+}
+function createDownload(options) {
+  const download$1 = ({ url: url4, abortSignal }) => download({
+    url: url4,
+    maxBytes: options?.maxBytes,
+    abortSignal,
+    fetch: options?.fetch
+  });
+  return ((requests) => Array.isArray(requests) ? Promise.all(requests.map((request2) => request2.isUrlSupportedByModel ? null : download$1(request2))) : download$1(requests));
+}
+var { atob: atob3 } = globalThis;
 
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/mini/schemas.js
 var ZodMiniType = /* @__PURE__ */ $constructor("ZodMiniType", (inst, def) => {
@@ -117093,31 +117775,34 @@ function json2() {
   return jsonSchema2;
 }
 
-// ../../node_modules/.pnpm/@ai-sdk+gateway@4.0.180_zod@4.6.7/node_modules/@ai-sdk/gateway/dist/gateway-error-f6798891.js
-var symbol4 = /* @__PURE__ */ Symbol.for("vercel.ai.gateway.error");
-var GatewayError = class GatewayError2 extends Error {
-  constructor({ message, statusCode = 500, cause, generationId, isRetryable = statusCode != null && (statusCode === 408 || statusCode === 409 || statusCode === 429 || statusCode >= 500) }) {
-    super(generationId ? `${message} [${generationId}]` : message);
-    this[symbol4] = true;
-    this.statusCode = statusCode;
-    this.cause = cause;
-    this.generationId = generationId;
-    this.isRetryable = isRetryable;
-  }
-  /**
-  * Checks if the given error is a Gateway Error.
-  * @param {unknown} error - The error to check.
-  * @returns {boolean} True if the error is a Gateway Error, false otherwise.
-  */
-  static isInstance(error63) {
-    return GatewayError2.hasMarker(error63);
-  }
-  static hasMarker(error63) {
-    return typeof error63 === "object" && error63 !== null && symbol4 in error63 && error63[symbol4] === true;
-  }
-};
+// ../../node_modules/.pnpm/@ai-sdk+gateway@4.0.177_zod@4.6.7/node_modules/@ai-sdk/gateway/dist/gateway-realtime-auth.js
+var GATEWAY_REALTIME_SUBPROTOCOL = "ai-gateway-realtime.v1";
+var GATEWAY_TRANSCRIPTION_SUBPROTOCOL = "ai-gateway-transcription.v1";
+var GATEWAY_SPEECH_SUBPROTOCOL = "ai-gateway-speech.v1";
+var GATEWAY_AUTH_SUBPROTOCOL_PREFIX = "ai-gateway-auth.";
+var GATEWAY_TEAM_SUBPROTOCOL_PREFIX = "ai-gateway-team.";
+function getGatewayRealtimeProtocols(token, options) {
+  return buildGatewayProtocols(GATEWAY_REALTIME_SUBPROTOCOL, token, options);
+}
+function getGatewayTranscriptionProtocols(token, options) {
+  return buildGatewayProtocols(GATEWAY_TRANSCRIPTION_SUBPROTOCOL, token, options);
+}
+function getGatewaySpeechProtocols(token, options) {
+  return buildGatewayProtocols(GATEWAY_SPEECH_SUBPROTOCOL, token, options);
+}
+function buildGatewayProtocols(marker7, token, options) {
+  const protocols = [marker7, `${GATEWAY_AUTH_SUBPROTOCOL_PREFIX}${token}`];
+  if (options?.teamIdOrSlug) protocols.push(`${GATEWAY_TEAM_SUBPROTOCOL_PREFIX}${encodeSubprotocolValue(options.teamIdOrSlug)}`);
+  return protocols;
+}
+function encodeSubprotocolValue(value) {
+  const bytes = new TextEncoder().encode(value);
+  let binary2 = "";
+  for (const byte of bytes) binary2 += String.fromCharCode(byte);
+  return btoa(binary2).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/u, "");
+}
 
-// ../../node_modules/.pnpm/@ai-sdk+gateway@4.0.180_zod@4.6.7/node_modules/@ai-sdk/gateway/dist/gateway-provider-e154eb6d.js
+// ../../node_modules/.pnpm/@ai-sdk+gateway@4.0.177_zod@4.6.7/node_modules/@ai-sdk/gateway/dist/gateway-provider-BcB1ENgl.js
 var z4 = {
   any: any2,
   array: array2,
@@ -117156,8 +117841,31 @@ function describe3(schema, description) {
   globalRegistry.add(clone2, { description });
   return clone2;
 }
-var name$102 = "GatewayAuthenticationError";
-var symbol$102 = /* @__PURE__ */ Symbol.for(`vercel.ai.gateway.error.${name$102}`);
+var symbol$113 = /* @__PURE__ */ Symbol.for("vercel.ai.gateway.error");
+var GatewayError = class GatewayError2 extends Error {
+  constructor({ message, statusCode = 500, cause, generationId, isRetryable = statusCode != null && (statusCode === 408 || statusCode === 409 || statusCode === 429 || statusCode >= 500) }) {
+    super(generationId ? `${message} [${generationId}]` : message);
+    this[symbol$113] = true;
+    this.statusCode = statusCode;
+    this.cause = cause;
+    this.generationId = generationId;
+    this.isRetryable = isRetryable;
+  }
+  /**
+  * Checks if the given error is a Gateway Error.
+  * @param {unknown} error - The error to check.
+  * @returns {boolean} True if the error is a Gateway Error, false otherwise.
+  */
+  static isInstance(error63) {
+    return GatewayError2.hasMarker(error63);
+  }
+  static hasMarker(error63) {
+    return typeof error63 === "object" && error63 !== null && symbol$113 in error63 && error63[symbol$113] === true;
+  }
+};
+var name$103 = "GatewayAuthenticationError";
+var marker$103 = `vercel.ai.gateway.error.${name$103}`;
+var symbol$103 = Symbol.for(marker$103);
 var GatewayAuthenticationError = class GatewayAuthenticationError2 extends GatewayError {
   constructor({ message = "Authentication failed", statusCode = 401, cause, generationId } = {}) {
     super({
@@ -117166,12 +117874,12 @@ var GatewayAuthenticationError = class GatewayAuthenticationError2 extends Gatew
       cause,
       generationId
     });
-    this[symbol$102] = true;
-    this.name = name$102;
+    this[symbol$103] = true;
+    this.name = name$103;
     this.type = "authentication_error";
   }
   static isInstance(error63) {
-    return GatewayError.hasMarker(error63) && symbol$102 in error63;
+    return GatewayError.hasMarker(error63) && symbol$103 in error63;
   }
   /**
   * Creates a contextual error message when authentication fails
@@ -117208,8 +117916,9 @@ Run 'npx vercel link' to link your project, then 'vc env pull' to fetch the toke
     });
   }
 };
-var name$92 = "GatewayInvalidRequestError";
-var symbol$92 = /* @__PURE__ */ Symbol.for(`vercel.ai.gateway.error.${name$92}`);
+var name$93 = "GatewayInvalidRequestError";
+var marker$93 = `vercel.ai.gateway.error.${name$93}`;
+var symbol$93 = Symbol.for(marker$93);
 var GatewayInvalidRequestError = class extends GatewayError {
   constructor({ message = "Invalid request", statusCode = 400, cause, generationId } = {}) {
     super({
@@ -117218,16 +117927,17 @@ var GatewayInvalidRequestError = class extends GatewayError {
       cause,
       generationId
     });
-    this[symbol$92] = true;
-    this.name = name$92;
+    this[symbol$93] = true;
+    this.name = name$93;
     this.type = "invalid_request_error";
   }
   static isInstance(error63) {
-    return GatewayError.hasMarker(error63) && symbol$92 in error63;
+    return GatewayError.hasMarker(error63) && symbol$93 in error63;
   }
 };
-var name$82 = "GatewayRateLimitError";
-var symbol$82 = /* @__PURE__ */ Symbol.for(`vercel.ai.gateway.error.${name$82}`);
+var name$83 = "GatewayRateLimitError";
+var marker$83 = `vercel.ai.gateway.error.${name$83}`;
+var symbol$83 = Symbol.for(marker$83);
 var GatewayRateLimitError = class extends GatewayError {
   constructor({ message = "Rate limit exceeded", statusCode = 429, cause, generationId } = {}) {
     super({
@@ -117236,16 +117946,17 @@ var GatewayRateLimitError = class extends GatewayError {
       cause,
       generationId
     });
-    this[symbol$82] = true;
-    this.name = name$82;
+    this[symbol$83] = true;
+    this.name = name$83;
     this.type = "rate_limit_exceeded";
   }
   static isInstance(error63) {
-    return GatewayError.hasMarker(error63) && symbol$82 in error63;
+    return GatewayError.hasMarker(error63) && symbol$83 in error63;
   }
 };
-var name$72 = "GatewayModelNotFoundError";
-var symbol$72 = /* @__PURE__ */ Symbol.for(`vercel.ai.gateway.error.${name$72}`);
+var name$73 = "GatewayModelNotFoundError";
+var marker$73 = `vercel.ai.gateway.error.${name$73}`;
+var symbol$73 = Symbol.for(marker$73);
 var modelNotFoundParamSchema = lazySchema(() => zodSchema(z4.object({ modelId: z4.string() })));
 var GatewayModelNotFoundError = class extends GatewayError {
   constructor({ message = "Model not found", statusCode = 404, modelId, cause, generationId } = {}) {
@@ -117255,17 +117966,18 @@ var GatewayModelNotFoundError = class extends GatewayError {
       cause,
       generationId
     });
-    this[symbol$72] = true;
-    this.name = name$72;
+    this[symbol$73] = true;
+    this.name = name$73;
     this.type = "model_not_found";
     this.modelId = modelId;
   }
   static isInstance(error63) {
-    return GatewayError.hasMarker(error63) && symbol$72 in error63;
+    return GatewayError.hasMarker(error63) && symbol$73 in error63;
   }
 };
-var name$62 = "GatewayNotFoundError";
-var symbol$62 = /* @__PURE__ */ Symbol.for(`vercel.ai.gateway.error.${name$62}`);
+var name$63 = "GatewayNotFoundError";
+var marker$63 = `vercel.ai.gateway.error.${name$63}`;
+var symbol$63 = Symbol.for(marker$63);
 var GatewayNotFoundError = class extends GatewayError {
   constructor({ message = "Resource not found", statusCode = 404, cause, generationId } = {}) {
     super({
@@ -117274,16 +117986,17 @@ var GatewayNotFoundError = class extends GatewayError {
       cause,
       generationId
     });
-    this[symbol$62] = true;
-    this.name = name$62;
+    this[symbol$63] = true;
+    this.name = name$63;
     this.type = "not_found";
   }
   static isInstance(error63) {
-    return GatewayError.hasMarker(error63) && symbol$62 in error63;
+    return GatewayError.hasMarker(error63) && symbol$63 in error63;
   }
 };
-var name$52 = "GatewayInternalServerError";
-var symbol$52 = /* @__PURE__ */ Symbol.for(`vercel.ai.gateway.error.${name$52}`);
+var name$53 = "GatewayInternalServerError";
+var marker$53 = `vercel.ai.gateway.error.${name$53}`;
+var symbol$53 = Symbol.for(marker$53);
 var GatewayInternalServerError = class extends GatewayError {
   constructor({ message = "Internal server error", statusCode = 500, cause, generationId } = {}) {
     super({
@@ -117292,16 +118005,17 @@ var GatewayInternalServerError = class extends GatewayError {
       cause,
       generationId
     });
-    this[symbol$52] = true;
-    this.name = name$52;
+    this[symbol$53] = true;
+    this.name = name$53;
     this.type = "internal_server_error";
   }
   static isInstance(error63) {
-    return GatewayError.hasMarker(error63) && symbol$52 in error63;
+    return GatewayError.hasMarker(error63) && symbol$53 in error63;
   }
 };
-var name$42 = "GatewayFailedDependencyError";
-var symbol$42 = /* @__PURE__ */ Symbol.for(`vercel.ai.gateway.error.${name$42}`);
+var name$43 = "GatewayFailedDependencyError";
+var marker$43 = `vercel.ai.gateway.error.${name$43}`;
+var symbol$43 = Symbol.for(marker$43);
 var GatewayFailedDependencyError = class extends GatewayError {
   constructor({ message = "Failed dependency", statusCode = 424, cause, generationId } = {}) {
     super({
@@ -117310,16 +118024,17 @@ var GatewayFailedDependencyError = class extends GatewayError {
       cause,
       generationId
     });
-    this[symbol$42] = true;
-    this.name = name$42;
+    this[symbol$43] = true;
+    this.name = name$43;
     this.type = "failed_dependency";
   }
   static isInstance(error63) {
-    return GatewayError.hasMarker(error63) && symbol$42 in error63;
+    return GatewayError.hasMarker(error63) && symbol$43 in error63;
   }
 };
-var name$32 = "GatewayForbiddenError";
-var symbol$32 = /* @__PURE__ */ Symbol.for(`vercel.ai.gateway.error.${name$32}`);
+var name$33 = "GatewayForbiddenError";
+var marker$33 = `vercel.ai.gateway.error.${name$33}`;
+var symbol$33 = Symbol.for(marker$33);
 var forbiddenParamSchema = lazySchema(() => zodSchema(z4.object({ ruleId: z4.string() })));
 var GatewayForbiddenError = class extends GatewayError {
   constructor({ message = "Forbidden", statusCode = 403, cause, generationId, ruleId } = {}) {
@@ -117329,17 +118044,18 @@ var GatewayForbiddenError = class extends GatewayError {
       cause,
       generationId
     });
-    this[symbol$32] = true;
-    this.name = name$32;
+    this[symbol$33] = true;
+    this.name = name$33;
     this.type = "forbidden";
     this.ruleId = ruleId;
   }
   static isInstance(error63) {
-    return GatewayError.hasMarker(error63) && symbol$32 in error63;
+    return GatewayError.hasMarker(error63) && symbol$33 in error63;
   }
 };
-var name$22 = "GatewayAccessPolicyDeniedError";
-var symbol$22 = /* @__PURE__ */ Symbol.for(`vercel.ai.gateway.error.${name$22}`);
+var name$23 = "GatewayAccessPolicyDeniedError";
+var marker$24 = `vercel.ai.gateway.error.${name$23}`;
+var symbol$23 = Symbol.for(marker$24);
 var accessPolicyDeniedParamSchema = lazySchema(() => zodSchema(z4.object({
   policyIds: z4.optional(z4.array(z4.string())),
   removedModels: z4.optional(z4.array(z4.string())),
@@ -117353,19 +118069,20 @@ var GatewayAccessPolicyDeniedError = class extends GatewayError {
       cause,
       generationId
     });
-    this[symbol$22] = true;
-    this.name = name$22;
+    this[symbol$23] = true;
+    this.name = name$23;
     this.type = "access_policy_denied";
     this.policyIds = policyIds;
     this.removedModels = removedModels;
     this.removedProviders = removedProviders;
   }
   static isInstance(error63) {
-    return GatewayError.hasMarker(error63) && symbol$22 in error63;
+    return GatewayError.hasMarker(error63) && symbol$23 in error63;
   }
 };
-var name$19 = "GatewayResponseError";
-var symbol$110 = /* @__PURE__ */ Symbol.for(`vercel.ai.gateway.error.${name$19}`);
+var name$111 = "GatewayResponseError";
+var marker$111 = `vercel.ai.gateway.error.${name$111}`;
+var symbol$111 = Symbol.for(marker$111);
 var GatewayResponseError = class extends GatewayError {
   constructor({ message = "Invalid response from Gateway", statusCode = 502, response, validationError, cause, generationId, isRetryable } = {}) {
     super({
@@ -117375,14 +118092,14 @@ var GatewayResponseError = class extends GatewayError {
       generationId,
       isRetryable
     });
-    this[symbol$110] = true;
-    this.name = name$19;
+    this[symbol$111] = true;
+    this.name = name$111;
     this.type = "response_error";
     this.response = response;
     this.validationError = validationError;
   }
   static isInstance(error63) {
-    return GatewayError.hasMarker(error63) && symbol$110 in error63;
+    return GatewayError.hasMarker(error63) && symbol$111 in error63;
   }
 };
 async function createGatewayErrorFromResponse({ response, statusCode, defaultMessage = "Gateway request failed", cause, authMethod, isRetryable }) {
@@ -117519,8 +118236,9 @@ function extractApiCallResponse(error63) {
   }
   return {};
 }
-var name4 = "GatewayTimeoutError";
-var symbol5 = /* @__PURE__ */ Symbol.for(`vercel.ai.gateway.error.${name4}`);
+var name5 = "GatewayTimeoutError";
+var marker5 = `vercel.ai.gateway.error.${name5}`;
+var symbol5 = Symbol.for(marker5);
 var GatewayTimeoutError = class GatewayTimeoutError2 extends GatewayError {
   constructor({ message = "Request timed out", statusCode = 408, cause, generationId } = {}) {
     super({
@@ -117530,7 +118248,7 @@ var GatewayTimeoutError = class GatewayTimeoutError2 extends GatewayError {
       generationId
     });
     this[symbol5] = true;
-    this.name = name4;
+    this.name = name5;
     this.type = "timeout_error";
   }
   static isInstance(error63) {
@@ -119396,11 +120114,11 @@ function toGatewayTranscriptionUrl(baseURL, modelId) {
   url4.searchParams.set("ai-model-id", modelId);
   return url4.toString();
 }
-function getProtocolsFromHeaders(headers, { marker: marker6 = GATEWAY_TRANSCRIPTION_SUBPROTOCOL, getProtocols = getGatewayTranscriptionProtocols } = {}) {
+function getProtocolsFromHeaders(headers, { marker: marker7 = GATEWAY_TRANSCRIPTION_SUBPROTOCOL, getProtocols = getGatewayTranscriptionProtocols } = {}) {
   const normalizedHeaders = normalizeHeaders(headers);
   const authorization = normalizedHeaders.authorization;
   const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : void 0;
-  return token == null ? [marker6] : getProtocols(token, { teamIdOrSlug: normalizedHeaders[VERCEL_AI_GATEWAY_TEAM_HEADER] });
+  return token == null ? [marker7] : getProtocols(token, { teamIdOrSlug: normalizedHeaders[VERCEL_AI_GATEWAY_TEAM_HEADER] });
 }
 var MAX_AUDIO_FRAME_BYTES = 65536;
 function createGatewayTranscriptionStream({ webSocket, url: url4, protocols, headers, startFrame, audio, abortSignal, authMethod }) {
@@ -119949,11 +120667,6 @@ function createLiveSchemas() {
     openaiOptions: {
       delegation: z4.nullable(closedObject({ type: z4.literal("client") })),
       input: z4.array(inputMessageSchema).check(z4.maxLength(128)),
-      speechEagerness: z4.enum([
-        "low",
-        "medium",
-        "high"
-      ]),
       store: z4.boolean(),
       voice: closedObject({ id: z4.string().check(z4.minLength(1)) })
     },
@@ -119966,7 +120679,6 @@ function createLiveSchemas() {
 }
 var openaiLiveOptionMessages = {
   input: 'input must be at most 128 messages, each { type: "message", role, content: [{ type, text }] }.',
-  speechEagerness: 'speechEagerness must be "low", "medium", or "high".',
   store: "store must be a boolean.",
   voice: "voice must be { id: string } with a nonempty id."
 };
@@ -120078,11 +120790,7 @@ function toGatewayRealtimeUrl(baseURL, modelId) {
   url4.searchParams.set("ai-model-id", modelId);
   return url4.toString();
 }
-var gatewayLiveModelIds = [
-  "openai/gpt-live-1",
-  "openai/gpt-live-1.1",
-  "openai/gpt-live-1.2"
-];
+var gatewayLiveModelIds = ["openai/gpt-live-1", "openai/gpt-live-1.1"];
 var jsonObjectSchema = () => z4.record(z4.string(), z4.unknown());
 var browserbaseFetchInputSchema = lazySchema(() => zodSchema(z4.object({
   url: z4.describe(z4.url(), "URL of the page to fetch."),
@@ -120787,7 +121495,7 @@ function getVercelRuntimeOidcToken() {
     environmentVariableName: "VERCEL_OIDC_TOKEN"
   })?.trim() || void 0;
 }
-var VERSION9 = "4.0.180";
+var VERSION10 = "4.0.177";
 var AI_GATEWAY_PROTOCOL_VERSION = "0.0.1";
 var DEFAULT_GATEWAY_ORIGIN = "https://ai-gateway.vercel.sh";
 var DEFAULT_GATEWAY_BASE_URL = `${DEFAULT_GATEWAY_ORIGIN}/v4/ai`;
@@ -120818,7 +121526,7 @@ function createGateway(options = {}) {
       ...oidcToken != null ? { [VERCEL_OIDC_TOKEN_HEADER]: oidcToken } : {},
       ...options.teamIdOrSlug != null ? { [VERCEL_AI_GATEWAY_TEAM_HEADER]: options.teamIdOrSlug } : {},
       ...options.headers
-    }, `ai-sdk-gateway/${VERSION9}`);
+    }, `ai-sdk-gateway/${VERSION10}`);
   };
   const getHeaders = async (onResolved) => {
     try {
@@ -121160,734 +121868,7 @@ function assertGatewayClientSecretServerEnvironment() {
   if (typeof globalThis.window !== "undefined") throw new Error("AI Gateway client secrets must be minted server-side: minting needs your Gateway credential, which must never reach the browser. Call gateway.experimental_realtime.getToken(), gateway.experimental_transcription.getToken(), or gateway.experimental_speech.getToken() from your server and pass the returned token to the client.");
 }
 
-// ../../node_modules/.pnpm/ai@7.1.20_zod@4.6.7/node_modules/ai/dist/helpers-a8eda3ea.js
-var name$192 = "AI_InvalidArgumentError";
-var marker$192 = `vercel.ai.error.${name$192}`;
-var symbol$192 = Symbol.for(marker$192);
-var InvalidArgumentError2 = class extends AISDKError {
-  constructor({ parameter, value, message }) {
-    super({
-      name: name$192,
-      message: `Invalid argument for parameter ${parameter}: ${message}`
-    });
-    this[symbol$192] = true;
-    this.parameter = parameter;
-    this.value = value;
-  }
-  static isInstance(error63) {
-    return AISDKError.hasMarker(error63, marker$192);
-  }
-};
-var name$182 = "AI_InvalidStreamPartError";
-var marker$182 = `vercel.ai.error.${name$182}`;
-var symbol$182 = Symbol.for(marker$182);
-var name$172 = "AI_InvalidToolApprovalError";
-var marker$172 = `vercel.ai.error.${name$172}`;
-var symbol$172 = Symbol.for(marker$172);
-var InvalidToolApprovalError = class extends AISDKError {
-  constructor({ approvalId }) {
-    super({
-      name: name$172,
-      message: `Tool approval response references unknown approvalId: "${approvalId}". No matching tool-approval-request found in message history.`
-    });
-    this[symbol$172] = true;
-    this.approvalId = approvalId;
-  }
-  static isInstance(error63) {
-    return AISDKError.hasMarker(error63, marker$172);
-  }
-};
-var name$162 = "AI_InvalidToolApprovalSignatureError";
-var marker$162 = `vercel.ai.error.${name$162}`;
-var symbol$162 = Symbol.for(marker$162);
-var InvalidToolApprovalSignatureError = class extends AISDKError {
-  constructor({ approvalId, toolCallId, reason }) {
-    super({
-      name: name$162,
-      message: `Tool approval signature verification failed for approval "${approvalId}" (tool call "${toolCallId}"): ${reason}`
-    });
-    this[symbol$162] = true;
-    this.approvalId = approvalId;
-    this.toolCallId = toolCallId;
-  }
-  static isInstance(error63) {
-    return AISDKError.hasMarker(error63, marker$162);
-  }
-};
-var name$152 = "AI_InvalidToolInputError";
-var marker$152 = `vercel.ai.error.${name$152}`;
-var symbol$152 = Symbol.for(marker$152);
-var InvalidToolInputError = class extends AISDKError {
-  constructor({ toolInput, toolName, cause, message = `Invalid input for tool ${toolName}: ${getErrorMessage2(cause)}` }) {
-    super({
-      name: name$152,
-      message,
-      cause
-    });
-    this[symbol$152] = true;
-    this.toolInput = toolInput;
-    this.toolName = toolName;
-  }
-  static isInstance(error63) {
-    return AISDKError.hasMarker(error63, marker$152);
-  }
-};
-var name$142 = "AI_ToolCallNotFoundForApprovalError";
-var marker$142 = `vercel.ai.error.${name$142}`;
-var symbol$142 = Symbol.for(marker$142);
-var ToolCallNotFoundForApprovalError = class extends AISDKError {
-  constructor({ toolCallId, approvalId }) {
-    super({
-      name: name$142,
-      message: `Tool call "${toolCallId}" not found for approval request "${approvalId}".`
-    });
-    this[symbol$142] = true;
-    this.toolCallId = toolCallId;
-    this.approvalId = approvalId;
-  }
-  static isInstance(error63) {
-    return AISDKError.hasMarker(error63, marker$142);
-  }
-};
-var name$132 = "AI_MissingToolResultsError";
-var marker$132 = `vercel.ai.error.${name$132}`;
-var symbol$132 = Symbol.for(marker$132);
-var MissingToolResultsError = class extends AISDKError {
-  constructor({ toolCallIds }) {
-    super({
-      name: name$132,
-      message: `Tool result${toolCallIds.length > 1 ? "s are" : " is"} missing for tool call${toolCallIds.length > 1 ? "s" : ""} ${toolCallIds.join(", ")}.`
-    });
-    this[symbol$132] = true;
-    this.toolCallIds = toolCallIds;
-  }
-  static isInstance(error63) {
-    return AISDKError.hasMarker(error63, marker$132);
-  }
-};
-var name$122 = "AI_NoImageGeneratedError";
-var marker$122 = `vercel.ai.error.${name$122}`;
-var symbol$122 = Symbol.for(marker$122);
-var name$112 = "AI_NoObjectGeneratedError";
-var marker$112 = `vercel.ai.error.${name$112}`;
-var symbol$112 = Symbol.for(marker$112);
-var name$103 = "AI_NoOutputGeneratedError";
-var marker$102 = `vercel.ai.error.${name$103}`;
-var symbol$103 = Symbol.for(marker$102);
-var NoOutputGeneratedError = class extends AISDKError {
-  constructor({ message = "No output generated.", cause } = {}) {
-    super({
-      name: name$103,
-      message,
-      cause
-    });
-    this[symbol$103] = true;
-  }
-  static isInstance(error63) {
-    return AISDKError.hasMarker(error63, marker$102);
-  }
-};
-var name$93 = "AI_NoSpeechGeneratedError";
-var marker$92 = `vercel.ai.error.${name$93}`;
-var symbol$93 = Symbol.for(marker$92);
-var name$83 = "AI_NoTranscriptGeneratedError";
-var marker$82 = `vercel.ai.error.${name$83}`;
-var symbol$83 = Symbol.for(marker$82);
-var name$73 = "AI_NoTranslationGeneratedError";
-var marker$72 = `vercel.ai.error.${name$73}`;
-var symbol$73 = Symbol.for(marker$72);
-var name$63 = "AI_NoVideoGeneratedError";
-var marker$62 = `vercel.ai.error.${name$63}`;
-var symbol$63 = Symbol.for(marker$62);
-var name$53 = "AI_NoSuchToolError";
-var marker$52 = `vercel.ai.error.${name$53}`;
-var symbol$53 = Symbol.for(marker$52);
-var NoSuchToolError = class extends AISDKError {
-  constructor({ toolName, availableTools, message = `Model tried to call unavailable tool '${toolName}'. ${availableTools === void 0 ? "No tools are available." : `Available tools: ${availableTools.join(", ")}.`}` }) {
-    super({
-      name: name$53,
-      message
-    });
-    this[symbol$53] = true;
-    this.toolName = toolName;
-    this.availableTools = availableTools;
-  }
-  static isInstance(error63) {
-    return AISDKError.hasMarker(error63, marker$52);
-  }
-};
-var name$43 = "AI_StreamProviderError";
-var marker$42 = `vercel.ai.error.${name$43}`;
-var symbol$43 = Symbol.for(marker$42);
-var name$33 = "AI_ToolCallRepairError";
-var marker$32 = `vercel.ai.error.${name$33}`;
-var symbol$33 = Symbol.for(marker$32);
-var ToolCallRepairError = class extends AISDKError {
-  constructor({ cause, originalError, message = `Error repairing tool call: ${getErrorMessage2(cause)}` }) {
-    super({
-      name: name$33,
-      message,
-      cause
-    });
-    this[symbol$33] = true;
-    this.originalError = originalError;
-  }
-  static isInstance(error63) {
-    return AISDKError.hasMarker(error63, marker$32);
-  }
-};
-var name$23 = "AI_ToolChoiceViolationError";
-var marker$23 = `vercel.ai.error.${name$23}`;
-var symbol$23 = Symbol.for(marker$23);
-var ToolChoiceViolationError = class extends AISDKError {
-  constructor({ toolChoice, finishReason, provider, modelId, content, message = toolChoice.type === "none" ? "Model response contained a tool call even though tool choice was none." : toolChoice.type === "required" ? "Model response did not contain a tool call even though tool choice was required." : `Model response did not contain a call to the required tool '${toolChoice.toolName}'.` }) {
-    super({
-      name: name$23,
-      message
-    });
-    this[symbol$23] = true;
-    this.toolChoice = toolChoice;
-    this.finishReason = finishReason;
-    this.provider = provider;
-    this.modelId = modelId;
-    this.content = content;
-  }
-  static isInstance(error63) {
-    return AISDKError.hasMarker(error63, marker$23);
-  }
-};
-var UnsupportedModelVersionError = class extends AISDKError {
-  constructor(options) {
-    super({
-      name: "AI_UnsupportedModelVersionError",
-      message: `Unsupported model version ${options.version} for provider "${options.provider}" and model "${options.modelId}". AI SDK 5 only supports models that implement specification version "v2".`
-    });
-    this.version = options.version;
-    this.provider = options.provider;
-    this.modelId = options.modelId;
-  }
-};
-var name$110 = "AI_UIMessageStreamError";
-var marker$110 = `vercel.ai.error.${name$110}`;
-var symbol$111 = Symbol.for(marker$110);
-var name5 = "AI_RetryError";
-var marker4 = `vercel.ai.error.${name5}`;
-var symbol6 = Symbol.for(marker4);
-var RetryError = class extends AISDKError {
-  constructor({ message, reason, errors }) {
-    super({
-      name: name5,
-      message
-    });
-    this[symbol6] = true;
-    this.reason = reason;
-    this.errors = errors;
-    this.lastError = errors[errors.length - 1];
-  }
-  static isInstance(error63) {
-    return AISDKError.hasMarker(error63, marker4);
-  }
-};
-async function notify(options) {
-  await Promise.all(asArray(options.callbacks).map(async (callback) => {
-    try {
-      await callback?.(options.event);
-    } catch {
-    }
-  }));
-}
-var deprecationCodes = /* @__PURE__ */ new Map([
-  ["generateObject", "AISDK_DEP_GENERATE_OBJECT"],
-  ["streamObject", "AISDK_DEP_STREAM_OBJECT"],
-  ["experimental_generateSpeech", "AISDK_DEP_EXPERIMENTAL_GENERATE_SPEECH"],
-  ["experimental_transcribe", "AISDK_DEP_EXPERIMENTAL_TRANSCRIBE"],
-  ["experimental_streamTranscribe", "AISDK_DEP_EXPERIMENTAL_STREAM_TRANSCRIBE"],
-  ["experimental_streamTranslate", "AISDK_DEP_EXPERIMENTAL_STREAM_TRANSLATE"],
-  ['"image" content part', "AISDK_DEP_IMAGE_CONTENT_PART"],
-  ['"tool-result" content of type "file-data"', "AISDK_DEP_TOOL_RESULT_FILE_DATA"],
-  ['"tool-result" content of type "file-url"', "AISDK_DEP_TOOL_RESULT_FILE_URL"],
-  ['"tool-result" content of type "file-id"', "AISDK_DEP_TOOL_RESULT_FILE_ID"],
-  ['"tool-result" content of type "file-reference"', "AISDK_DEP_TOOL_RESULT_FILE_REFERENCE"],
-  ['"tool-result" content of type "image-data"', "AISDK_DEP_TOOL_RESULT_IMAGE_DATA"],
-  ['"tool-result" content of type "image-url"', "AISDK_DEP_TOOL_RESULT_IMAGE_URL"],
-  ['"tool-result" content of type "image-file-id"', "AISDK_DEP_TOOL_RESULT_IMAGE_FILE_ID"],
-  ['"tool-result" content of type "image-file-reference"', "AISDK_DEP_TOOL_RESULT_IMAGE_FILE_REFERENCE"],
-  ["rawInput in output-error UI message parts", "AISDK_DEP_UI_MESSAGE_RAW_INPUT"]
-]);
-function encodeCodePart(value) {
-  return value.replace(/[^a-zA-Z0-9]/g, (character) => `_${character.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`);
-}
-function getDeprecationCode({ setting, provider }) {
-  if (provider == null) return deprecationCodes.get(setting) ?? `AISDK_DEP_SETTING_${encodeCodePart(setting)}`;
-  return `AISDK_DEP_PROVIDER_${encodeCodePart(provider)}__${encodeCodePart(setting)}`;
-}
-function formatWarning({ warning: warning2, provider, model }) {
-  const prefix2 = `AI SDK Warning${provider != null && model != null ? ` (${provider} / ${model})` : ""}:`;
-  switch (warning2.type) {
-    case "unsupported": {
-      let message = `${prefix2} The feature "${warning2.feature}" is not supported.`;
-      if (warning2.details) message += ` ${warning2.details}`;
-      return message;
-    }
-    case "compatibility": {
-      let message = `${prefix2} The feature "${warning2.feature}" is used in a compatibility mode.`;
-      if (warning2.details) message += ` ${warning2.details}`;
-      return message;
-    }
-    case "deprecated":
-      return `${prefix2} Deprecated: "${warning2.setting}". ${warning2.message}`;
-    case "other":
-      return `${prefix2} ${warning2.message}`;
-    default:
-      return `${prefix2} ${JSON.stringify(warning2, null, 2)}`;
-  }
-}
-var FIRST_WARNING_INFO_MESSAGE = "AI SDK Warning System: To turn off warning logging, set the AI_SDK_LOG_WARNINGS global to false.";
-var hasLoggedBefore = false;
-var emittedDeprecationCodes = /* @__PURE__ */ new Set();
-function emitWarning({ message, type, code }) {
-  if (typeof process !== "undefined" && typeof process.emitWarning === "function") process.emitWarning(message, code == null ? { type } : {
-    type,
-    code
-  });
-  else console.warn(code == null ? message : `[${code}] ${message}`);
-}
-var logWarnings = (options) => {
-  if (options.warnings.length === 0) return;
-  const logger7 = globalThis.AI_SDK_LOG_WARNINGS;
-  if (logger7 === false) return;
-  if (typeof logger7 === "function") {
-    logger7(options);
-    return;
-  }
-  if (!hasLoggedBefore) {
-    hasLoggedBefore = true;
-    emitWarning({
-      message: FIRST_WARNING_INFO_MESSAGE,
-      type: "Warning"
-    });
-  }
-  for (const warning2 of options.warnings) {
-    const code = warning2.type === "deprecated" ? getDeprecationCode({
-      setting: warning2.setting,
-      provider: options.provider
-    }) : void 0;
-    if (code != null) {
-      if (emittedDeprecationCodes.has(code)) continue;
-      emittedDeprecationCodes.add(code);
-    }
-    emitWarning({
-      message: formatWarning({
-        warning: warning2,
-        provider: options.provider,
-        model: options.model
-      }),
-      type: warning2.type === "deprecated" ? "DeprecationWarning" : "Warning",
-      code
-    });
-  }
-};
-function createLogWarnings(onWarning) {
-  if (onWarning == null) return logWarnings;
-  return (options) => {
-    if (options.warnings.length > 0) notify({
-      event: options,
-      callbacks: onWarning
-    });
-  };
-}
-function logV2CompatibilityWarning({ provider, modelId, onWarning }) {
-  createLogWarnings(onWarning)({
-    warnings: [{
-      type: "compatibility",
-      feature: "specificationVersion",
-      details: `Using v2 specification compatibility mode. Some features may not be available.`
-    }],
-    provider,
-    model: modelId
-  });
-}
-function asLanguageModelV3(model, onWarning) {
-  if (model.specificationVersion === "v3") return model;
-  logV2CompatibilityWarning({
-    provider: model.provider,
-    modelId: model.modelId,
-    onWarning
-  });
-  return new Proxy(model, { get(target, prop) {
-    switch (prop) {
-      case "specificationVersion":
-        return "v3";
-      case "doGenerate":
-        return async (...args2) => {
-          const result = await target.doGenerate(...args2);
-          return {
-            ...result,
-            finishReason: convertV2FinishReasonToV3(result.finishReason),
-            usage: convertV2UsageToV3(result.usage)
-          };
-        };
-      case "doStream":
-        return async (...args2) => {
-          const result = await target.doStream(...args2);
-          return {
-            ...result,
-            stream: convertV2StreamToV3(result.stream)
-          };
-        };
-      default:
-        return target[prop];
-    }
-  } });
-}
-function convertV2StreamToV3(stream2) {
-  return stream2.pipeThrough(new TransformStream({ transform(chunk, controller) {
-    switch (chunk.type) {
-      case "finish":
-        controller.enqueue({
-          ...chunk,
-          finishReason: convertV2FinishReasonToV3(chunk.finishReason),
-          usage: convertV2UsageToV3(chunk.usage)
-        });
-        break;
-      default:
-        controller.enqueue(chunk);
-    }
-  } }));
-}
-function convertV2FinishReasonToV3(finishReason) {
-  return {
-    unified: finishReason === "unknown" ? "other" : finishReason,
-    raw: void 0
-  };
-}
-function convertV2UsageToV3(usage) {
-  return {
-    inputTokens: {
-      total: usage.inputTokens,
-      noCache: void 0,
-      cacheRead: usage.cachedInputTokens,
-      cacheWrite: void 0
-    },
-    outputTokens: {
-      total: usage.outputTokens,
-      text: void 0,
-      reasoning: usage.reasoningTokens
-    },
-    raw: usage.totalTokens == null ? void 0 : { totalTokens: usage.totalTokens }
-  };
-}
-function asLanguageModelV4(model, onWarning) {
-  if (model.specificationVersion === "v4") return model;
-  const v3Model = model.specificationVersion === "v2" ? asLanguageModelV3(model, onWarning) : model;
-  return new Proxy(v3Model, { get(target, prop) {
-    switch (prop) {
-      case "specificationVersion":
-        return "v4";
-      case "doGenerate":
-        return async (options) => {
-          const result = await target.doGenerate({
-            ...options,
-            prompt: convertV4PromptToV3(options.prompt)
-          });
-          return {
-            ...result,
-            content: result.content.map(convertV3ContentToV4)
-          };
-        };
-      case "doStream":
-        return async (options) => {
-          const result = await target.doStream({
-            ...options,
-            prompt: convertV4PromptToV3(options.prompt)
-          });
-          return {
-            ...result,
-            stream: convertV3StreamToV4(result.stream)
-          };
-        };
-      default:
-        return target[prop];
-    }
-  } });
-}
-function convertV4PromptToV3(prompt) {
-  return prompt.map((message) => {
-    if (message.role === "system") return message;
-    return {
-      ...message,
-      content: message.content.map((part) => {
-        switch (part.type) {
-          case "file":
-            return {
-              ...part,
-              data: convertV4FileDataToV3(part.data)
-            };
-          case "tool-result":
-            return {
-              ...part,
-              output: convertV4ToolResultOutputToV3(part.output)
-            };
-          default:
-            return part;
-        }
-      })
-    };
-  });
-}
-function convertV4FileDataToV3(data) {
-  switch (data.type) {
-    case "data":
-      return data.data;
-    case "url":
-      return data.url;
-    case "reference":
-    case "text":
-      return data;
-  }
-}
-function convertV4ToolResultOutputToV3(output2) {
-  if (output2.type !== "content") return output2;
-  return {
-    ...output2,
-    value: output2.value.map((part) => {
-      if (part.type !== "file") return part;
-      switch (part.data.type) {
-        case "data":
-          return {
-            type: "file-data",
-            data: typeof part.data.data === "string" ? part.data.data : convertUint8ArrayToBase64(part.data.data),
-            mediaType: part.mediaType,
-            filename: part.filename,
-            providerOptions: part.providerOptions
-          };
-        case "url":
-          return {
-            type: "file-url",
-            url: part.data.url.toString(),
-            providerOptions: part.providerOptions
-          };
-        case "reference":
-          return {
-            type: "file-id",
-            fileId: part.data.reference,
-            providerOptions: part.providerOptions
-          };
-        case "text":
-          return part;
-      }
-    })
-  };
-}
-function convertV3ContentToV4(content) {
-  return content.type === "file" ? {
-    ...content,
-    data: {
-      type: "data",
-      data: content.data
-    }
-  } : content;
-}
-function convertV3StreamToV4(stream2) {
-  return stream2.pipeThrough(new TransformStream({ transform(chunk, controller) {
-    controller.enqueue(chunk.type === "file" ? {
-      ...chunk,
-      data: {
-        type: "data",
-        data: chunk.data
-      }
-    } : chunk);
-  } }));
-}
-var VERSION10 = "7.1.20";
-var download = async ({ url: url4, maxBytes, abortSignal, fetch: fetch3 }) => {
-  const urlText = url4.toString();
-  try {
-    const headers = withUserAgentSuffix({}, `ai-sdk/${VERSION10}`, getRuntimeEnvironmentUserAgent());
-    const response = await fetchUntrustedUrl({
-      url: urlText,
-      headers,
-      abortSignal,
-      fetch: fetch3
-    });
-    if (!response.ok) {
-      await cancelResponseBody(response);
-      throw new DownloadError({
-        url: urlText,
-        statusCode: response.status,
-        statusText: response.statusText
-      });
-    }
-    return {
-      data: await readResponseWithSizeLimit({
-        response,
-        url: urlText,
-        maxBytes: maxBytes ?? DEFAULT_MAX_DOWNLOAD_SIZE
-      }),
-      mediaType: response.headers.get("content-type") ?? void 0
-    };
-  } catch (error63) {
-    if (DownloadError.isInstance(error63)) throw error63;
-    throw new DownloadError({
-      url: urlText,
-      cause: error63
-    });
-  }
-};
-var createDefaultDownloadFunction = (downloadFn = download, abortSignal) => (requestedDownloads) => Promise.all(requestedDownloads.map(async (requestedDownload) => requestedDownload.isUrlSupportedByModel ? null : await downloadFn({
-  ...requestedDownload,
-  abortSignal: abortSignal ?? requestedDownload.abortSignal
-})));
-function mergeObjects(base, overrides) {
-  if (base === void 0 && overrides === void 0) return;
-  if (base === void 0) return overrides;
-  if (overrides === void 0) return base;
-  const result = { ...base };
-  for (const key in overrides) {
-    if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
-    if (Object.prototype.hasOwnProperty.call(overrides, key)) {
-      const overridesValue = overrides[key];
-      if (overridesValue === void 0) continue;
-      const baseValue = key in base ? base[key] : void 0;
-      const isSourceObject = overridesValue !== null && typeof overridesValue === "object" && !Array.isArray(overridesValue) && !(overridesValue instanceof Date) && !(overridesValue instanceof RegExp);
-      const isTargetObject = baseValue !== null && baseValue !== void 0 && typeof baseValue === "object" && !Array.isArray(baseValue) && !(baseValue instanceof Date) && !(baseValue instanceof RegExp);
-      if (isSourceObject && isTargetObject) result[key] = mergeObjects(baseValue, overridesValue);
-      else result[key] = overridesValue;
-    }
-  }
-  return result;
-}
-function asLanguageModelUsage(usage) {
-  return {
-    inputTokens: usage.inputTokens.total,
-    inputTokenDetails: {
-      noCacheTokens: usage.inputTokens.noCache,
-      cacheReadTokens: usage.inputTokens.cacheRead,
-      cacheWriteTokens: usage.inputTokens.cacheWrite
-    },
-    outputTokens: usage.outputTokens.total,
-    outputTokenDetails: {
-      textTokens: usage.outputTokens.text,
-      reasoningTokens: usage.outputTokens.reasoning
-    },
-    totalTokens: addTokenCounts(usage.inputTokens.total, usage.outputTokens.total),
-    raw: usage.raw
-  };
-}
-function createNullLanguageModelUsage2() {
-  return {
-    inputTokens: void 0,
-    inputTokenDetails: {
-      noCacheTokens: void 0,
-      cacheReadTokens: void 0,
-      cacheWriteTokens: void 0
-    },
-    outputTokens: void 0,
-    outputTokenDetails: {
-      textTokens: void 0,
-      reasoningTokens: void 0
-    },
-    totalTokens: void 0,
-    raw: void 0
-  };
-}
-function addLanguageModelUsage(usage1, usage2) {
-  const raw = isNullLanguageModelUsage(usage1) ? usage2.raw : isNullLanguageModelUsage(usage2) ? usage1.raw : void 0;
-  return {
-    inputTokens: addTokenCounts(usage1.inputTokens, usage2.inputTokens),
-    inputTokenDetails: {
-      noCacheTokens: addTokenCounts(usage1.inputTokenDetails?.noCacheTokens, usage2.inputTokenDetails?.noCacheTokens),
-      cacheReadTokens: addTokenCounts(usage1.inputTokenDetails?.cacheReadTokens, usage2.inputTokenDetails?.cacheReadTokens),
-      cacheWriteTokens: addTokenCounts(usage1.inputTokenDetails?.cacheWriteTokens, usage2.inputTokenDetails?.cacheWriteTokens)
-    },
-    outputTokens: addTokenCounts(usage1.outputTokens, usage2.outputTokens),
-    outputTokenDetails: {
-      textTokens: addTokenCounts(usage1.outputTokenDetails?.textTokens, usage2.outputTokenDetails?.textTokens),
-      reasoningTokens: addTokenCounts(usage1.outputTokenDetails?.reasoningTokens, usage2.outputTokenDetails?.reasoningTokens)
-    },
-    totalTokens: addTokenCounts(usage1.totalTokens, usage2.totalTokens),
-    ...raw == null ? {} : { raw }
-  };
-}
-function isNullLanguageModelUsage(usage) {
-  return usage.inputTokens == null && usage.inputTokenDetails?.noCacheTokens == null && usage.inputTokenDetails?.cacheReadTokens == null && usage.inputTokenDetails?.cacheWriteTokens == null && usage.outputTokens == null && usage.outputTokenDetails?.textTokens == null && usage.outputTokenDetails?.reasoningTokens == null && usage.totalTokens == null && usage.raw == null;
-}
-function addTokenCounts(tokenCount1, tokenCount2) {
-  return tokenCount1 == null && tokenCount2 == null ? void 0 : (tokenCount1 ?? 0) + (tokenCount2 ?? 0);
-}
-function getOwn(obj, key) {
-  return obj != null && Object.hasOwn(obj, key) ? obj[key] : void 0;
-}
-function mergeAbortSignals(...signals) {
-  const validSignals = filterNullable(...signals).map((signal) => typeof signal === "number" ? AbortSignal.timeout(signal) : signal);
-  return validSignals.length === 0 ? void 0 : validSignals.length === 1 ? validSignals[0] : AbortSignal.any(validSignals);
-}
-function now() {
-  return globalThis?.performance?.now() ?? Date.now();
-}
-function setAbortTimeout({ abortController, label, timeoutMs }) {
-  if (abortController == null || timeoutMs == null) return;
-  return setTimeout(() => abortController.abort(new DOMException(`${label} timeout of ${timeoutMs}ms exceeded`, "TimeoutError")), timeoutMs);
-}
-function isNonEmptyObject(object3) {
-  return object3 != null && Object.keys(object3).length > 0;
-}
-var encoder2 = new TextEncoder();
-function canonicalJSON(value) {
-  if (value === null || value === void 0) return JSON.stringify(value);
-  if (typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map((element) => element === void 0 ? "null" : canonicalJSON(element)).join(",")}]`;
-  return `{${Object.keys(value).sort().map((k2) => `${JSON.stringify(k2)}:${canonicalJSON(value[k2])}`).join(",")}}`;
-}
-function toBase64url(bytes) {
-  return convertUint8ArrayToBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-async function hashCanonical(value) {
-  const digest = await crypto.subtle.digest("SHA-256", encoder2.encode(canonicalJSON(value)));
-  return toBase64url(new Uint8Array(digest));
-}
-function mergeCallbacks(...callbacks) {
-  return async (event) => {
-    await Promise.allSettled(callbacks.map(async (callback) => {
-      await callback?.(event);
-    }));
-  };
-}
-function isNodeRuntime2() {
-  return globalThis.process?.release?.name === "node";
-}
-function isDeepEqualData(obj1, obj2) {
-  if (obj1 === obj2) return true;
-  if (obj1 == null || obj2 == null) return false;
-  if (typeof obj1 !== "object" && typeof obj2 !== "object") return obj1 === obj2;
-  if (obj1.constructor !== obj2.constructor) return false;
-  if (obj1 instanceof Date && obj2 instanceof Date) return obj1.getTime() === obj2.getTime();
-  if (Array.isArray(obj1)) {
-    if (obj1.length !== obj2.length) return false;
-    for (let i3 = 0; i3 < obj1.length; i3++) if (!isDeepEqualData(obj1[i3], obj2[i3])) return false;
-    return true;
-  }
-  const keys1 = Object.keys(obj1);
-  const keys2 = Object.keys(obj2);
-  if (keys1.length !== keys2.length) return false;
-  for (const key of keys1) {
-    if (!keys2.includes(key)) return false;
-    if (!isDeepEqualData(obj1[key], obj2[key])) return false;
-  }
-  return true;
-}
-function createDownload(options) {
-  const download$1 = ({ url: url4, abortSignal }) => download({
-    url: url4,
-    maxBytes: options?.maxBytes,
-    abortSignal,
-    fetch: options?.fetch
-  });
-  return ((requests) => Array.isArray(requests) ? Promise.all(requests.map((request2) => request2.isUrlSupportedByModel ? null : download$1(request2))) : download$1(requests));
-}
-var { atob: atob3 } = globalThis;
-
-// ../../node_modules/.pnpm/ai@7.1.20_zod@4.6.7/node_modules/ai/dist/core-5e1972c3.js
+// ../../node_modules/.pnpm/ai@7.1.16_zod@4.6.7/node_modules/ai/dist/core-CVyPd2y8.js
 function getRequestOrigin(url4) {
   if (url4 == null) return void 0;
   try {
@@ -121907,8 +121888,8 @@ function sanitizeRequestMetadata(request2) {
   };
 }
 var name$34 = "AI_InvalidDataContentError";
-var marker$33 = `vercel.ai.error.${name$34}`;
-var symbol$34 = Symbol.for(marker$33);
+var marker$34 = `vercel.ai.error.${name$34}`;
+var symbol$34 = Symbol.for(marker$34);
 var InvalidDataContentError = class extends AISDKError {
   constructor({ content, cause, message = `Invalid data content. Expected a base64 string, Uint8Array, ArrayBuffer, or Buffer, but got ${typeof content}.` }) {
     super({
@@ -121920,12 +121901,12 @@ var InvalidDataContentError = class extends AISDKError {
     this.content = content;
   }
   static isInstance(error63) {
-    return AISDKError.hasMarker(error63, marker$33);
+    return AISDKError.hasMarker(error63, marker$34);
   }
 };
 var name$24 = "AI_InvalidMessageRoleError";
-var marker$24 = `vercel.ai.error.${name$24}`;
-var symbol$24 = Symbol.for(marker$24);
+var marker$25 = `vercel.ai.error.${name$24}`;
+var symbol$24 = Symbol.for(marker$25);
 var InvalidMessageRoleError = class extends AISDKError {
   constructor({ role, message = `Invalid message role: '${role}'. Must be one of: "system", "user", "assistant", "tool".` }) {
     super({
@@ -121936,12 +121917,12 @@ var InvalidMessageRoleError = class extends AISDKError {
     this.role = role;
   }
   static isInstance(error63) {
-    return AISDKError.hasMarker(error63, marker$24);
+    return AISDKError.hasMarker(error63, marker$25);
   }
 };
-var name$111 = "AI_MessageConversionError";
-var marker$111 = `vercel.ai.error.${name$111}`;
-var symbol$113 = Symbol.for(marker$111);
+var name$113 = "AI_MessageConversionError";
+var marker$113 = `vercel.ai.error.${name$113}`;
+var symbol$114 = Symbol.for(marker$113);
 function resolveLanguageModel(model, onWarning) {
   if (typeof model === "string") {
     const provider = globalThis.AI_SDK_DEFAULT_PROVIDER ?? gateway;
@@ -122710,6 +122691,71 @@ function prepareLanguageModelCallOptions({ maxOutputTokens, temperature, topP, t
     reasoning
   };
 }
+function prepareToolChoice({ toolChoice }) {
+  return toolChoice == null ? { type: "auto" } : typeof toolChoice === "string" ? { type: toolChoice } : {
+    type: "tool",
+    toolName: toolChoice.toolName
+  };
+}
+async function prepareTools2({ tools, toolOrder, toolsContext = {}, experimental_sandbox: sandbox }) {
+  if (!isNonEmptyObject(tools)) return;
+  const languageModelTools = [];
+  for (const [name7, tool2] of orderToolEntries({
+    tools,
+    toolOrder
+  })) {
+    const toolType = tool2.type;
+    switch (toolType) {
+      case void 0:
+      case "dynamic":
+      case "function": {
+        const description = resolveToolDescription({
+          tool: tool2,
+          toolName: name7,
+          toolsContext,
+          experimental_sandbox: sandbox
+        });
+        const providerOptions = tool2.providerOptions;
+        const inputExamples = tool2.inputExamples;
+        const strict = tool2.strict;
+        languageModelTools.push({
+          type: "function",
+          name: name7,
+          inputSchema: await asSchema(tool2.inputSchema).jsonSchema,
+          ...description != null ? { description } : {},
+          ...inputExamples != null ? { inputExamples } : {},
+          ...providerOptions != null ? { providerOptions } : {},
+          ...strict != null ? { strict } : {}
+        });
+        break;
+      }
+      case "provider":
+        languageModelTools.push({
+          type: "provider",
+          name: name7,
+          id: tool2.id,
+          args: tool2.args
+        });
+        break;
+      default:
+        throw new Error(`Unsupported tool type: ${toolType}`);
+    }
+  }
+  return languageModelTools;
+}
+function orderToolEntries({ tools, toolOrder }) {
+  if (toolOrder == null) return Object.entries(tools);
+  const toolEntries = Object.entries(tools);
+  const orderedTools = toolEntries.filter(([name7]) => toolOrder.includes(name7)).sort(([nameA], [nameB]) => toolOrder.indexOf(nameA) - toolOrder.indexOf(nameB));
+  const unorderedTools = toolEntries.filter(([name7]) => !toolOrder.includes(name7)).sort(([nameA], [nameB]) => nameA < nameB ? -1 : nameA > nameB ? 1 : 0);
+  return [...orderedTools, ...unorderedTools];
+}
+function resolveToolDescription({ tool: tool2, toolName, toolsContext, experimental_sandbox: sandbox }) {
+  return tool2.description === void 0 ? void 0 : typeof tool2.description === "string" ? tool2.description : tool2.description({
+    context: toolsContext[toolName],
+    experimental_sandbox: sandbox
+  });
+}
 function getTotalTimeoutMs(timeout) {
   if (timeout == null) return;
   if (typeof timeout === "number") return timeout;
@@ -123047,455 +123093,6 @@ async function convertLanguageModelContent({ content, toolCalls, toolOutputs, to
     ...toolOutputsWithApprovalResponses
   ];
 }
-function getAsyncToolExecutionProtocol(tool2) {
-  if (tool2.type === "provider" && !tool2.isProviderExecuted) return tool2[ASYNC_TOOL_EXECUTION];
-}
-function findWaitTool(tools) {
-  for (const [name7, tool2] of Object.entries(tools)) {
-    const protocol = getAsyncToolExecutionProtocol(tool2);
-    if (protocol) return {
-      name: name7,
-      tool: tool2,
-      protocol
-    };
-  }
-}
-var AsyncToolExecution = class {
-  constructor(steering) {
-    this.steering = steering;
-    this.pending = 0;
-    this.ready = [];
-    this.controller = new AbortController();
-    this.active = 0;
-    this.waiting = [];
-  }
-  get signal() {
-    return this.controller.signal;
-  }
-  stop() {
-    this.controller.abort();
-    this.wake?.();
-  }
-  async runWithSlot(limit, execute2, abortSignal) {
-    if (this.active < limit) this.active++;
-    else {
-      const signal = abortSignal ? AbortSignal.any([this.signal, abortSignal]) : this.signal;
-      signal.throwIfAborted();
-      await new Promise((resolve4, reject) => {
-        const acquire = () => {
-          signal.removeEventListener("abort", cancel3);
-          resolve4();
-        };
-        const cancel3 = () => {
-          this.waiting.splice(this.waiting.indexOf(acquire), 1);
-          reject(signal.reason);
-        };
-        this.waiting.push(acquire);
-        signal.addEventListener("abort", cancel3, { once: true });
-      });
-    }
-    try {
-      this.signal.throwIfAborted();
-      abortSignal?.throwIfAborted();
-      return await execute2();
-    } catch (error63) {
-      this.controller.abort(error63);
-      throw error63;
-    } finally {
-      const next = this.waiting.shift();
-      if (next) next();
-      else this.active--;
-    }
-  }
-  async start(execution) {
-    this.pending++;
-    try {
-      const result = await execution;
-      if (result != null) this.ready.push(result);
-    } catch (error63) {
-      this.controller.abort(error63);
-    } finally {
-      this.pending--;
-      this.wake?.();
-    }
-  }
-  async prepareStep({ tools, toolCalls, allToolCalls, abortSignal, rawFinishReason, lastStep }) {
-    const running = [];
-    const waitTool = findWaitTool(tools);
-    if (waitTool) this.protocol = waitTool.protocol;
-    if (!this.protocol) return {
-      tools,
-      running,
-      late: []
-    };
-    const startedAt = Date.now();
-    const canSend = this.protocol.canSendResults(rawFinishReason);
-    const pausing = lastStep || !waitTool || allToolCalls.some((call) => !call.providerExecuted && !call.invalid && (!toolCalls.includes(call) || call.toolName !== waitTool.name && !getOwn(tools, call.toolName)?.execute));
-    if (pausing && canSend) while (this.pending > 0) await this.waitForResult(Infinity, abortSignal, false);
-    if (waitTool && canSend && this.pending > 0 && this.ready.length === 0 && allToolCalls.every((call) => call.toolName === waitTool.name) && allToolCalls.length === toolCalls.length) {
-      const timeout = Math.min(...toolCalls.map((call) => waitTool.protocol.getWaitTimeoutMs(call.input) ?? Infinity));
-      await this.waitForResult(timeout, abortSignal);
-    }
-    this.signal.throwIfAborted();
-    const late = canSend ? this.ready.splice(0) : [];
-    if (!waitTool) return {
-      tools,
-      running,
-      late
-    };
-    const { name: waitName, tool: wait, protocol } = waitTool;
-    for (const call of pausing ? [] : toolCalls) {
-      const tool2 = getOwn(tools, call.toolName);
-      if (tool2 == null || tool2.type === "provider" || tool2.execute == null) continue;
-      const result = protocol.getRunningResult({
-        toolName: call.toolName,
-        toolCallId: call.toolCallId,
-        providerOptions: tool2.providerOptions,
-        providerMetadata: call.providerMetadata
-      });
-      if (result != null) {
-        this.historyTools ??= { [waitName]: wait };
-        this.historyTools[call.toolName] = tool2;
-        running.push({
-          type: "tool-result",
-          toolCallId: call.toolCallId,
-          toolName: call.toolName,
-          output: {
-            type: "text",
-            value: result.text
-          },
-          providerOptions: result.providerOptions
-        });
-      }
-    }
-    if (!toolCalls.some((call) => call.toolName === waitName)) return {
-      tools,
-      running,
-      late
-    };
-    const answer = protocol.getWaitResult({
-      hasResults: late.length > 0,
-      hasRunningCalls: this.pending > 0 || running.length > 0,
-      elapsedMs: Date.now() - startedAt
-    });
-    return {
-      waitName,
-      tools: {
-        ...tools,
-        [waitName]: {
-          ...wait,
-          execute: () => answer
-        }
-      },
-      running,
-      late
-    };
-  }
-  async waitForResult(timeout, abortSignal, allowSteering = true) {
-    this.signal.throwIfAborted();
-    abortSignal?.throwIfAborted();
-    if (allowSteering && this.steering?.hasPendingMessages()) return;
-    let timer;
-    let unsubscribe;
-    try {
-      await new Promise((resolve4) => {
-        this.wake = () => resolve4();
-        if (Number.isFinite(timeout)) timer = setTimeout(resolve4, timeout);
-        abortSignal?.addEventListener("abort", this.wake, { once: true });
-        if (allowSteering) unsubscribe = this.steering?.watchMessage(resolve4);
-      });
-      abortSignal?.throwIfAborted();
-    } finally {
-      if (this.wake) abortSignal?.removeEventListener("abort", this.wake);
-      this.wake = void 0;
-      clearTimeout(timer);
-      unsubscribe?.();
-    }
-  }
-};
-async function validateToolContext({ toolName, context: context5, contextSchema }) {
-  if (contextSchema == null) return context5;
-  return await validateTypes({
-    value: context5,
-    schema: contextSchema,
-    context: {
-      field: "tool context",
-      entityName: toolName
-    }
-  });
-}
-async function executeToolCall({ toolCall, tools, toolsContext, callId, messages, abortSignal, timeout, experimental_sandbox: sandbox, onPreliminaryToolResult, onToolExecutionStart, onToolExecutionEnd, executeToolInTelemetryContext = async ({ execute: execute2 }) => await execute2(), runInTracingChannelSpan = async ({ execute: execute2 }) => await execute2() }) {
-  const { toolName, toolCallId, input: input2 } = toolCall;
-  const tool2 = getOwn(tools, toolName);
-  if (!isExecutableTool(tool2)) return;
-  const context5 = await validateToolContext({
-    toolName,
-    context: getOwn(toolsContext, toolName),
-    contextSchema: tool2.contextSchema
-  });
-  const toolExecutionContext = {
-    toolCall,
-    messages,
-    toolContext: context5
-  };
-  const baseCallbackEvent = {
-    callId,
-    ...toolExecutionContext
-  };
-  return await runInTracingChannelSpan({
-    type: "executeTool",
-    event: baseCallbackEvent,
-    execute: async () => {
-      let output2;
-      await notify({
-        event: baseCallbackEvent,
-        callbacks: onToolExecutionStart
-      });
-      const toolTimeoutMs = getToolTimeoutMs(timeout, toolName);
-      const toolAbortSignal = mergeAbortSignals(abortSignal, toolTimeoutMs);
-      let toolExecutionMs = 0;
-      try {
-        await executeToolInTelemetryContext({
-          callId,
-          toolCallId,
-          ...toolExecutionContext,
-          execute: async () => {
-            const startTime = now();
-            try {
-              const stream2 = executeTool({
-                tool: tool2,
-                input: input2,
-                options: {
-                  toolCallId,
-                  messages,
-                  abortSignal: toolAbortSignal,
-                  context: context5,
-                  experimental_sandbox: sandbox
-                }
-              });
-              for await (const part of stream2) if (part.type === "preliminary") onPreliminaryToolResult?.({
-                ...toolCall,
-                type: "tool-result",
-                output: part.output,
-                preliminary: true
-              });
-              else output2 = part.output;
-            } finally {
-              toolExecutionMs = now() - startTime;
-            }
-          }
-        });
-      } catch (error63) {
-        const toolError = {
-          type: "tool-error",
-          toolCallId,
-          toolName,
-          input: input2,
-          error: error63,
-          dynamic: tool2.type === "dynamic",
-          ...toolCall.providerMetadata != null ? { providerMetadata: toolCall.providerMetadata } : {},
-          ...toolCall.toolMetadata != null ? { toolMetadata: toolCall.toolMetadata } : {}
-        };
-        await notify({
-          event: {
-            ...baseCallbackEvent,
-            toolOutput: toolError,
-            toolExecutionMs
-          },
-          callbacks: onToolExecutionEnd
-        });
-        return {
-          output: toolError,
-          toolExecutionMs
-        };
-      }
-      const toolResult = {
-        type: "tool-result",
-        toolCallId,
-        toolName,
-        input: input2,
-        output: output2,
-        dynamic: tool2.type === "dynamic",
-        ...toolCall.providerMetadata != null ? { providerMetadata: toolCall.providerMetadata } : {},
-        ...toolCall.toolMetadata != null ? { toolMetadata: toolCall.toolMetadata } : {}
-      };
-      await notify({
-        event: {
-          ...baseCallbackEvent,
-          toolOutput: toolResult,
-          toolExecutionMs
-        },
-        callbacks: onToolExecutionEnd
-      });
-      return {
-        output: toolResult,
-        toolExecutionMs
-      };
-    }
-  });
-}
-function prepareToolCallConcurrency(toolCallConcurrency) {
-  if (toolCallConcurrency == null) return;
-  if (!Number.isInteger(toolCallConcurrency)) throw new InvalidArgumentError2({
-    parameter: "toolCallConcurrency",
-    value: toolCallConcurrency,
-    message: "toolCallConcurrency must be an integer"
-  });
-  if (toolCallConcurrency < 1) throw new InvalidArgumentError2({
-    parameter: "toolCallConcurrency",
-    value: toolCallConcurrency,
-    message: "toolCallConcurrency must be >= 1"
-  });
-  return toolCallConcurrency;
-}
-async function mapWithConcurrency({ items, concurrency, abortSignal, execute: execute2 }) {
-  if (concurrency == null || concurrency >= items.length) return Promise.all(items.map(execute2));
-  const results = new Array(items.length);
-  let nextIndex = 0;
-  let stopped = false;
-  const worker = async () => {
-    while (!stopped) {
-      abortSignal?.throwIfAborted();
-      const index = nextIndex++;
-      if (index >= items.length) return;
-      try {
-        results[index] = await execute2(items[index], index);
-      } catch (error63) {
-        stopped = true;
-        throw error63;
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
-  return results;
-}
-function hasUnansweredToolCalls({ calls, outputs, running, denied }) {
-  if (calls.length === 0) return false;
-  const answered = new Set([...outputs, ...running].map((result) => result.toolCallId));
-  for (const response of denied) answered.add(response.toolCall.toolCallId);
-  return calls.some((call) => !answered.has(call.toolCallId));
-}
-function updatePendingDeferredToolCalls(pendingDeferredToolCalls, toolCalls, tools, parts2) {
-  const isResultPart = (part) => (part.type === "tool-result" || part.type === "tool-error") && part.toolCallId != null;
-  for (const toolCall of toolCalls) {
-    if (!toolCall.providerExecuted) continue;
-    const tool2 = getOwn(tools, toolCall.toolName);
-    if (tool2?.type === "provider" && tool2.supportsDeferredResults && !parts2.some((part) => isResultPart(part) && part.toolCallId === toolCall.toolCallId)) pendingDeferredToolCalls.set(toolCall.toolCallId, { toolName: toolCall.toolName });
-  }
-  for (const part of parts2) if (isResultPart(part)) pendingDeferredToolCalls.delete(part.toolCallId);
-}
-async function executeTools({ toolCalls, allToolCalls = toolCalls, tools, asyncTools, rawFinishReason, lastStep, toolCallConcurrency, onResult, onError, ...options }) {
-  const step = await asyncTools?.prepareStep({
-    tools,
-    toolCalls,
-    allToolCalls,
-    rawFinishReason,
-    lastStep,
-    abortSignal: options.abortSignal
-  });
-  const running = step?.running ?? [];
-  const late = step?.late ?? [];
-  const results = await mapWithConcurrency({
-    items: toolCalls,
-    concurrency: toolCallConcurrency,
-    abortSignal: options.abortSignal,
-    execute: async (toolCall) => {
-      const background = asyncTools && running.some((part) => part.toolCallId === toolCall.toolCallId);
-      const execute2 = () => {
-        const execution2 = executeToolCall({
-          ...options,
-          toolCall,
-          tools: step?.tools ?? tools,
-          ...background && {
-            abortSignal: mergeAbortSignals(options.abortSignal, asyncTools.signal),
-            onPreliminaryToolResult: void 0
-          }
-        });
-        return !background && onError ? execution2.catch((error63) => {
-          onError(error63);
-        }) : execution2;
-      };
-      const execution = asyncTools && toolCallConcurrency != null && toolCall.toolName !== step?.waitName ? asyncTools.runWithSlot(toolCallConcurrency, execute2, options.abortSignal) : execute2();
-      if (background) {
-        asyncTools.start(execution);
-        return;
-      }
-      const result = await execution;
-      if (result) onResult?.(result);
-      return result;
-    }
-  });
-  for (const result of late) onResult?.(result);
-  return {
-    running,
-    results: [...results.filter((result) => result != null), ...late]
-  };
-}
-function prepareToolChoice({ toolChoice }) {
-  return toolChoice == null ? { type: "auto" } : typeof toolChoice === "string" ? { type: toolChoice } : {
-    type: "tool",
-    toolName: toolChoice.toolName
-  };
-}
-async function prepareTools2({ tools, toolOrder, toolsContext = {}, experimental_sandbox: sandbox }) {
-  if (!isNonEmptyObject(tools)) return;
-  const languageModelTools = [];
-  for (const [name7, tool2] of orderToolEntries({
-    tools,
-    toolOrder
-  })) {
-    const toolType = tool2.type;
-    switch (toolType) {
-      case void 0:
-      case "dynamic":
-      case "function": {
-        const description = resolveToolDescription({
-          tool: tool2,
-          toolName: name7,
-          toolsContext,
-          experimental_sandbox: sandbox
-        });
-        const providerOptions = tool2.providerOptions;
-        const inputExamples = tool2.inputExamples;
-        const strict = tool2.strict;
-        languageModelTools.push({
-          type: "function",
-          name: name7,
-          inputSchema: await asSchema(tool2.inputSchema).jsonSchema,
-          ...description != null ? { description } : {},
-          ...inputExamples != null ? { inputExamples } : {},
-          ...providerOptions != null ? { providerOptions } : {},
-          ...strict != null ? { strict } : {}
-        });
-        break;
-      }
-      case "provider":
-        languageModelTools.push({
-          type: "provider",
-          name: name7,
-          id: tool2.id,
-          args: tool2.args
-        });
-        break;
-      default:
-        throw new Error(`Unsupported tool type: ${toolType}`);
-    }
-  }
-  return languageModelTools;
-}
-function orderToolEntries({ tools, toolOrder }) {
-  if (toolOrder == null) return Object.entries(tools);
-  const toolEntries = Object.entries(tools);
-  const orderedTools = toolEntries.filter(([name7]) => toolOrder.includes(name7)).sort(([nameA], [nameB]) => toolOrder.indexOf(nameA) - toolOrder.indexOf(nameB));
-  const unorderedTools = toolEntries.filter(([name7]) => !toolOrder.includes(name7)).sort(([nameA], [nameB]) => nameA < nameB ? -1 : nameA > nameB ? 1 : 0);
-  return [...orderedTools, ...unorderedTools];
-}
-function resolveToolDescription({ tool: tool2, toolName, toolsContext, experimental_sandbox: sandbox }) {
-  return tool2.description === void 0 ? void 0 : typeof tool2.description === "string" ? tool2.description : tool2.description({
-    context: toolsContext[toolName],
-    experimental_sandbox: sandbox
-  });
-}
 function resolveToolCallerConfiguration({ tools, toolCallers }) {
   if (tools == null || toolCallers == null) return;
   const resolved = {};
@@ -123684,46 +123281,130 @@ function isSearchTool(tool2) {
 function tokenize(text2) {
   return text2.replace(/([a-z\d])([A-Z])/g, "$1 $2").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }
-function filterActiveTools({ tools, activeTools, historyTools }) {
-  if (tools == null || activeTools == null) return tools;
-  return Object.fromEntries(Object.entries(tools).filter(([name7, tool2]) => activeTools.includes(name7) || activeTools.length > 0 && historyTools?.[name7] === tool2 && tool2.type === "provider"));
+async function validateToolContext({ toolName, context: context5, contextSchema }) {
+  if (contextSchema == null) return context5;
+  return await validateTypes({
+    value: context5,
+    schema: contextSchema,
+    context: {
+      field: "tool context",
+      entityName: toolName
+    }
+  });
 }
-function createStepToolPreparer({ tools, toolCallers }) {
-  const callers = resolveToolCallerConfiguration({
-    tools,
-    toolCallers
+async function executeToolCall({ toolCall, tools, toolsContext, callId, messages, abortSignal, timeout, experimental_sandbox: sandbox, onPreliminaryToolResult, onToolExecutionStart, onToolExecutionEnd, executeToolInTelemetryContext = async ({ execute: execute2 }) => await execute2(), runInTracingChannelSpan = async ({ execute: execute2 }) => await execute2() }) {
+  const { toolName, toolCallId, input: input2 } = toolCall;
+  const tool2 = getOwn(tools, toolName);
+  if (!isExecutableTool(tool2)) return;
+  const context5 = await validateToolContext({
+    toolName,
+    context: getOwn(toolsContext, toolName),
+    contextSchema: tool2.contextSchema
   });
-  const search = createToolSearchState({
-    tools,
-    toolCallers: callers
-  });
-  return async function prepareStepTools({ activeTools, historyTools, toolChoice, toolOrder, ...context5 }) {
-    const active = filterActiveTools({
-      tools,
-      activeTools,
-      historyTools
-    });
-    const { executionTools, modelTools, toolCallerMessages } = prepareToolsForToolCallers({
-      tools: search(active, context5),
-      toolCallers: callers
-    });
-    const choice = historyTools && activeTools?.length === 0 ? "none" : toolChoice;
-    return {
-      tools: await prepareTools2({
-        tools: activeTools && historyTools ? {
-          ...historyTools,
-          ...modelTools
-        } : modelTools,
-        toolOrder,
-        ...context5
-      }),
-      choice,
-      stepToolChoice: prepareToolChoice({ toolChoice: choice }),
-      modelTools,
-      executionTools: choice === "none" ? {} : executionTools,
-      toolCallerMessages
-    };
+  const toolExecutionContext = {
+    toolCall,
+    messages,
+    toolContext: context5
   };
+  const baseCallbackEvent = {
+    callId,
+    ...toolExecutionContext
+  };
+  return await runInTracingChannelSpan({
+    type: "executeTool",
+    event: baseCallbackEvent,
+    execute: async () => {
+      let output2;
+      await notify({
+        event: baseCallbackEvent,
+        callbacks: onToolExecutionStart
+      });
+      const toolTimeoutMs = getToolTimeoutMs(timeout, toolName);
+      const toolAbortSignal = mergeAbortSignals(abortSignal, toolTimeoutMs);
+      let toolExecutionMs = 0;
+      try {
+        await executeToolInTelemetryContext({
+          callId,
+          toolCallId,
+          ...toolExecutionContext,
+          execute: async () => {
+            const startTime = now();
+            try {
+              const stream2 = executeTool({
+                tool: tool2,
+                input: input2,
+                options: {
+                  toolCallId,
+                  messages,
+                  abortSignal: toolAbortSignal,
+                  context: context5,
+                  experimental_sandbox: sandbox
+                }
+              });
+              for await (const part of stream2) if (part.type === "preliminary") onPreliminaryToolResult?.({
+                ...toolCall,
+                type: "tool-result",
+                output: part.output,
+                preliminary: true
+              });
+              else output2 = part.output;
+            } finally {
+              toolExecutionMs = now() - startTime;
+            }
+          }
+        });
+      } catch (error63) {
+        const toolError = {
+          type: "tool-error",
+          toolCallId,
+          toolName,
+          input: input2,
+          error: error63,
+          dynamic: tool2.type === "dynamic",
+          ...toolCall.providerMetadata != null ? { providerMetadata: toolCall.providerMetadata } : {},
+          ...toolCall.toolMetadata != null ? { toolMetadata: toolCall.toolMetadata } : {}
+        };
+        await notify({
+          event: {
+            ...baseCallbackEvent,
+            toolOutput: toolError,
+            toolExecutionMs
+          },
+          callbacks: onToolExecutionEnd
+        });
+        return {
+          output: toolError,
+          toolExecutionMs
+        };
+      }
+      const toolResult = {
+        type: "tool-result",
+        toolCallId,
+        toolName,
+        input: input2,
+        output: output2,
+        dynamic: tool2.type === "dynamic",
+        ...toolCall.providerMetadata != null ? { providerMetadata: toolCall.providerMetadata } : {},
+        ...toolCall.toolMetadata != null ? { toolMetadata: toolCall.toolMetadata } : {}
+      };
+      await notify({
+        event: {
+          ...baseCallbackEvent,
+          toolOutput: toolResult,
+          toolExecutionMs
+        },
+        callbacks: onToolExecutionEnd
+      });
+      return {
+        output: toolResult,
+        toolExecutionMs
+      };
+    }
+  });
+}
+function filterActiveTools({ tools, activeTools }) {
+  if (tools == null || activeTools == null) return tools;
+  return Object.fromEntries(Object.entries(tools).filter(([name7]) => activeTools.includes(name7)));
 }
 function unwrapReasoningFileData(data) {
   if (typeof data === "object" && data !== null && "type" in data) return data.type === "data" ? data.data : data.url;
@@ -124045,60 +123726,6 @@ function prepareStepCallSettings({ callSettings, stepSettings }) {
     reasoning: stepSettings?.reasoning ?? callSettings.reasoning
   });
 }
-var encoder3 = new TextEncoder();
-function fromBase64url(str) {
-  return convertBase64ToUint8Array(str);
-}
-async function importKey(secret) {
-  const keyData = typeof secret === "string" ? encoder3.encode(secret) : secret;
-  return crypto.subtle.importKey("raw", keyData, {
-    name: "HMAC",
-    hash: "SHA-256"
-  }, false, ["sign", "verify"]);
-}
-function buildPayload(approvalId, toolCallId, toolName, inputDigest) {
-  return encoder3.encode(JSON.stringify([
-    "ai-sdk-tool-approval-v1",
-    approvalId,
-    toolCallId,
-    toolName,
-    inputDigest
-  ]));
-}
-function buildLegacyPayload(approvalId, toolCallId, toolName, inputDigest) {
-  return encoder3.encode(`${approvalId}
-${toolCallId}
-${toolName}
-${inputDigest}`);
-}
-async function signToolApproval({ secret, approvalId, toolCallId, toolName, input: input2 }) {
-  const key = await importKey(secret);
-  const payload = buildPayload(approvalId, toolCallId, toolName, await hashCanonical(input2));
-  const sig = await crypto.subtle.sign("HMAC", key, payload);
-  return toBase64url(new Uint8Array(sig));
-}
-async function verifyToolApprovalSignature({ secret, signature, approvalId, toolCallId, toolName, input: input2 }) {
-  const key = await importKey(secret);
-  const inputDigest = await hashCanonical(input2);
-  const sigBytes = fromBase64url(signature);
-  const payload = buildPayload(approvalId, toolCallId, toolName, inputDigest);
-  if (await crypto.subtle.verify("HMAC", key, sigBytes, payload)) return true;
-  if (!approvalId.includes("\n") && !toolCallId.includes("\n") && !toolName.includes("\n")) {
-    const legacyPayload = buildLegacyPayload(approvalId, toolCallId, toolName, inputDigest);
-    return crypto.subtle.verify("HMAC", key, sigBytes, legacyPayload);
-  }
-  return false;
-}
-async function maybeSignApproval({ secret, approvalId, toolCallId, toolName, input: input2 }) {
-  if (secret == null) return void 0;
-  return signToolApproval({
-    secret,
-    approvalId,
-    toolCallId,
-    toolName,
-    input: input2
-  });
-}
 async function resolveToolApproval({ tools, toolCall, toolApproval, messages, toolsContext, runtimeContext }) {
   if (toolApproval != null && typeof toolApproval === "function") return normalizeToolApprovalStatus(await toolApproval({
     toolCall,
@@ -124135,43 +123762,6 @@ async function resolveToolApproval({ tools, toolCall, toolApproval, messages, to
 function normalizeToolApprovalStatus(status) {
   return status === void 0 ? { type: "not-applicable" } : typeof status === "string" ? { type: status } : status;
 }
-async function evaluateToolApproval(options, generateId2, toolApprovalSecret) {
-  const status = await resolveToolApproval(options);
-  if (status.type === "not-applicable") return status;
-  const { toolCall } = options;
-  const approvalId = generateId2();
-  const signature = status.type === "denied" ? void 0 : await maybeSignApproval({
-    secret: toolApprovalSecret,
-    approvalId,
-    toolCallId: toolCall.toolCallId,
-    toolName: toolCall.toolName,
-    input: toolCall.input
-  });
-  const isUserApproval = status.type === "user-approval";
-  const request2 = {
-    type: "tool-approval-request",
-    approvalId,
-    toolCall,
-    ...isUserApproval ? status.reason != null ? { reason: status.reason } : {} : { isAutomatic: true },
-    ...signature != null ? { signature } : {}
-  };
-  if (isUserApproval) return {
-    type: "user-approval",
-    request: request2
-  };
-  return {
-    type: status.type,
-    request: request2,
-    response: {
-      type: "tool-approval-response",
-      approvalId,
-      toolCall,
-      approved: status.type === "approved",
-      reason: status.reason,
-      providerExecuted: toolCall.providerExecuted
-    }
-  };
-}
 function filterIncludedContext({ context: context5, includeContext }) {
   if (context5 == null) return {};
   return Object.fromEntries(Object.entries(context5).filter(([key]) => includeContext?.[key] === true));
@@ -124185,9 +123775,10 @@ function filterToolsContext({ toolsContext, includeToolsContext }) {
   })]));
 }
 function filterToolContext({ toolName, toolContext, includeToolsContext }) {
+  const includeToolContext = includeToolsContext?.[toolName];
   return filterIncludedContext({
     context: toolContext,
-    includeContext: includeToolsContext?.[toolName]
+    includeContext: includeToolContext
   });
 }
 var AI_SDK_TELEMETRY_TRACING_CHANNEL = "ai:telemetry";
@@ -124472,7 +124063,7 @@ function augmentEvent(event, telemetry, filterContext = false) {
     recordInputs: telemetry.recordInputs,
     recordOutputs: telemetry.recordOutputs,
     functionId: telemetry.functionId,
-    aiVersion: VERSION10
+    aiVersion: VERSION9
   });
   if (filterContext && event != null && typeof event === "object" && "runtimeContext" in event) augmentedEvent.runtimeContext = filterIncludedContext({
     context: event.runtimeContext,
@@ -124744,14 +124335,8 @@ function createRestrictedTelemetryDispatcher$4({ telemetry, includeRuntimeContex
       includeToolsContext
     })),
     onStepError: (event) => telemetryDispatcher.onStepError?.(restrictStepStartEvent(event)),
-    onEnd: (event) => {
-      if (telemetryDispatcher.onEnd == null) return;
-      const restrictedSteps = event.steps.map((step) => restrictStepResult({
-        step,
-        includeRuntimeContext,
-        includeToolsContext
-      }));
-      return telemetryDispatcher.onEnd({
+    onEnd: (event) => telemetryDispatcher.onEnd?.(((restrictedSteps) => {
+      return {
         ...event,
         runtimeContext: filterIncludedContext({
           context: event.runtimeContext,
@@ -124763,8 +124348,12 @@ function createRestrictedTelemetryDispatcher$4({ telemetry, includeRuntimeContex
           toolsContext: event.toolsContext,
           includeToolsContext
         })
-      });
-    },
+      };
+    })(event.steps.map((step) => restrictStepResult({
+      step,
+      includeRuntimeContext,
+      includeToolsContext
+    })))),
     onAbort: (event) => telemetryDispatcher.onAbort?.({
       ...event,
       steps: event.steps.map((step) => restrictStepResult({
@@ -124813,7 +124402,6 @@ var DefaultSteering = class {
       id: options?.id,
       target: this.pending
     });
-    if (isNew) this.onMessage?.();
     if (options?.interrupt === true && isNew) this.requestInterrupt();
     return outcome;
   }
@@ -124876,12 +124464,6 @@ var DefaultSteering = class {
         this.pending = [];
         this.interruptRequested = false;
         return this.taken.map(({ message }) => message);
-      },
-      watchMessage: (onMessage) => {
-        this.onMessage = onMessage;
-        return () => {
-          this.onMessage = void 0;
-        };
       },
       watchInterrupt: (onInterrupt) => {
         if (this.state !== "running") return () => {
@@ -124967,20 +124549,6 @@ function startSteeringRun(steering) {
   });
   return start2.call(steering);
 }
-function isStepCount(stepCount) {
-  return withStepLimit(stepCount, ({ steps }) => steps.length === stepCount);
-}
-var stepLimits = /* @__PURE__ */ new WeakMap();
-function withStepLimit(count, condition) {
-  stepLimits.set(condition, count);
-  return condition;
-}
-function mayStopAfterStep(conditions, stepNumber) {
-  return conditions.some((condition) => (stepLimits.get(condition) ?? 0) <= stepNumber + 1);
-}
-async function isStopConditionMet({ stopConditions, steps }) {
-  return (await Promise.all(stopConditions.map((condition) => condition({ steps })))).some((result) => result);
-}
 function getPendingToolCallStoppedBy(step) {
   if (!isToolExecutionAllowedFinishReason(step.finishReason)) return "model";
   return hasPendingApproval(step) ? "approval" : "tool-without-execute";
@@ -124991,30 +124559,16 @@ function getModelStoppedBy(step) {
 function hasPendingApproval({ content }) {
   return content.some((part) => part.type === "tool-approval-request" && part.isAutomatic !== true);
 }
-async function decideNextStep(steps, clientToolCalls, clientToolOutputs, runningToolResults, deniedToolApprovalResponses, pendingDeferredToolCalls, steeringRun, stopConditions) {
-  const lastStep = steps[steps.length - 1];
-  const { finishReason } = lastStep;
-  if (finishReason === "interrupted") return ["model", "finished"];
-  if (hasUnansweredToolCalls({
-    calls: clientToolCalls,
-    outputs: clientToolOutputs,
-    running: runningToolResults,
-    denied: deniedToolApprovalResponses
-  })) return [getPendingToolCallStoppedBy(lastStep), "waiting-for-tool-results"];
-  if (clientToolCalls.length === 0 && clientToolOutputs.length === 0 && pendingDeferredToolCalls.size === 0) {
-    const isTruncated = finishReason === "length" || finishReason === "content-filter";
-    if (!steeringRun?.hasPendingMessages() && (isTruncated || !steeringRun?.promoteQueuedMessage())) return [getModelStoppedBy(lastStep), "finished"];
-    if (finishReason === "error") return ["model", "error"];
-  }
-  if (await isStopConditionMet({
-    stopConditions,
-    steps
-  })) return ["stop-condition", "stop-condition"];
+function isStepCount(stepCount) {
+  return ({ steps }) => steps.length === stepCount;
+}
+async function isStopConditionMet({ stopConditions, steps }) {
+  return (await Promise.all(stopConditions.map((condition) => condition({ steps })))).some((result) => result);
 }
 function sumTokenCounts(tokenCount1, tokenCount2) {
   return tokenCount1 == null && tokenCount2 == null ? void 0 : (tokenCount1 ?? 0) + (tokenCount2 ?? 0);
 }
-async function toResponseMessages({ content: inputContent, runningToolResults = [], tools }) {
+async function toResponseMessages({ content: inputContent, tools }) {
   const responseMessages = [];
   const toolCallOrder = /* @__PURE__ */ new Map();
   const content = [];
@@ -125122,7 +124676,7 @@ async function toResponseMessages({ content: inputContent, runningToolResults = 
     role: "assistant",
     content
   });
-  const toolResultContent = [...runningToolResults];
+  const toolResultContent = [];
   for (const part of inputContent) {
     if (part.type !== "tool-approval-response" && part.type !== "tool-result" && part.type !== "tool-error") continue;
     if (part.type === "tool-approval-response") {
@@ -125183,6 +124737,60 @@ function sortToolResultContentByToolCallOrder({ toolResultContent, toolCallOrder
   }).map(({ part }) => part);
   let toolResultIndex = 0;
   return toolResultContent.map((part) => part.type === "tool-result" ? sortedToolResults[toolResultIndex++] : part);
+}
+var encoder3 = new TextEncoder();
+function fromBase64url(str) {
+  return convertBase64ToUint8Array(str);
+}
+async function importKey(secret) {
+  const keyData = typeof secret === "string" ? encoder3.encode(secret) : secret;
+  return crypto.subtle.importKey("raw", keyData, {
+    name: "HMAC",
+    hash: "SHA-256"
+  }, false, ["sign", "verify"]);
+}
+function buildPayload(approvalId, toolCallId, toolName, inputDigest) {
+  return encoder3.encode(JSON.stringify([
+    "ai-sdk-tool-approval-v1",
+    approvalId,
+    toolCallId,
+    toolName,
+    inputDigest
+  ]));
+}
+function buildLegacyPayload(approvalId, toolCallId, toolName, inputDigest) {
+  return encoder3.encode(`${approvalId}
+${toolCallId}
+${toolName}
+${inputDigest}`);
+}
+async function signToolApproval({ secret, approvalId, toolCallId, toolName, input: input2 }) {
+  const key = await importKey(secret);
+  const payload = buildPayload(approvalId, toolCallId, toolName, await hashCanonical(input2));
+  const sig = await crypto.subtle.sign("HMAC", key, payload);
+  return toBase64url(new Uint8Array(sig));
+}
+async function verifyToolApprovalSignature({ secret, signature, approvalId, toolCallId, toolName, input: input2 }) {
+  const key = await importKey(secret);
+  const inputDigest = await hashCanonical(input2);
+  const sigBytes = fromBase64url(signature);
+  const payload = buildPayload(approvalId, toolCallId, toolName, inputDigest);
+  if (await crypto.subtle.verify("HMAC", key, sigBytes, payload)) return true;
+  if (!approvalId.includes("\n") && !toolCallId.includes("\n") && !toolName.includes("\n")) {
+    const legacyPayload = buildLegacyPayload(approvalId, toolCallId, toolName, inputDigest);
+    return crypto.subtle.verify("HMAC", key, sigBytes, legacyPayload);
+  }
+  return false;
+}
+async function maybeSignApproval({ secret, approvalId, toolCallId, toolName, input: input2 }) {
+  if (secret == null) return void 0;
+  return signToolApproval({
+    secret,
+    approvalId,
+    toolCallId,
+    toolName,
+    input: input2
+  });
 }
 async function validateApprovedToolApprovals({ approvedToolApprovals, tools, toolApproval, messages, toolsContext, runtimeContext, toolApprovalSecret, refineToolInput, abortSignal }) {
   const approved = [];
@@ -125285,6 +124893,41 @@ async function validateApprovedToolApprovals({ approvedToolApprovals, tools, too
     invalidToolApprovals: invalid
   };
 }
+function prepareToolCallConcurrency(toolCallConcurrency) {
+  if (toolCallConcurrency == null) return;
+  if (!Number.isInteger(toolCallConcurrency)) throw new InvalidArgumentError2({
+    parameter: "toolCallConcurrency",
+    value: toolCallConcurrency,
+    message: "toolCallConcurrency must be an integer"
+  });
+  if (toolCallConcurrency < 1) throw new InvalidArgumentError2({
+    parameter: "toolCallConcurrency",
+    value: toolCallConcurrency,
+    message: "toolCallConcurrency must be >= 1"
+  });
+  return toolCallConcurrency;
+}
+async function mapWithConcurrency({ items, concurrency, abortSignal, execute: execute2 }) {
+  if (concurrency == null || concurrency >= items.length) return Promise.all(items.map(execute2));
+  const results = new Array(items.length);
+  let nextIndex = 0;
+  let stopped = false;
+  const worker = async () => {
+    while (!stopped) {
+      abortSignal?.throwIfAborted();
+      const index = nextIndex++;
+      if (index >= items.length) return;
+      try {
+        results[index] = await execute2(items[index], index);
+      } catch (error63) {
+        stopped = true;
+        throw error63;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
+  return results;
+}
 var originalGenerateId$4 = createIdGenerator({
   prefix: "aitxt",
   size: 24
@@ -125311,9 +124954,13 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
   };
   const resolvedToolCallConcurrency = prepareToolCallConcurrency(toolCallConcurrency);
   const model = resolveLanguageModel(modelArg, onWarning);
-  const prepareStepTools = createStepToolPreparer({
+  const resolvedToolCallers = resolveToolCallerConfiguration({
     tools,
     toolCallers: experimental_toolCallers
+  });
+  const prepareToolSearch = createToolSearchState({
+    tools,
+    toolCallers: resolvedToolCallers
   });
   const stopConditions = asArray(stopWhen);
   const resolvedOnStart = onStart ?? experimental_onStart;
@@ -125349,7 +124996,7 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
     abortSignal: mergedAbortSignal
   });
   const callSettings = prepareLanguageModelCallOptions(settings);
-  const headersWithUserAgent = withUserAgentSuffix(headers ?? {}, `ai/${VERSION10}`);
+  const headersWithUserAgent = withUserAgentSuffix(headers ?? {}, `ai/${VERSION9}`);
   const initialPrompt = await standardizePrompt({
     instructions,
     system,
@@ -125398,7 +125045,6 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
       callbacks: [resolvedOnStart, telemetryDispatcher.onStart]
     });
     let openStep;
-    const asyncTools = new AsyncToolExecution(steeringRun);
     try {
       const initialMessages = initialPrompt.messages;
       const initialResponseMessages = [];
@@ -125419,7 +125065,7 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
       if (hasPreStepApprovals) mergedAbortSignal?.throwIfAborted();
       const deniedToolApprovalsWithoutResults = [...collectedDeniedToolApprovals, ...revalidationDeniedToolApprovals].filter((toolApproval2) => toolApproval2.existingToolResult == null);
       if (deniedToolApprovalsWithoutResults.length > 0 || localApprovedToolApprovals.length > 0 || invalidToolApprovals.length > 0) {
-        const { results: toolResults2 } = await executeTools({
+        const toolResults2 = await executeTools({
           toolCalls: localApprovedToolApprovals.map((toolApproval2) => toolApproval2.toolCall),
           tools,
           callId,
@@ -125488,7 +125134,6 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
       const callSettings2 = prepareLanguageModelCallOptions(settings);
       let currentModelResponse;
       let clientToolCalls = [];
-      let runningToolResults = [];
       let clientToolOutputs = [];
       let toolApprovalResponses = [];
       let deniedToolApprovalResponses = [];
@@ -125499,9 +125144,29 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
       let steeringEndReason = "finished";
       let stoppedBy = "model";
       const shouldStartNextStep = async () => {
-        const stop2 = await decideNextStep(steps, clientToolCalls, clientToolOutputs, runningToolResults, deniedToolApprovalResponses, pendingDeferredToolCalls, steeringRun, stopConditions);
-        if (stop2 != null) {
-          [stoppedBy, steeringEndReason] = stop2;
+        if (steps[steps.length - 1].finishReason === "interrupted") return false;
+        if (clientToolOutputs.length + deniedToolApprovalResponses.length !== clientToolCalls.length) {
+          steeringEndReason = "waiting-for-tool-results";
+          stoppedBy = getPendingToolCallStoppedBy(steps[steps.length - 1]);
+          return false;
+        }
+        if (clientToolCalls.length === 0 && pendingDeferredToolCalls.size === 0) {
+          const isTruncated = steps[steps.length - 1].finishReason === "length" || steps[steps.length - 1].finishReason === "content-filter";
+          if (!steeringRun?.hasPendingMessages() && (isTruncated || !steeringRun?.promoteQueuedMessage())) {
+            stoppedBy = getModelStoppedBy(steps[steps.length - 1]);
+            return false;
+          }
+          if (steps[steps.length - 1].finishReason === "error") {
+            steeringEndReason = "error";
+            return false;
+          }
+        }
+        if (await isStopConditionMet({
+          stopConditions,
+          steps
+        })) {
+          steeringEndReason = "stop-condition";
+          stoppedBy = "stop-condition";
           return false;
         }
         return true;
@@ -125557,17 +125222,27 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
                 const stepInstructions = prepareStepResult?.instructions ?? prepareStepResult?.system ?? instructionsForNextStep;
                 runtimeContext = prepareStepResult?.runtimeContext ?? runtimeContext;
                 toolsContext = prepareStepResult?.toolsContext ?? toolsContext;
-                const stepActiveTools = prepareStepResult?.activeTools ?? activeTools;
+                const stepActiveTools = filterActiveTools({
+                  tools,
+                  activeTools: prepareStepResult?.activeTools ?? activeTools
+                });
+                const { executionTools, modelTools: stepModelTools, toolCallerMessages } = prepareToolsForToolCallers({
+                  tools: prepareToolSearch(stepActiveTools, {
+                    toolsContext,
+                    experimental_sandbox: stepSandbox,
+                    messages: prepareStepResult?.messages ?? stepInputMessages
+                  }),
+                  toolCallers: resolvedToolCallers
+                });
                 const stepToolOrder = prepareStepResult?.toolOrder ?? toolOrder;
-                const { tools: stepTools, modelTools: stepModelTools, executionTools: stepExecutionTools, choice, stepToolChoice, toolCallerMessages } = await prepareStepTools({
-                  activeTools: stepActiveTools,
-                  historyTools: asyncTools.historyTools,
-                  messages: prepareStepResult?.messages ?? stepInputMessages,
-                  toolChoice: prepareStepResult?.toolChoice ?? toolChoice,
+                const stepTools = await prepareTools2({
+                  tools: stepModelTools,
                   toolOrder: stepToolOrder,
                   toolsContext,
                   experimental_sandbox: stepSandbox
                 });
+                const stepToolChoice = prepareToolChoice({ toolChoice: prepareStepResult?.toolChoice ?? toolChoice });
+                const stepExecutionTools = stepToolChoice.type === "none" ? void 0 : executionTools;
                 const stepMessages = appendToolCallerMessages({
                   messages: prepareStepResult?.messages != null ? [...prepareStepResult.messages] : stepInputMessages,
                   toolCallerMessages
@@ -125602,8 +125277,8 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
                   instructions: stepInstructions,
                   messages: stepMessages,
                   tools,
-                  toolChoice: choice,
-                  activeTools: stepActiveTools,
+                  toolChoice: prepareStepResult?.toolChoice ?? toolChoice,
+                  activeTools: prepareStepResult?.activeTools ?? activeTools,
                   toolOrder: stepToolOrder,
                   steps: [...steps],
                   providerOptions: stepProviderOptions,
@@ -125689,8 +125364,8 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
                 const stepToolCalls = await Promise.all(currentModelResponse.content.filter((part) => part.type === "tool-call").map((toolCall) => parseToolCall({
                   toolCall,
                   tools: stepModelTools,
-                  repairToolCall: choice === "none" ? void 0 : repairToolCall,
-                  refineToolInput: choice === "none" ? void 0 : refineToolInput,
+                  repairToolCall: stepToolChoice.type === "none" ? void 0 : repairToolCall,
+                  refineToolInput: stepToolChoice.type === "none" ? void 0 : refineToolInput,
                   instructions: stepInstructions,
                   messages: stepMessages,
                   abortSignal: mergedAbortSignal
@@ -125770,21 +125445,70 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
                       context: context5
                     });
                   }
-                  const approval = await evaluateToolApproval({
+                  const toolApprovalStatus = await resolveToolApproval({
                     tools: stepExecutionTools,
                     toolApproval,
                     toolCall,
                     messages: stepMessages,
                     toolsContext,
                     runtimeContext
-                  }, generateId2, experimental_toolApprovalSecret);
-                  if (approval.type === "not-applicable") continue;
-                  toolApprovalRequests[toolCall.toolCallId] = approval.request;
-                  if (approval.type !== "user-approval") stepToolApprovalResponses[toolCall.toolCallId] = approval.response;
-                  if (approval.type !== "approved") blockedToolCallIds.add(toolCall.toolCallId);
+                  });
+                  if (toolApprovalStatus.type === "not-applicable") continue;
+                  const approvalId = generateId2();
+                  const signature = toolApprovalStatus.type === "denied" ? void 0 : await maybeSignApproval({
+                    secret: experimental_toolApprovalSecret,
+                    approvalId,
+                    toolCallId: toolCall.toolCallId,
+                    toolName: toolCall.toolName,
+                    input: toolCall.input
+                  });
+                  switch (toolApprovalStatus.type) {
+                    case "user-approval":
+                      toolApprovalRequests[toolCall.toolCallId] = {
+                        type: "tool-approval-request",
+                        approvalId,
+                        toolCall,
+                        ...toolApprovalStatus.reason != null ? { reason: toolApprovalStatus.reason } : {},
+                        ...signature != null ? { signature } : {}
+                      };
+                      blockedToolCallIds.add(toolCall.toolCallId);
+                      break;
+                    case "approved":
+                      toolApprovalRequests[toolCall.toolCallId] = {
+                        type: "tool-approval-request",
+                        approvalId,
+                        toolCall,
+                        isAutomatic: true,
+                        ...signature != null ? { signature } : {}
+                      };
+                      stepToolApprovalResponses[toolCall.toolCallId] = {
+                        type: "tool-approval-response",
+                        approvalId,
+                        toolCall,
+                        approved: true,
+                        reason: toolApprovalStatus.reason,
+                        providerExecuted: toolCall.providerExecuted
+                      };
+                      break;
+                    case "denied":
+                      toolApprovalRequests[toolCall.toolCallId] = {
+                        type: "tool-approval-request",
+                        approvalId,
+                        toolCall,
+                        isAutomatic: true
+                      };
+                      stepToolApprovalResponses[toolCall.toolCallId] = {
+                        type: "tool-approval-response",
+                        approvalId,
+                        toolCall,
+                        approved: false,
+                        reason: toolApprovalStatus.reason,
+                        providerExecuted: toolCall.providerExecuted
+                      };
+                      blockedToolCallIds.add(toolCall.toolCallId);
+                  }
                 }
                 const invalidToolCalls = stepToolCalls.filter((toolCall) => toolCall.invalid && toolCall.dynamic && !toolCall.providerExecuted);
-                runningToolResults = [];
                 clientToolOutputs = [];
                 for (const toolCall of invalidToolCalls) clientToolOutputs.push({
                   type: "tool-error",
@@ -125799,11 +125523,7 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
                 deniedToolApprovalResponses = toolApprovalResponses.filter((toolApprovalResponse) => toolApprovalResponse.approved === false);
                 const toolExecutionMs = {};
                 if (stepExecutionTools != null && isToolExecutionAllowedFinishReason(currentModelResponse.finishReason.unified)) {
-                  const execution = await executeTools({
-                    asyncTools,
-                    lastStep: mayStopAfterStep(stopConditions, stepNumber),
-                    allToolCalls: stepToolCalls,
-                    rawFinishReason: currentModelResponse.finishReason.raw,
+                  const toolExecutionResults = await executeTools({
                     toolCalls: clientToolCalls.filter((toolCall) => !toolCall.invalid && !blockedToolCallIds.has(toolCall.toolCallId)),
                     tools: stepExecutionTools,
                     callId,
@@ -125824,8 +125544,7 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
                     runInTracingChannelSpan,
                     toolCallConcurrency: resolvedToolCallConcurrency
                   });
-                  runningToolResults = execution.running;
-                  for (const result of execution.results) {
+                  for (const result of toolExecutionResults) {
                     toolExecutionMs[result.output.toolCallId] = result.toolExecutionMs;
                     clientToolOutputs.push(result.output);
                   }
@@ -125847,7 +125566,14 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
                   toolExecutionMs,
                   timeToFirstOutputMs: void 0
                 };
-                updatePendingDeferredToolCalls(pendingDeferredToolCalls, stepToolCalls, stepExecutionTools, currentModelResponse.content);
+                for (const toolCall of stepToolCalls) {
+                  if (!toolCall.providerExecuted) continue;
+                  const tool2 = getOwn(stepExecutionTools, toolCall.toolName);
+                  if (tool2?.type === "provider" && tool2.supportsDeferredResults) {
+                    if (!currentModelResponse.content.some((part) => part.type === "tool-result" && part.toolCallId === toolCall.toolCallId)) pendingDeferredToolCalls.set(toolCall.toolCallId, { toolName: toolCall.toolName });
+                  }
+                }
+                for (const part of currentModelResponse.content) if (part.type === "tool-result") pendingDeferredToolCalls.delete(part.toolCallId);
                 const stepContent = await convertLanguageModelContent({
                   content: currentModelResponse.content,
                   toolCalls: stepToolCalls,
@@ -125861,7 +125587,6 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
                 });
                 const stepResponseMessages = await toResponseMessages({
                   content: stepContent,
-                  runningToolResults,
                   tools
                 });
                 const stepRequest = {
@@ -125915,7 +125640,22 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
       } while (await shouldStartNextStep());
       steeringRun?.end(steeringEndReason);
       const lastStep = steps[steps.length - 1];
-      const totalUsage = steps.reduce((totalUsage2, step) => addLanguageModelUsage(totalUsage2, step.usage), createNullLanguageModelUsage2());
+      const totalUsage = steps.reduce((totalUsage2, step) => {
+        return addLanguageModelUsage(totalUsage2, step.usage);
+      }, {
+        inputTokens: void 0,
+        inputTokenDetails: {
+          noCacheTokens: void 0,
+          cacheReadTokens: void 0,
+          cacheWriteTokens: void 0
+        },
+        outputTokens: void 0,
+        outputTokenDetails: {
+          textTokens: void 0,
+          reasoningTokens: void 0
+        },
+        totalTokens: void 0
+      });
       const files = steps.flatMap((step) => step.files);
       const sources = steps.flatMap((step) => step.sources);
       const toolCalls = steps.flatMap((step) => step.toolCalls);
@@ -125992,8 +125732,6 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
         error: error63
       });
       throw wrappedError;
-    } finally {
-      asyncTools.stop();
     }
   };
   return await runInTracingChannelSpan({
@@ -126001,6 +125739,27 @@ async function generateTextInternal({ model: modelArg, tools, toolChoice, instru
     event: generateTextStartEvent,
     execute: executeGenerateText
   });
+}
+async function executeTools({ toolCalls, tools, callId, messages, abortSignal, timeout, experimental_sandbox: sandbox, toolsContext, onToolExecutionStart, onToolExecutionEnd, executeToolInTelemetryContext, runInTracingChannelSpan, toolCallConcurrency }) {
+  return (await mapWithConcurrency({
+    items: toolCalls,
+    concurrency: toolCallConcurrency,
+    abortSignal,
+    execute: async (toolCall) => await executeToolCall({
+      toolCall,
+      tools,
+      callId,
+      messages,
+      abortSignal,
+      timeout,
+      experimental_sandbox: sandbox,
+      toolsContext,
+      onToolExecutionStart,
+      onToolExecutionEnd,
+      executeToolInTelemetryContext,
+      runInTracingChannelSpan
+    })
+  })).filter((result) => result != null);
 }
 var InterruptedStepAttempt = class {
 };
@@ -126059,8 +125818,8 @@ var originalGenerateCallId$3 = createIdGenerator({
 });
 var defaultDownload$1 = createDownload();
 var name6 = "AI_NoSuchProviderError";
-var marker5 = `vercel.ai.error.${name6}`;
-var symbol7 = Symbol.for(marker5);
+var marker6 = `vercel.ai.error.${name6}`;
+var symbol6 = Symbol.for(marker6);
 var originalGenerateCallId$2 = createIdGenerator({
   prefix: "call",
   size: 24
@@ -126118,7 +125877,7 @@ function createGroqGenerateFn(model, apiKey) {
   });
 }
 
-// ../../node_modules/.pnpm/@ai-sdk+provider-utils@5.0.99_zod@4.6.7/node_modules/@ai-sdk/provider-utils/dist/experimental-extraction/index.js
+// ../../node_modules/.pnpm/@ai-sdk+provider-utils@5.0.97_zod@4.6.7/node_modules/@ai-sdk/provider-utils/dist/experimental-extraction/index.js
 function getTopLevelMediaType2(mediaType) {
   const slashIndex = mediaType.indexOf("/");
   return slashIndex === -1 ? mediaType : mediaType.substring(0, slashIndex);
@@ -126495,7 +126254,7 @@ var ExtractionLanguageModel = class ExtractionLanguageModel2 {
   }
 };
 
-// ../../node_modules/.pnpm/@ai-sdk+openai@4.0.144_zod@4.6.7/node_modules/@ai-sdk/openai/dist/index.js
+// ../../node_modules/.pnpm/@ai-sdk+openai@4.0.142_zod@4.6.7/node_modules/@ai-sdk/openai/dist/index.js
 var openAISpeechTranslationModelOptions = lazySchema(() => zodSchema(external_exports.object({})));
 var OpenAISpeechTranslationModel = class OpenAISpeechTranslationModel2 {
   static [WORKFLOW_SERIALIZE](model) {
@@ -129385,8 +129144,6 @@ var openaiTranscriptionModelEntries = {
       transcription: true,
       streaming: true,
       streamingDelay: false,
-      streamingKeywords: false,
-      streamingPrompt: true,
       duration: true,
       segments: true,
       language: true
@@ -129401,8 +129158,6 @@ var openaiTranscriptionModelEntries = {
       transcription: true,
       streaming: true,
       streamingDelay: false,
-      streamingKeywords: false,
-      streamingPrompt: true,
       duration: false,
       segments: false,
       language: false
@@ -129414,8 +129169,6 @@ var openaiTranscriptionModelEntries = {
       transcription: true,
       streaming: true,
       streamingDelay: false,
-      streamingKeywords: false,
-      streamingPrompt: true,
       duration: false,
       segments: false,
       language: false
@@ -129427,8 +129180,6 @@ var openaiTranscriptionModelEntries = {
       transcription: true,
       streaming: false,
       streamingDelay: false,
-      streamingKeywords: false,
-      streamingPrompt: false,
       duration: true,
       segments: true,
       language: false
@@ -129444,8 +129195,6 @@ var openaiTranscriptionModelEntries = {
       transcription: true,
       streaming: true,
       streamingDelay: false,
-      streamingKeywords: true,
-      streamingPrompt: true,
       duration: true,
       segments: false,
       language: true
@@ -129457,8 +129206,6 @@ var openaiTranscriptionModelEntries = {
       transcription: false,
       streaming: true,
       streamingDelay: true,
-      streamingKeywords: true,
-      streamingPrompt: true,
       duration: false,
       segments: false,
       language: false
@@ -129470,8 +129217,6 @@ var openaiTranscriptionModelEntries = {
       transcription: false,
       streaming: true,
       streamingDelay: true,
-      streamingKeywords: false,
-      streamingPrompt: false,
       duration: false,
       segments: false,
       language: false
@@ -129497,8 +129242,6 @@ function resolveOpenAITranscriptionModelEntry(modelId) {
       transcription: "unknown",
       streaming: "unknown",
       streamingDelay: "unknown",
-      streamingKeywords: "unknown",
-      streamingPrompt: "unknown",
       duration: "unknown",
       segments: "unknown",
       language: "unknown"
@@ -129557,8 +129300,6 @@ var realtimeModelEntry = {
 };
 var realtimeModelEntries = {
   "gpt-live-1": liveModelEntry,
-  "gpt-live-1.1": liveModelEntry,
-  "gpt-live-1.2": liveModelEntry,
   "gpt-realtime": realtimeModelEntry
 };
 var openaiLiveRealtimeCapabilities = {
@@ -132665,11 +132406,6 @@ var webSearchArgsSchema = lazySchema(() => zodSchema(external_exports.object({
     allowedDomains: external_exports.array(external_exports.string()).optional(),
     blockedDomains: external_exports.array(external_exports.string()).optional()
   }).optional(),
-  imageSettings: external_exports.object({
-    caption: external_exports.boolean().optional(),
-    maxResults: external_exports.number().int().min(1).optional()
-  }).optional(),
-  searchContentTypes: external_exports.array(external_exports.enum(["text", "image"])).min(1).optional(),
   searchContextSize: external_exports.enum([
     "low",
     "medium",
@@ -132701,22 +132437,6 @@ var webSearchOutputSchema = lazySchema(() => zodSchema(external_exports.object({
       pattern: external_exports.string().nullish()
     })
   ]).optional(),
-  results: external_exports.array(external_exports.discriminatedUnion("type", [external_exports.object({
-    type: external_exports.literal("imageResult"),
-    imageUrl: external_exports.string(),
-    sourceWebsiteUrl: external_exports.string(),
-    thumbnailUrl: external_exports.string().optional(),
-    caption: external_exports.string().optional(),
-    imageWidth: external_exports.number().optional(),
-    imageHeight: external_exports.number().optional(),
-    thumbnailWidth: external_exports.number().optional(),
-    thumbnailHeight: external_exports.number().optional()
-  }), external_exports.object({
-    type: external_exports.literal("textResult"),
-    url: external_exports.string().optional(),
-    title: external_exports.string().optional(),
-    snippet: external_exports.string().optional()
-  })])).optional(),
   sources: external_exports.array(external_exports.discriminatedUnion("type", [external_exports.object({
     type: external_exports.literal("url"),
     url: external_exports.string()
@@ -133238,22 +132958,6 @@ var openaiResponsesNestedErrorChunkSchema = () => external_exports.object({
     param: external_exports.string().nullish()
   })
 });
-var openaiResponsesWebSearchResultSchema = () => external_exports.discriminatedUnion("type", [external_exports.object({
-  type: external_exports.literal("image_result"),
-  image_url: external_exports.string(),
-  source_website_url: external_exports.string(),
-  thumbnail_url: external_exports.string().nullish(),
-  caption: external_exports.string().nullish(),
-  image_width: external_exports.number().nullish(),
-  image_height: external_exports.number().nullish(),
-  thumbnail_width: external_exports.number().nullish(),
-  thumbnail_height: external_exports.number().nullish()
-}), external_exports.object({
-  type: external_exports.literal("text_result"),
-  url: external_exports.string().nullish(),
-  title: external_exports.string().nullish(),
-  snippet: external_exports.string().nullish()
-})]);
 var openaiResponsesErrorChunkSchema = () => external_exports.object({
   type: external_exports.literal("error"),
   sequence_number: external_exports.number(),
@@ -133645,8 +133349,7 @@ var openaiResponsesChunkSchema = lazySchema(() => zodSchema(external_exports.uni
             url: external_exports.string().nullish(),
             pattern: external_exports.string().nullish()
           })
-        ]).nullish(),
-        results: external_exports.array(openaiResponsesWebSearchResultSchema()).nullish()
+        ]).nullish()
       }),
       external_exports.object({
         type: external_exports.literal("file_search_call"),
@@ -133988,8 +133691,7 @@ var openaiResponsesResponseSchema = lazySchema(() => zodSchema(external_exports.
           url: external_exports.string().nullish(),
           pattern: external_exports.string().nullish()
         })
-      ]).nullish(),
-      results: external_exports.array(openaiResponsesWebSearchResultSchema()).nullish()
+      ]).nullish()
     }),
     external_exports.object({
       type: external_exports.literal("file_search_call"),
@@ -134617,66 +134319,14 @@ function mapToolCaller(caller) {
     caller_id: caller.callerId
   } : caller;
 }
-async function convertCodeInterpreterCall({ call, id, result }) {
-  if (result?.toolName !== call.toolName || result.output.type !== "json") return;
-  const input2 = typeof call.input === "string" ? await safeParseJSON({
-    text: call.input,
-    schema: codeInterpreterInputSchema
-  }) : await safeValidateTypes({
-    value: call.input,
-    schema: codeInterpreterInputSchema
-  });
-  const output2 = await safeValidateTypes({
-    value: result.output.value,
-    schema: codeInterpreterOutputSchema
-  });
-  if (!input2.success || !output2.success || output2.value.outputs === void 0) return;
-  return {
-    type: "code_interpreter_call",
-    id,
-    status: "completed",
-    code: input2.value.code ?? null,
-    container_id: input2.value.containerId,
-    outputs: output2.value.outputs
-  };
-}
 async function convertWebSearchToolResultOutput({ output: output2, id }) {
   if (output2.type !== "json") return;
   const validation = await safeValidateTypes({
     value: output2.value,
     schema: webSearchOutputSchema
   });
-  if (!validation.success || validation.value.action == null && validation.value.results == null) return;
-  const { action: action5, results, sources } = validation.value;
-  const mappedResults = results?.map((item) => {
-    switch (item.type) {
-      case "imageResult":
-        return {
-          type: "image_result",
-          image_url: item.imageUrl,
-          source_website_url: item.sourceWebsiteUrl,
-          ...item.thumbnailUrl != null && { thumbnail_url: item.thumbnailUrl },
-          ...item.caption != null && { caption: item.caption },
-          ...item.imageWidth != null && { image_width: item.imageWidth },
-          ...item.imageHeight != null && { image_height: item.imageHeight },
-          ...item.thumbnailWidth != null && { thumbnail_width: item.thumbnailWidth },
-          ...item.thumbnailHeight != null && { thumbnail_height: item.thumbnailHeight }
-        };
-      case "textResult":
-        return {
-          type: "text_result",
-          ...item.url != null && { url: item.url },
-          ...item.title != null && { title: item.title },
-          ...item.snippet != null && { snippet: item.snippet }
-        };
-    }
-  });
-  if (action5 == null) return {
-    type: "web_search_call",
-    id,
-    status: "completed",
-    ...mappedResults != null && { results: mappedResults }
-  };
+  if (!validation.success || validation.value.action == null) return;
+  const { action: action5, sources } = validation.value;
   switch (action5.type) {
     case "search":
       return {
@@ -134688,8 +134338,7 @@ async function convertWebSearchToolResultOutput({ output: output2, id }) {
           ...action5.query != null && { query: action5.query },
           ...action5.queries != null && { queries: action5.queries },
           ...sources != null && { sources }
-        },
-        ...mappedResults != null && { results: mappedResults }
+        }
       };
     case "openPage":
       return {
@@ -134699,8 +134348,7 @@ async function convertWebSearchToolResultOutput({ output: output2, id }) {
         action: {
           type: "open_page",
           url: action5.url
-        },
-        ...mappedResults != null && { results: mappedResults }
+        }
       };
     case "findInPage":
       return {
@@ -134711,8 +134359,7 @@ async function convertWebSearchToolResultOutput({ output: output2, id }) {
           type: "find_in_page",
           url: action5.url,
           pattern: action5.pattern
-        },
-        ...mappedResults != null && { results: mappedResults }
+        }
       };
   }
 }
@@ -135264,7 +134911,6 @@ async function convertToOpenAIResponsesInput({ prompt, toolNameMapping, systemMe
     case "assistant": {
       const reasoningMessages = {};
       const emittedTextItemIds = /* @__PURE__ */ new Set();
-      let pendingToolResults;
       let hasPrecedingReasoning = false;
       for (const part of content) switch (part.type) {
         case "text": {
@@ -135408,19 +135054,6 @@ async function convertToOpenAIResponsesInput({ prompt, toolNameMapping, systemMe
             break;
           }
           if (part.providerExecuted) {
-            if (!store && !hasConversation && resolvedToolName === "code_interpreter") {
-              pendingToolResults ??= new Map(content.filter((item) => item.type === "tool-result").map((item) => [item.toolCallId, item]));
-              const call = await convertCodeInterpreterCall({
-                call: part,
-                id: id ?? part.toolCallId,
-                result: pendingToolResults.get(part.toolCallId)
-              });
-              if (call != null) {
-                input2.push(call);
-                pendingToolResults.delete(part.toolCallId);
-              }
-              break;
-            }
             if (store && id != null) input2.push({
               type: "item_reference",
               id
@@ -135557,7 +135190,7 @@ async function convertToOpenAIResponsesInput({ prompt, toolNameMapping, systemMe
         }
         case "tool-result": {
           if (part.output.type === "execution-denied" || part.output.type === "json" && typeof part.output.value === "object" && part.output.value != null && "type" in part.output.value && part.output.value.type === "execution-denied") break;
-          if (hasConversation || pendingToolResults?.has(part.toolCallId) === false) break;
+          if (hasConversation) break;
           const resolvedResultToolName = toolNameMapping.toProviderToolName(part.toolName);
           if (resolvedResultToolName === "web_search" || resolvedResultToolName === "web_search_preview") {
             const itemId = part.providerOptions?.[providerOptionsName]?.itemId ?? part.toolCallId;
@@ -136350,11 +135983,6 @@ async function prepareResponsesTools({ tools, toolChoice, allowedTools, toolName
               blocked_domains: args2.filters.blockedDomains
             } : void 0,
             external_web_access: args2.externalWebAccess,
-            image_settings: args2.imageSettings != null ? {
-              caption: args2.imageSettings.caption,
-              max_results: args2.imageSettings.maxResults
-            } : void 0,
-            search_content_types: args2.searchContentTypes,
             search_context_size: args2.searchContextSize,
             user_location: args2.userLocation
           });
@@ -137183,7 +136811,6 @@ var OpenAIResponsesLanguageModel = class OpenAIResponsesLanguageModel2 {
     if (topLogprobs) addInclude("message.output_text.logprobs");
     const webSearchToolName = tools?.find((tool2) => tool2.type === "provider" && (tool2.id === "openai.web_search" || tool2.id === "openai.web_search_preview"))?.name;
     if (webSearchToolName && config2.supportsWebSearchSourcesInclude !== false && openaiOptions?.includeWebSearchSources !== false) addInclude("web_search_call.action.sources");
-    if (openaiTools2?.some((tool2) => tool2.type === "web_search" && tool2.search_content_types?.includes("image"))) addInclude("web_search_call.results");
     if (hasOpenAITool("openai.code_interpreter")) addInclude("code_interpreter_call.outputs");
     if (store === false && isReasoningModel && (config2.supportsEncryptedReasoningWithPreviousResponseId !== false || openaiOptions?.previousResponseId == null)) addInclude("reasoning.encrypted_content");
     const baseArgs = {
@@ -138979,37 +138606,14 @@ function isResponseInProgressChunk(chunk) {
 function isResponseOutputChunk(chunk) {
   return !(chunk.type === "response.created" || chunk.type === "response.in_progress" || chunk.type === "response.failed" || chunk.type === "error" || chunk.type === "unknown_chunk");
 }
-function mapWebSearchResult({ action: action5, results, status }) {
-  return status === "completed" ? { result: mapWebSearchOutput(action5, results) } : {
+function mapWebSearchResult({ action: action5, status }) {
+  return status === "completed" ? { result: mapWebSearchOutput(action5) } : {
     isError: true,
     result: { status }
   };
 }
-function mapWebSearchOutput(action5, results) {
-  const mappedResults = results?.map((item) => {
-    switch (item.type) {
-      case "image_result":
-        return {
-          type: "imageResult",
-          imageUrl: item.image_url,
-          sourceWebsiteUrl: item.source_website_url,
-          ...item.thumbnail_url != null && { thumbnailUrl: item.thumbnail_url },
-          ...item.caption != null && { caption: item.caption },
-          ...item.image_width != null && { imageWidth: item.image_width },
-          ...item.image_height != null && { imageHeight: item.image_height },
-          ...item.thumbnail_width != null && { thumbnailWidth: item.thumbnail_width },
-          ...item.thumbnail_height != null && { thumbnailHeight: item.thumbnail_height }
-        };
-      case "text_result":
-        return {
-          type: "textResult",
-          ...item.url != null && { url: item.url },
-          ...item.title != null && { title: item.title },
-          ...item.snippet != null && { snippet: item.snippet }
-        };
-    }
-  });
-  if (action5 == null) return { ...mappedResults != null && { results: mappedResults } };
+function mapWebSearchOutput(action5) {
+  if (action5 == null) return {};
   switch (action5.type) {
     case "search":
       return {
@@ -139018,26 +138622,19 @@ function mapWebSearchOutput(action5, results) {
           query: action5.query ?? void 0,
           ...action5.queries != null && { queries: action5.queries }
         },
-        ...mappedResults != null && { results: mappedResults },
         ...action5.sources != null && { sources: action5.sources }
       };
     case "open_page":
-      return {
-        action: {
-          type: "openPage",
-          url: action5.url
-        },
-        ...mappedResults != null && { results: mappedResults }
-      };
+      return { action: {
+        type: "openPage",
+        url: action5.url
+      } };
     case "find_in_page":
-      return {
-        action: {
-          type: "findInPage",
-          url: action5.url,
-          pattern: action5.pattern
-        },
-        ...mappedResults != null && { results: mappedResults }
-      };
+      return { action: {
+        type: "findInPage",
+        url: action5.url,
+        pattern: action5.pattern
+      } };
   }
 }
 function escapeJSONDelta(delta) {
@@ -139684,12 +139281,6 @@ var openaiRealtimeModelLiveOptionsSchema = external_exports.strictObject({
       text: external_exports.string()
     })])
   })])).max(128).optional(),
-  /** How readily the model starts a reply during a pause. OpenAI defaults to `medium`. */
-  speechEagerness: external_exports.enum([
-    "low",
-    "medium",
-    "high"
-  ]).optional(),
   store: external_exports.boolean().optional(),
   voice: external_exports.strictObject({ id: external_exports.string().min(1) }).optional()
 });
@@ -139741,7 +139332,6 @@ function buildOpenAILiveSessionConfig(config2, modelId, transport = "websocket")
       })) } : {}
     } } } : {},
     ...options.input !== void 0 ? { input: options.input } : {},
-    ...options.speechEagerness !== void 0 ? { speech_eagerness: options.speechEagerness } : {},
     ...options.store !== void 0 ? { store: options.store } : {}
   };
 }
@@ -140430,10 +140020,6 @@ function buildOpenAISessionConfig(config2, modelId, options) {
 function assertSupportedOpenAIIntent(intent) {
   if (intent != null && intent !== "conversation" && intent !== "transcription") throw new Error(`OpenAI realtime session intent '${intent}' is not supported.`);
 }
-var openaiClientSecretResponseSchema = lazySchema(() => zodSchema(external_exports.object({
-  value: external_exports.string(),
-  expires_at: external_exports.number().nullish()
-})));
 var OpenAIRealtimeModel = class {
   constructor(modelId, config2) {
     this.specificationVersion = "v4";
@@ -140447,29 +140033,35 @@ var OpenAIRealtimeModel = class {
     this.config = config2;
   }
   async doCreateClientSecret(options) {
+    const fetchFn = this.config.fetch ?? fetch;
     const url4 = `${this.config.baseURL}/realtime/client_secrets`;
     const session = options.sessionConfig != null ? buildOpenAISessionConfig(options.sessionConfig, this.modelId) : {
       type: "realtime",
       model: this.modelId
     };
-    const { value: data } = await postJsonToApi({
-      url: url4,
-      headers: await resolve3(this.config.headers),
-      body: {
+    const response = await fetchFn(url4, {
+      method: "POST",
+      headers: {
+        ...await resolve3(this.config.headers),
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
         session,
         ...options.expiresAfterSeconds != null ? { expires_after: {
           anchor: "created_at",
           seconds: options.expiresAfterSeconds
         } } : {}
-      },
-      failedResponseHandler: openaiFailedResponseHandler,
-      successfulResponseHandler: createJsonResponseHandler(openaiClientSecretResponseSchema),
-      fetch: this.config.fetch
+      })
     });
+    if (!response.ok) {
+      const text2 = await response.text();
+      throw new Error(`OpenAI realtime client secret request failed: ${response.status} ${text2}`);
+    }
+    const data = await response.json();
     return {
       token: data.value,
       url: `wss://${new URL(this.config.baseURL).host}/v1/realtime?model=${encodeURIComponent(this.modelId)}`,
-      expiresAt: data.expires_at ?? void 0
+      expiresAt: data.expires_at
     };
   }
   getWebSocketConfig(options) {
@@ -140686,13 +140278,12 @@ var openAITranscriptionModelOptionsShape = () => ({
   */
   languages: external_exports.array(external_exports.string()).optional(),
   /**
-  * Vocabulary hints such as names or technical terms. For streaming, supported
-  * by gpt-live-transcribe and gpt-transcribe.
+  * Vocabulary hints for REST transcription, e.g. names or technical terms.
+  * The API validates model support.
   */
   keywords: external_exports.array(external_exports.string()).optional(),
   /**
-  * Context about the audio, the desired style, or a previous segment.
-  * Not supported by gpt-realtime-whisper.
+  * An optional text to guide the model's style or continue a previous audio segment.
   */
   prompt: external_exports.string().optional(),
   /**
@@ -140937,20 +140528,20 @@ var OpenAITranscriptionModel = class OpenAITranscriptionModel2 {
     });
     const warnings = [];
     const rawOpenAIOptions = options.providerOptions?.openai ?? {};
-    const { streamingKeywords, streamingPrompt, streamingDelay } = entry.capabilities.transcription;
-    for (const [option, supported] of [
-      ["include", false],
-      ["languages", false],
-      ["keywords", streamingKeywords],
-      ["prompt", streamingPrompt],
-      ["temperature", false],
-      ["timestampGranularities", false]
-    ]) if (supported !== true && rawOpenAIOptions[option] != null) warnings.push({
+    for (const option of [
+      "include",
+      "languages",
+      "keywords",
+      "prompt",
+      "temperature",
+      "timestampGranularities"
+    ]) if (rawOpenAIOptions[option] != null) warnings.push({
       type: "unsupported",
       feature: `providerOptions.openai.${option}`,
-      details: `OpenAI streaming transcription with ${this.modelId} does not support ${option}.`
+      details: `OpenAI streaming transcription does not support ${option}.`
     });
-    if (streamingDelay !== true && openAIOptions?.streaming?.delay != null) warnings.push({
+    const supportsDelay = entry.capabilities.transcription.streamingDelay === true;
+    if (!supportsDelay && openAIOptions?.streaming?.delay != null) warnings.push({
       type: "unsupported",
       feature: "providerOptions.openai.streaming.delay",
       details: `OpenAI streaming transcription with ${this.modelId} does not support delay.`
@@ -140960,7 +140551,7 @@ var OpenAITranscriptionModel = class OpenAITranscriptionModel2 {
       modelId: this.modelId,
       inputAudioFormat: options.inputAudioFormat,
       providerOptions: openAIOptions,
-      entry
+      supportsDelay
     });
     return {
       request: { body: sessionUpdate },
@@ -141099,8 +140690,7 @@ function createOpenAIRealtimeTranscriptionStream({ webSocket, url: url4, headers
     }
   });
 }
-function buildOpenAIRealtimeTranscriptionSession({ modelId, inputAudioFormat, providerOptions, entry }) {
-  const { streamingKeywords, streamingPrompt, streamingDelay } = entry.capabilities.transcription;
+function buildOpenAIRealtimeTranscriptionSession({ modelId, inputAudioFormat, providerOptions, supportsDelay }) {
   return {
     type: "session.update",
     session: {
@@ -141112,10 +140702,8 @@ function buildOpenAIRealtimeTranscriptionSession({ modelId, inputAudioFormat, pr
         },
         transcription: {
           model: modelId,
-          ...providerOptions?.language != null ? entry.requestConfig.transcription.languageField === "languages" ? { languages: [providerOptions.language] } : { language: providerOptions.language } : {},
-          ...streamingKeywords === true && providerOptions?.keywords != null ? { keywords: providerOptions.keywords } : {},
-          ...streamingPrompt === true && providerOptions?.prompt != null ? { prompt: providerOptions.prompt } : {},
-          ...streamingDelay === true && providerOptions?.streaming?.delay != null ? { delay: providerOptions.streaming.delay } : {}
+          ...providerOptions?.language != null ? getOpenAITranscriptionModelEntry(modelId).requestConfig.transcription.languageField === "languages" ? { languages: [providerOptions.language] } : { language: providerOptions.language } : {},
+          ...supportsDelay && providerOptions?.streaming?.delay != null ? { delay: providerOptions.streaming.delay } : {}
         },
         turn_detection: null
       } },
@@ -141192,7 +140780,7 @@ var OpenAISkills = class {
     };
   }
 };
-var VERSION11 = "4.0.144";
+var VERSION11 = "4.0.142";
 function createOpenAI(options = {}) {
   const baseURL = withoutTrailingSlash(validateBaseURL(loadOptionalSetting({
     settingValue: options.baseURL,
@@ -148396,9 +147984,9 @@ function extractChangedSymbolsFromDiff(unifiedDiff) {
     if (line.startsWith("@@")) {
       const m2 = line.match(/@@ .* @@ (.+)/);
       if (m2?.[1]) {
-        const symbol8 = extractDeclaredSymbol(m2[1]);
-        if (symbol8) {
-          currentSymbol = symbol8;
+        const symbol7 = extractDeclaredSymbol(m2[1]);
+        if (symbol7) {
+          currentSymbol = symbol7;
         }
       }
       continue;
@@ -149418,17 +149006,17 @@ function computeChangedSymbolsComplete(diff, graph) {
           continue;
         }
         if (line.prefix === "+") {
-          const symbol9 = findInnermostSymbol(ranges, cursor);
-          if (symbol9)
-            entry.changedSymbols.add(symbol9);
+          const symbol8 = findInnermostSymbol(ranges, cursor);
+          if (symbol8)
+            entry.changedSymbols.add(symbol8);
           else
             entry.hasUnattributedChanges = true;
           cursor++;
           continue;
         }
-        const symbol8 = findInnermostSymbol(ranges, cursor);
-        if (symbol8)
-          entry.changedSymbols.add(symbol8);
+        const symbol7 = findInnermostSymbol(ranges, cursor);
+        if (symbol7)
+          entry.changedSymbols.add(symbol7);
         else
           entry.hasUnattributedChanges = true;
       }
@@ -150704,8 +150292,8 @@ function demoteMarkdownHeadings(text2) {
   const demoted = lines.map((line) => {
     const fence = FENCE_DELIM_RE.exec(line);
     if (fenceChar !== null) {
-      const marker6 = fence?.[1] ?? "";
-      if (marker6.length >= 3 && marker6[0] === fenceChar && line.trim() === marker6) {
+      const marker7 = fence?.[1] ?? "";
+      if (marker7.length >= 3 && marker7[0] === fenceChar && line.trim() === marker7) {
         fenceChar = null;
       }
       return line;
