@@ -61,6 +61,7 @@ The test suite includes dedicated security audit tests that verify:
 - Tampered ciphertext detection
 - `timingSafeEqual` usage for webhook signature comparison
 - Privacy stripping covers all 24 secret patterns
+- Deterministic security false-positive evaluation (FPR and recall) on every pull request. See [Security false-positive evaluation](security-fp-eval.md).
 
 ## Inline Runner Security Model
 
