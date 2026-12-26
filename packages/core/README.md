@@ -50,6 +50,10 @@ Legacy names (`github`, `openai`, `anthropic`, `google`, `qwen`, and the rest of
 
 > **Tip:** For the CLI, install [`ghagga`](https://www.npmjs.com/package/ghagga).
 
+## Security false-positive evaluation
+
+`pnpm --filter ghagga-core test:security-fp` runs the deterministic security FP corpus. See [docs/security-fp-eval.md](../../docs/security-fp-eval.md) for thresholds and how to add cases.
+
 ## License
 
 MIT

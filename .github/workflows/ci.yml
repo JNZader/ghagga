@@ -113,6 +113,21 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+  # ── Security false-positive evaluation (deterministic, no LLM keys) ──
+  security-fp-eval:
+    name: Security FP Eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [changes, check]
+    if: needs.changes.outputs.code == 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup
+        uses: ./.github/actions/setup
+      - name: Run security false-positive evaluation
+        run: pnpm test:security-fp
+
   # ── Tests + Coverage (PR gate + main push) ─────────────────
   # PRODOPS-009: coverage now runs (and its per-package thresholds are enforced,
   # see apps/*/vitest.config.ts and packages/*/vitest.config.ts) on every PR, not
@@ -155,7 +170,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: always()
-    needs: [changes, check, lint, test, security]
+    needs: [changes, check, lint, test, security, security-fp-eval]
     steps:
       - name: Fail unless required jobs succeeded or skipped
         run: |
@@ -167,7 +182,8 @@ jobs:
             "${{ needs.check.result }}" \
             "${{ needs.lint.result }}" \
             "${{ needs.test.result }}" \
-            "${{ needs.security.result }}"; do
+            "${{ needs.security.result }}" \
+            "${{ needs.security-fp-eval.result }}"; do
             if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
               echo "Required job ended with $result (want success or skipped)"
               exit 1

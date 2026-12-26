@@ -45,6 +45,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.scripts.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:security-fp": "vitest run src/security/fp-eval/fp-eval.test.ts",
     "test:watch": "vitest",
     "test:mutate": "stryker run",
     "clean": "rm -rf dist",

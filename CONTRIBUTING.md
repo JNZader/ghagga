@@ -107,6 +107,9 @@ pnpm --filter @ghagga/server test:watch
 
 # Coverage
 pnpm test:coverage
+
+# Deterministic security false-positive evaluation
+pnpm test:security-fp
 ```
 
 ### Linting & Formatting
