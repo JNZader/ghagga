@@ -353,6 +353,19 @@ export {
   expandSecurityLensNames,
   selectVulnerabilityTypes,
 } from './security/select-vulnerability-lenses.js';
+export type {
+  DiffScanLine,
+  VariantSearchInput,
+  VariantSignature,
+  VariantSignatureKind,
+} from './security/variant-search.js';
+export {
+  appendSecurityVariants,
+  collectDiffScanLines,
+  DEFAULT_MAX_SECURITY_VARIANTS,
+  extractVariantSignatures,
+  VARIANT_SEARCH_SOURCE,
+} from './security/variant-search.js';
 export type { VulnerabilityCoverageSummary } from './security/vulnerability-coverage.js';
 export {
   groupFindingsByVulnerabilityType,

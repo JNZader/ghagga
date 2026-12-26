@@ -1,6 +1,7 @@
 /**
  * Finalize phase: steps 8 → 9 of the review pipeline.
  *
+ *   7.9 sibling variant search for confirmed high/critical security findings
  *   8  persist review observations to memory (awaited for SQLite correctness)
  *   9  attach failed steps, set coverageComplete, downgrade PASSED → PARTIAL
  *
@@ -20,6 +21,7 @@
  */
 
 import { persistReviewObservations } from '../memory/persist.js';
+import { appendSecurityVariants } from '../security/variant-search.js';
 import { openFindingsStillFail, verifyBeforePublish } from '../security/verify-before-publish.js';
 import { FINDING_LEDGER_STATUS } from '../types.js';
 import { runDegradable } from './degrade.js';
@@ -52,6 +54,34 @@ export async function finalize(state: PipelineState): Promise<void> {
       '[ghagga] Security verification failed (non-fatal):',
       error instanceof Error ? error.message : String(error),
     );
+  }
+
+  // Sibling variant search runs AFTER evidence/refutation so only confirmed
+  // high/critical security findings can seed the scan. Failures stay
+  // non-fatal: the review still publishes the original findings.
+  if (input.settings.enableSecurityVariantSearch !== false) {
+    try {
+      const withVariants = appendSecurityVariants({
+        findings: result.findings,
+        diff: state.filteredDiff || input.diff,
+        maxVariants: input.settings.maxSecurityVariants,
+        codeIntelResults: state.codeIntelResults,
+      });
+      if (withVariants.length > result.findings.length) {
+        result.findings = withVariants;
+        if (
+          (result.status === 'PASSED' || result.status === 'PARTIAL') &&
+          openFindingsStillFail(withVariants)
+        ) {
+          result.status = 'FAILED';
+        }
+      }
+    } catch (error) {
+      console.warn(
+        '[ghagga] Security variant search failed (non-fatal):',
+        error instanceof Error ? error.message : String(error),
+      );
+    }
   }
 
   // ── Step 8: Persist to memory (awaited for SQLite correctness) ──

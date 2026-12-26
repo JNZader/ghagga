@@ -10,7 +10,7 @@
  *   gather-context → static analysis ∥ memory ∥ code-intel + prompts
  *   execute        → enhance compute, trust scoring, agent dispatch
  *   enrich         → merge findings + post-processing (7 → 7.8)
- *   finalize       → persist to memory + status downgrade
+ *   finalize       → variant search + persist to memory + status downgrade
  *
  * Each step degrades gracefully — if static analysis fails, or
  * memory is unavailable, the pipeline continues with what it has.

@@ -322,6 +322,53 @@ describe('reviewPipeline', () => {
       expect(result.findings[0]?.message).toBe('SQL injection');
     });
 
+    it('appends sibling variants after a confirmed high security finding', async () => {
+      const siblingDiff = `diff --git a/src/a.ts b/src/a.ts
+--- a/src/a.ts
++++ b/src/a.ts
+@@ -1,2 +1,3 @@
+ export function runA(input: string) {
++  return eval(input);
+ }
+diff --git a/src/b.ts b/src/b.ts
+--- a/src/b.ts
++++ b/src/b.ts
+@@ -1,2 +1,3 @@
+ export function runB(input: string) {
++  return eval(input);
+ }
+`;
+      (runSimpleReview as MockedFunction<typeof runSimpleReview>).mockResolvedValueOnce({
+        ...SIMPLE_RESULT,
+        status: 'NEEDS_HUMAN_REVIEW',
+        findings: [
+          {
+            id: 'security-001',
+            severity: 'high',
+            category: 'security',
+            vulnerabilityType: 'injection',
+            file: 'src/a.ts',
+            line: 2,
+            message: 'Untrusted input reaches `eval()`',
+            source: 'ai',
+            securityTrace: {
+              source: { file: 'src/a.ts', line: 1 },
+              path: { file: 'src/a.ts', line: 2 },
+              missingGuard: { file: 'src/a.ts', line: 2 },
+              sink: { file: 'src/a.ts', line: 2 },
+            },
+          },
+        ],
+      });
+
+      const result = await reviewPipeline(makeInput({ diff: siblingDiff }));
+      const variants = result.findings.filter((finding) => finding.source === 'variant-search');
+      expect(variants).toHaveLength(1);
+      expect(variants[0]?.file).toBe('src/b.ts');
+      expect(variants[0]?.line).toBe(2);
+      expect(variants[0]?.message).toContain('Variant of security-001 (injection)');
+    });
+
     it('tracks toolsRun and toolsSkipped correctly', async () => {
       const staticMixed = {
         semgrep: { status: 'success' as const, findings: [], executionTimeMs: 50 },
