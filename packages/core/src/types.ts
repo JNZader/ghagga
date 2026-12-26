@@ -510,6 +510,26 @@ export const LENS_EXPLOITABILITY_VALUES = [
 ] as const;
 export type LensExploitability = (typeof LENS_EXPLOITABILITY_VALUES)[number];
 
+/**
+ * Typed vulnerability classes used by security lenses and static-tool mapping.
+ * Findings keep `category: 'security'` (or the tool's existing category) for
+ * backward compatibility; this field carries the finer taxonomy.
+ */
+export const VULNERABILITY_TYPES = [
+  'authz',
+  'injection',
+  'csrf',
+  'race',
+  'upload',
+  'jwt',
+  'ssrf',
+  'secrets',
+  'supply-chain',
+  'ci',
+  'logic',
+] as const;
+export type VulnerabilityType = (typeof VULNERABILITY_TYPES)[number];
+
 export const FINDING_LEDGER_STATUS = {
   open: 'open',
   fixed: 'fixed',
@@ -527,6 +547,13 @@ export interface ReviewFinding {
 
   /** Category (e.g., "security", "performance", "style", "bug") */
   category: string;
+
+  /**
+   * Fine-grained vulnerability class when the finding is a security issue.
+   * Optional so existing findings and non-security categories stay valid.
+   * Consumers that key off `category: 'security'` continue to work.
+   */
+  vulnerabilityType?: VulnerabilityType;
 
   /** File path relative to repo root */
   file: string;

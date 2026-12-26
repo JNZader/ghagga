@@ -377,6 +377,25 @@ describe('persistReviewObservations', () => {
     expect(savedObs.content).toContain('[STRIPPED]Use prepared statements');
   });
 
+  it('includes the vulnerability type in observation content when present', async () => {
+    const finding = makeFinding({
+      severity: 'high',
+      category: 'security',
+      vulnerabilityType: 'injection',
+      file: 'src/db.ts',
+      line: 12,
+      message: 'SQL injection detected',
+    });
+    const result = makeResult([finding]);
+    const storage = createMockStorage();
+
+    await persistReviewObservations(storage, 'project', 1, result);
+
+    const savedObs = vi.mocked(storage.saveObservation).mock.calls[0]?.[0];
+    expect(savedObs.content).toContain('Vulnerability: injection');
+    expect(savedObs.content).toContain('security');
+  });
+
   it('omits line number when finding has no line', async () => {
     const finding = makeFinding({
       severity: 'high',

@@ -135,6 +135,13 @@ describe('parseBanditOutput', () => {
     }
   });
 
+  it('maps Bandit test ids onto vulnerability types', () => {
+    const findings = parseBanditOutput(makeRaw(FIXTURE_JSON), '/workspace');
+    expect(findings.find((f) => f.message.includes('B307'))?.vulnerabilityType).toBe('injection');
+    expect(findings.find((f) => f.message.includes('B602'))?.vulnerabilityType).toBe('injection');
+    expect(findings.find((f) => f.message.includes('B403'))?.vulnerabilityType).toBe('injection');
+  });
+
   it('strips repoDir prefix from file paths', () => {
     const findings = parseBanditOutput(makeRaw(FIXTURE_JSON), '/workspace');
     for (const finding of findings) {

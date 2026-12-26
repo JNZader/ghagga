@@ -322,6 +322,14 @@ describe('parseSemgrepOutput', () => {
     }
   });
 
+  it('maps known rule ids onto vulnerability types without changing category', () => {
+    const findings = parseSemgrepOutput(makeRaw(FIXTURE_JSON), '/workspace');
+    expect(findings[0]?.vulnerabilityType).toBe('secrets');
+    expect(findings[1]?.vulnerabilityType).toBe('injection');
+    expect(findings[2]?.vulnerabilityType).toBeUndefined();
+    expect(findings.every((finding) => finding.category === 'security')).toBe(true);
+  });
+
   it('includes line numbers', () => {
     const findings = parseSemgrepOutput(makeRaw(FIXTURE_JSON), '/workspace');
     expect(findings[0]?.line).toBe(42);

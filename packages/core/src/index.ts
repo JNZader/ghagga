@@ -51,6 +51,7 @@ export type {
   StaticAnalysisResult,
   ToolResult,
   ToolStatus,
+  VulnerabilityType,
   // Agent types
   WorkflowSpecialist,
 } from './types.js';
@@ -108,6 +109,7 @@ export {
   FINDING_LEDGER_STATUS,
   LENS_EXPLOITABILITY_VALUES,
   REACHABILITY_VALUES,
+  VULNERABILITY_TYPES,
 } from './types.js';
 
 // ─── Utilities (for advanced usage) ─────────────────────────────
@@ -338,6 +340,40 @@ export {
   securityFindingsAtThreshold,
   shouldUpdateSecurityCheck,
 } from './security/check-decision.js';
+export {
+  attachVulnerabilityType,
+  mapBanditTestId,
+  mapFindingToVulnerabilityType,
+  mapGosecRuleId,
+  mapSemgrepCheckId,
+  mapZizmorRuleId,
+} from './security/map-static-vulnerability.js';
+export type { VulnerabilityLensSelectionInput } from './security/select-vulnerability-lenses.js';
+export {
+  expandSecurityLensNames,
+  selectVulnerabilityTypes,
+} from './security/select-vulnerability-lenses.js';
+export type { VulnerabilityCoverageSummary } from './security/vulnerability-coverage.js';
+export {
+  groupFindingsByVulnerabilityType,
+  summarizeVulnerabilityCoverage,
+} from './security/vulnerability-coverage.js';
+export type { SecurityReviewLens } from './security/vulnerability-lenses.js';
+export {
+  getSecurityVulnerabilityLens,
+  SECURITY_VULNERABILITY_LENSES,
+} from './security/vulnerability-lenses.js';
+export type { VulnerabilityTypeInfo } from './security/vulnerability-types.js';
+export {
+  GENERIC_SECURITY_LENS_NAME,
+  getVulnerabilityTypeInfo,
+  isSecurityLensName,
+  isVulnerabilityType,
+  lensNameForVulnerabilityType,
+  listVulnerabilityTypes,
+  SECURITY_LENS_PREFIX,
+  vulnerabilityTypeFromLensName,
+} from './security/vulnerability-types.js';
 export type { GraphRefInput, HeadTrustInput } from './trust/source.js';
 export { chooseGraphRef, mayUseRepoSource } from './trust/source.js';
 

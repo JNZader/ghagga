@@ -9,6 +9,7 @@
  * Uses ExecutionContext for DI instead of direct child_process.
  */
 
+import { attachVulnerabilityType } from '../../security/map-static-vulnerability.js';
 import type { FindingSeverity, ReviewFinding } from '../../types.js';
 import type { ExecutionContext, RawToolOutput, ToolDefinition } from '../types.js';
 
@@ -76,13 +77,15 @@ export function parseTrivyOutput(raw: RawToolOutput, _repoDir: string): ReviewFi
           ? ` (fix: upgrade to ${vuln.FixedVersion})`
           : ' (no fix available)';
 
-        findings.push({
-          severity: mapTrivySeverity(vuln.Severity),
-          category: 'dependency-vulnerability',
-          file: target.Target,
-          message: `${vuln.VulnerabilityID}: ${vuln.PkgName}@${vuln.InstalledVersion} - ${vuln.Title ?? vuln.Description ?? 'Known vulnerability'}${fixInfo}`,
-          source: 'trivy' as const,
-        });
+        findings.push(
+          attachVulnerabilityType({
+            severity: mapTrivySeverity(vuln.Severity),
+            category: 'dependency-vulnerability',
+            file: target.Target,
+            message: `${vuln.VulnerabilityID}: ${vuln.PkgName}@${vuln.InstalledVersion} - ${vuln.Title ?? vuln.Description ?? 'Known vulnerability'}${fixInfo}`,
+            source: 'trivy' as const,
+          }),
+        );
       }
 
       // Parse license findings (new enhancement)

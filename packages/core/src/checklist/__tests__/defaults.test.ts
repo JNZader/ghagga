@@ -118,4 +118,21 @@ describe('dimension checks', () => {
     expect(injection?.weight).toBe(10);
     expect(sensitive?.weight).toBe(10);
   });
+
+  it('security dimension includes typed vulnerability checks', () => {
+    const sec = DEFAULT_DIMENSIONS.find((d) => d.id === 'security');
+    const ids = sec?.checks.map((c) => c.id) ?? [];
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'vuln-authz',
+        'vuln-csrf',
+        'vuln-race',
+        'vuln-upload',
+        'vuln-jwt',
+        'vuln-ssrf',
+        'vuln-ci',
+        'vuln-logic',
+      ]),
+    );
+  });
 });

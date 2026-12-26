@@ -22,6 +22,7 @@ import {
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseUnifiedDiff } from '../../diff/parse.js';
+import { attachVulnerabilityType } from '../../security/map-static-vulnerability.js';
 import type { ReviewFinding } from '../../types.js';
 import type { ExecutionContext, RawToolOutput, ToolDefinition, ToolScanScope } from '../types.js';
 
@@ -214,14 +215,16 @@ export function parseGitleaksOutput(raw: RawToolOutput, repoDir: string): Review
   try {
     const findings: GitleaksFinding[] = JSON.parse(raw.stdout);
 
-    return findings.map((f) => ({
-      severity: 'critical' as const,
-      category: 'secrets',
-      file: f.File.replace(`${repoDir}/`, ''),
-      line: f.StartLine,
-      message: `${f.Description} (rule: ${f.RuleID})`,
-      source: 'gitleaks' as const,
-    }));
+    return findings.map((f) =>
+      attachVulnerabilityType({
+        severity: 'critical' as const,
+        category: 'secrets',
+        file: f.File.replace(`${repoDir}/`, ''),
+        line: f.StartLine,
+        message: `${f.Description} (rule: ${f.RuleID})`,
+        source: 'gitleaks' as const,
+      }),
+    );
   } catch {
     return [];
   }

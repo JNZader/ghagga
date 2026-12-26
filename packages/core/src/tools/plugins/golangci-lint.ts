@@ -8,6 +8,7 @@
  * Uses ExecutionContext for DI instead of direct child_process.
  */
 
+import { attachVulnerabilityType } from '../../security/map-static-vulnerability.js';
 import type { FindingSeverity, ReviewFinding } from '../../types.js';
 import type { ExecutionContext, RawToolOutput, ToolDefinition } from '../types.js';
 
@@ -56,14 +57,14 @@ export function parseGolangciLintOutput(raw: RawToolOutput, repoDir: string): Re
     return (result.Issues ?? []).map((issue) => {
       const { severity, category } = mapGolangciLintFinding(issue.FromLinter);
 
-      return {
+      return attachVulnerabilityType({
         severity,
         category,
         file: issue.Pos.Filename.replace(`${repoDir}/`, ''),
         line: issue.Pos.Line,
         message: `[${issue.FromLinter}] ${issue.Text}`,
         source: 'golangci-lint' as const,
-      };
+      });
     });
   } catch {
     return [];

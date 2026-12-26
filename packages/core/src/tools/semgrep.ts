@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { attachVulnerabilityType } from '../security/map-static-vulnerability.js';
 import type { FindingSeverity, ReviewFinding, ToolResult } from '../types.js';
 
 const execFileAsync = promisify(execFile);
@@ -117,15 +118,20 @@ export async function runSemgrep(
 
     const result: SemgrepResult = JSON.parse(stdout);
 
-    const findings: ReviewFinding[] = result.results.map((r) => ({
-      severity: mapSeverity(r.extra.severity),
-      category: 'security',
-      file: r.path.replace(`${tempDir}/`, ''),
-      line: r.start.line,
-      message: r.extra.message,
-      suggestion: undefined,
-      source: 'semgrep' as const,
-    }));
+    const findings: ReviewFinding[] = result.results.map((r) =>
+      attachVulnerabilityType(
+        {
+          severity: mapSeverity(r.extra.severity),
+          category: 'security',
+          file: r.path.replace(`${tempDir}/`, ''),
+          line: r.start.line,
+          message: r.extra.message,
+          suggestion: undefined,
+          source: 'semgrep' as const,
+        },
+        { checkId: r.check_id },
+      ),
+    );
 
     return {
       status: 'success',

@@ -7,6 +7,7 @@
  * Uses ExecutionContext for DI instead of direct child_process.
  */
 
+import { attachVulnerabilityType } from '../../security/map-static-vulnerability.js';
 import type { FindingSeverity, ReviewFinding } from '../../types.js';
 import type { ExecutionContext, RawToolOutput, ToolDefinition } from '../types.js';
 
@@ -90,14 +91,17 @@ export function parseZizmorOutput(raw: RawToolOutput, repoDir: string): ReviewFi
       const messageText = result.message?.text ?? 'Security issue detected';
       const level = result.level ?? 'none';
 
-      return {
-        severity: mapZizmorSeverity(level, ruleId),
-        category: 'security',
-        file: uri.replace(`${repoDir}/`, ''),
-        line,
-        message: `${ruleId}: ${messageText}`,
-        source: 'zizmor' as const,
-      };
+      return attachVulnerabilityType(
+        {
+          severity: mapZizmorSeverity(level, ruleId),
+          category: 'security',
+          file: uri.replace(`${repoDir}/`, ''),
+          line,
+          message: `${ruleId}: ${messageText}`,
+          source: 'zizmor' as const,
+        },
+        { ruleId },
+      );
     });
   } catch {
     return [];
