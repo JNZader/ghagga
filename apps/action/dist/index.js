@@ -141697,14 +141697,14 @@ function parseHypotheses(text2) {
     const rawConfidence = confidenceMatch?.[1]?.toLowerCase();
     const confidence = rawConfidence && VALID_CONFIDENCES.has(rawConfidence) ? rawConfidence : "medium";
     const filesMatch = /FILES:\s*(.+?)(?:\n|$)/i.exec(block);
-    const relatedFiles = filesMatch?.[1] ? filesMatch[1].split(",").map((f2) => f2.trim()).filter(Boolean) : [];
+    const relatedFiles2 = filesMatch?.[1] ? filesMatch[1].split(",").map((f2) => f2.trim()).filter(Boolean) : [];
     hypotheses.push({
       id,
       title,
       conditions,
       verification,
       confidence,
-      relatedFiles
+      relatedFiles: relatedFiles2
     });
     match2 = hypothesisPattern.exec(text2);
   }
@@ -141780,6 +141780,7 @@ ${wrapUntrustedDiff(diff)}`;
 
 // ../../packages/core/dist/security/vulnerability-types.js
 var SECURITY_LENS_PREFIX = "security-";
+var GENERIC_SECURITY_LENS_NAME = "security";
 var TYPE_INFO = {
   authz: {
     label: "Authorization",
@@ -141837,6 +141838,9 @@ function vulnerabilityTypeFromLensName(name7) {
     return void 0;
   const type = name7.slice(SECURITY_LENS_PREFIX.length);
   return isVulnerabilityType(type) ? type : void 0;
+}
+function isSecurityLensName(name7) {
+  return name7 === GENERIC_SECURITY_LENS_NAME || vulnerabilityTypeFromLensName(name7) !== void 0;
 }
 function getVulnerabilityTypeInfo(type) {
   return {
@@ -147101,8 +147105,516 @@ async function persistReviewObservations(storage, project, prNumber, result) {
   }
 }
 
-// ../../packages/core/dist/security/verify-before-publish.js
+// ../../packages/core/dist/security/variant-search.js
+var DEFAULT_MAX_SECURITY_VARIANTS = 8;
+var VARIANT_SEARCH_SOURCE = "variant-search";
 var TEST_PATH = /(?:^|\/)(?:__tests__|tests?)\/|\.(?:test|spec)\.[^/]+$/i;
+var CALL_RE = /\b([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\(/g;
+var BACKTICK_RE = /`([^`\n]{2,80})`/g;
+var RULE_PREFIX_RE = /^([A-Za-z][\w./:-]{2,80})\s*:/;
+var IDENT_RE = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
+var DANGEROUS_SINKS = /* @__PURE__ */ new Set([
+  "eval",
+  "Function",
+  "exec",
+  "execSync",
+  "execFile",
+  "execFileSync",
+  "spawn",
+  "spawnSync",
+  "system",
+  "popen",
+  "execl",
+  "execlp",
+  "innerHTML",
+  "outerHTML",
+  "insertAdjacentHTML",
+  "dangerouslySetInnerHTML",
+  "document.write",
+  "pickle.loads",
+  "yaml.load",
+  "yaml.unsafe_load",
+  "unserialize",
+  "child_process",
+  "os.system",
+  "subprocess.call",
+  "subprocess.Popen",
+  "subprocess.check_output",
+  "Runtime.exec"
+]);
+var DANGEROUS_TOKENS = /* @__PURE__ */ new Set([
+  ...DANGEROUS_SINKS,
+  "innerHTML",
+  "outerHTML",
+  "dangerouslySetInnerHTML"
+]);
+var GENERIC_NAMES = /* @__PURE__ */ new Set([
+  "if",
+  "for",
+  "while",
+  "switch",
+  "catch",
+  "function",
+  "return",
+  "const",
+  "let",
+  "var",
+  "new",
+  "typeof",
+  "void",
+  "await",
+  "async",
+  "map",
+  "filter",
+  "reduce",
+  "forEach",
+  "then",
+  "log",
+  "info",
+  "warn",
+  "error",
+  "debug",
+  "get",
+  "set",
+  "run",
+  "call",
+  "apply",
+  "bind",
+  "push",
+  "pop",
+  "slice",
+  "split",
+  "join",
+  "parse",
+  "stringify",
+  "require",
+  "import",
+  "export",
+  "default",
+  "from",
+  "type",
+  "string",
+  "number",
+  "boolean",
+  "object",
+  "array",
+  "promise",
+  "json",
+  "data",
+  "user",
+  "input",
+  "value",
+  "result",
+  "query",
+  "request",
+  "response",
+  "params",
+  "body",
+  "console",
+  "process",
+  "window",
+  "document",
+  "module",
+  "exports",
+  "length",
+  "toString",
+  "valueOf",
+  "constructor",
+  "helper",
+  "index",
+  "main",
+  "init",
+  "start",
+  "handle",
+  "handler",
+  "render",
+  "create",
+  "update",
+  "delete",
+  "find",
+  "read",
+  "write",
+  "open",
+  "close",
+  "send",
+  "fetch"
+]);
+var RULE_SINK_HINTS = [
+  { pattern: /eval/i, sinks: ["eval"] },
+  { pattern: /innerhtml|xss|html-inject/i, sinks: ["innerHTML", "dangerouslySetInnerHTML"] },
+  {
+    pattern: /command-injection|subprocess-shell|os-command/i,
+    sinks: ["exec", "execSync", "spawn", "system", "popen"]
+  },
+  { pattern: /pickle|insecure-deserialize/i, sinks: ["pickle.loads", "yaml.load", "unserialize"] },
+  { pattern: /child[-_]?process/i, sinks: ["exec", "execSync", "spawn"] }
+];
+function isHighOrCritical(finding) {
+  return finding.severity === "critical" || finding.severity === "high";
+}
+function isSecurityFinding(finding) {
+  const category = finding.category.trim().toLowerCase();
+  if (category === "dependency-vulnerability")
+    return false;
+  if (category === "security" || category === "secrets")
+    return true;
+  if (finding.vulnerabilityType)
+    return true;
+  if (finding.lens && isSecurityLensName(finding.lens))
+    return true;
+  return false;
+}
+function isConfirmedSeed(finding) {
+  if (!isHighOrCritical(finding))
+    return false;
+  if (!isSecurityFinding(finding))
+    return false;
+  if (finding.ledgerStatus === FINDING_LEDGER_STATUS.refuted)
+    return false;
+  if (finding.aiFiltered === true)
+    return false;
+  if (finding.source === VARIANT_SEARCH_SOURCE)
+    return false;
+  return true;
+}
+function locationKey(file2, line) {
+  return `${file2}:${typeof line === "number" ? line : ""}`;
+}
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function leafName(value) {
+  const parts2 = value.split(".");
+  return parts2[parts2.length - 1] ?? value;
+}
+function isGenericName(value) {
+  return GENERIC_NAMES.has(value) || GENERIC_NAMES.has(leafName(value));
+}
+function isDangerous(value) {
+  return DANGEROUS_TOKENS.has(value) || DANGEROUS_TOKENS.has(leafName(value));
+}
+function collectDiffScanLines(diff) {
+  const parsed = parseUnifiedDiff(diff);
+  const lines = [];
+  for (const file2 of parsed.files) {
+    if (file2.isDeleted || file2.isBinary)
+      continue;
+    const path11 = file2.path;
+    for (const hunk of file2.hunks) {
+      collectHunkLines(path11, hunk, lines);
+    }
+  }
+  return lines;
+}
+function collectHunkLines(file2, hunk, out2) {
+  let newLine = hunk.newStart;
+  for (const hunkLine of hunk.lines) {
+    if (hunkLine.prefix === "\\")
+      continue;
+    if (hunkLine.prefix === "-")
+      continue;
+    out2.push({
+      file: file2,
+      line: newLine,
+      content: hunkLine.content,
+      added: hunkLine.prefix === "+"
+    });
+    newLine += 1;
+  }
+}
+function lineAt(lines, file2, line) {
+  if (typeof line !== "number")
+    return void 0;
+  return lines.find((entry) => entry.file === file2 && entry.line === line);
+}
+function addSignature(signatures, seen, signature) {
+  const value = signature.value.trim();
+  if (!value)
+    return;
+  if (!IDENT_RE.test(value) && !DANGEROUS_TOKENS.has(value))
+    return;
+  if (!isDangerous(value) && isGenericName(value))
+    return;
+  if (!isDangerous(value) && !value.includes(".") && leafName(value).length < 4)
+    return;
+  const key = `${signature.match}:${value}`;
+  if (seen.has(key))
+    return;
+  seen.add(key);
+  signatures.push({ ...signature, value });
+}
+function extractCalls(text2) {
+  const calls = [];
+  CALL_RE.lastIndex = 0;
+  let match2 = CALL_RE.exec(text2);
+  while (match2) {
+    if (match2[1])
+      calls.push(match2[1]);
+    match2 = CALL_RE.exec(text2);
+  }
+  return calls;
+}
+function extractDangerousTokens(text2) {
+  const found = [];
+  for (const token of DANGEROUS_TOKENS) {
+    const re2 = new RegExp(`\\b${escapeRegExp(token)}\\b`);
+    if (re2.test(text2))
+      found.push(token);
+  }
+  return found;
+}
+function signaturesFromCode(text2, kind) {
+  const signatures = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const call of extractCalls(text2)) {
+    addSignature(signatures, seen, {
+      kind: isDangerous(call) ? "sink" : kind,
+      value: call,
+      match: "call"
+    });
+  }
+  for (const token of extractDangerousTokens(text2)) {
+    addSignature(signatures, seen, {
+      kind: "sink",
+      value: token,
+      match: "token"
+    });
+  }
+  return signatures;
+}
+function signaturesFromMessage(message) {
+  const signatures = [];
+  const seen = /* @__PURE__ */ new Set();
+  BACKTICK_RE.lastIndex = 0;
+  let tick = BACKTICK_RE.exec(message);
+  while (tick) {
+    const raw = tick[1]?.trim() ?? "";
+    const wantsCall = raw.includes("(");
+    const call = raw.replace(/\(\s*\)$/, "");
+    if (IDENT_RE.test(call) || DANGEROUS_TOKENS.has(call)) {
+      addSignature(signatures, seen, {
+        kind: isDangerous(call) ? "sink" : "helper",
+        value: call,
+        match: wantsCall || isDangerous(call) ? "call" : "token"
+      });
+    }
+    tick = BACKTICK_RE.exec(message);
+  }
+  for (const token of extractDangerousTokens(message)) {
+    addSignature(signatures, seen, { kind: "pattern", value: token, match: "token" });
+  }
+  for (const call of extractCalls(message)) {
+    addSignature(signatures, seen, {
+      kind: isDangerous(call) ? "sink" : "helper",
+      value: call,
+      match: "call"
+    });
+  }
+  return signatures;
+}
+function extractRuleId(finding) {
+  const fromMessage = RULE_PREFIX_RE.exec(finding.message)?.[1];
+  if (fromMessage && /[./_-]/.test(fromMessage))
+    return fromMessage;
+  if (finding.source !== "ai" && finding.id && /[./_-]/.test(finding.id))
+    return finding.id;
+  return void 0;
+}
+function signaturesFromRule(ruleId) {
+  const signatures = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const hint of RULE_SINK_HINTS) {
+    if (!hint.pattern.test(ruleId))
+      continue;
+    for (const sink of hint.sinks) {
+      addSignature(signatures, seen, { kind: "rule", value: sink, match: "token" });
+    }
+  }
+  return signatures;
+}
+function signaturesFromCodeIntel(finding, seedText, results) {
+  if (!results || results.length === 0)
+    return [];
+  const signatures = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const result of results) {
+    if (result.file !== finding.file)
+      continue;
+    for (const callee of result.callees) {
+      if (!seedText.includes(callee.symbol))
+        continue;
+      addSignature(signatures, seen, {
+        kind: "helper",
+        value: callee.symbol,
+        match: "call"
+      });
+    }
+  }
+  return signatures;
+}
+function extractVariantSignatures(finding, lines, codeIntelResults) {
+  const signatures = [];
+  const seen = /* @__PURE__ */ new Set();
+  const seedLine = lineAt(lines, finding.file, finding.line);
+  const sink = finding.securityTrace?.sink;
+  const sinkLine = sink ? lineAt(lines, sink.file, sink.line) : void 0;
+  const pushAll = (items) => {
+    for (const item of items)
+      addSignature(signatures, seen, item);
+  };
+  if (sinkLine)
+    pushAll(signaturesFromCode(sinkLine.content, "sink"));
+  if (seedLine)
+    pushAll(signaturesFromCode(seedLine.content, "helper"));
+  pushAll(signaturesFromMessage(`${finding.message}
+${finding.suggestion ?? ""}`));
+  const ruleId = extractRuleId(finding);
+  if (ruleId)
+    pushAll(signaturesFromRule(ruleId));
+  const seedText = `${seedLine?.content ?? ""}
+${sinkLine?.content ?? ""}`;
+  pushAll(signaturesFromCodeIntel(finding, seedText, codeIntelResults));
+  return signatures;
+}
+function relatedFiles(seedFile, results) {
+  const related = /* @__PURE__ */ new Set();
+  if (!results)
+    return related;
+  for (const result of results) {
+    if (result.file === seedFile) {
+      for (const caller of result.callers)
+        related.add(caller.file);
+      for (const callee of result.callees)
+        related.add(callee.file);
+    }
+    const touchesSeed = result.callers.some((ref) => ref.file === seedFile) || result.callees.some((ref) => ref.file === seedFile);
+    if (touchesSeed)
+      related.add(result.file);
+  }
+  related.delete(seedFile);
+  return related;
+}
+function signatureMatches(content, signature) {
+  if (signature.match === "call") {
+    const re2 = new RegExp(`\\b${escapeRegExp(signature.value)}\\s*\\(`);
+    if (re2.test(content))
+      return true;
+    if (isDangerous(signature.value)) {
+      return new RegExp(`\\b${escapeRegExp(signature.value)}\\b`).test(content);
+    }
+    return false;
+  }
+  return new RegExp(`\\b${escapeRegExp(signature.value)}\\b`).test(content);
+}
+function vulnerabilityClassOf(finding) {
+  if (finding.vulnerabilityType)
+    return finding.vulnerabilityType;
+  return mapFindingToVulnerabilityType(finding);
+}
+function seedLabelOf(finding) {
+  if (finding.id?.trim())
+    return finding.id.trim();
+  if (typeof finding.line === "number")
+    return `${finding.file}:${finding.line}`;
+  return finding.file;
+}
+function occupiedLocations(findings) {
+  const occupied = /* @__PURE__ */ new Set();
+  for (const finding of findings) {
+    occupied.add(locationKey(finding.file, finding.line));
+  }
+  return occupied;
+}
+function buildVariantFinding(seed, line, signature, index) {
+  const vuln = seed.vulnerabilityType ?? "security";
+  const id = `variant-${String(index).padStart(3, "0")}`;
+  return {
+    id,
+    severity: seed.finding.severity,
+    category: seed.finding.category === "secrets" ? "secrets" : "security",
+    vulnerabilityType: seed.vulnerabilityType,
+    file: line.file,
+    line: line.line,
+    location: `${line.file}:${line.line}`,
+    message: `Variant of ${seed.seedLabel} (${vuln}): same ${signature.kind} \`${signature.value}\` also appears in this hunk.`,
+    evidence: `Matched ${signature.kind} ${signature.value} from seed ${seed.seedLabel} (${vuln}).`,
+    suggestion: seed.finding.suggestion,
+    source: VARIANT_SEARCH_SOURCE,
+    lens: seed.finding.lens,
+    groupId: seed.finding.groupId ?? seed.finding.id ?? seed.seedLabel,
+    ledgerStatus: FINDING_LEDGER_STATUS.open
+  };
+}
+function orderedScanLines(lines, related) {
+  if (related.size === 0)
+    return [...lines];
+  const preferred = [];
+  const rest = [];
+  for (const line of lines) {
+    if (related.has(line.file))
+      preferred.push(line);
+    else
+      rest.push(line);
+  }
+  return [...preferred, ...rest];
+}
+function resolveMaxVariants(maxVariants) {
+  if (maxVariants === void 0)
+    return DEFAULT_MAX_SECURITY_VARIANTS;
+  if (!Number.isFinite(maxVariants))
+    return DEFAULT_MAX_SECURITY_VARIANTS;
+  return Math.max(0, Math.floor(maxVariants));
+}
+function appendSecurityVariants(input2) {
+  const maxVariants = resolveMaxVariants(input2.maxVariants);
+  const original = [...input2.findings];
+  if (maxVariants === 0)
+    return original;
+  const lines = collectDiffScanLines(input2.diff);
+  if (lines.length === 0)
+    return original;
+  const occupied = occupiedLocations(original);
+  const variants = [];
+  for (const finding of original) {
+    if (variants.length >= maxVariants)
+      break;
+    if (!isConfirmedSeed(finding))
+      continue;
+    const signatures = extractVariantSignatures(finding, lines, input2.codeIntelResults);
+    if (signatures.length === 0)
+      continue;
+    const seed = {
+      finding,
+      signatures,
+      vulnerabilityType: vulnerabilityClassOf(finding),
+      seedLabel: seedLabelOf(finding)
+    };
+    const related = relatedFiles(finding.file, input2.codeIntelResults);
+    const scanLines = orderedScanLines(lines, related);
+    for (const line of scanLines) {
+      if (variants.length >= maxVariants)
+        break;
+      if (!line.added)
+        continue;
+      if (TEST_PATH.test(line.file))
+        continue;
+      const key = locationKey(line.file, line.line);
+      if (occupied.has(key))
+        continue;
+      if (line.file === finding.file && line.line === finding.line)
+        continue;
+      const matched = signatures.find((signature) => signatureMatches(line.content, signature));
+      if (!matched)
+        continue;
+      occupied.add(key);
+      variants.push(buildVariantFinding(seed, line, matched, variants.length + 1));
+    }
+  }
+  return variants.length === 0 ? original : [...original, ...variants];
+}
+
+// ../../packages/core/dist/security/verify-before-publish.js
+var TEST_PATH2 = /(?:^|\/)(?:__tests__|tests?)\/|\.(?:test|spec)\.[^/]+$/i;
 var MITIGATED = /\b(?:already (?:sanitized|escaped|parameterized|guarded|mitigated)|mitigated by|guard is present)\b/i;
 var SPECULATIVE = /\b(?:speculative|not confirmed|might be|possibly|potentially)\b/i;
 var DEAD_CODE = /\b(?:dead code|never (?:called|reached)|unused)\b/i;
@@ -147124,7 +147636,7 @@ function checklistReason(finding, seen) {
   if (seen.has(key))
     return "duplicate";
   seen.add(key);
-  if (TEST_PATH.test(finding.file))
+  if (TEST_PATH2.test(finding.file))
     return "test-only";
   if (finding.reachability === "unreachable" || /\bunreachable\b/i.test(finding.message)) {
     return "unreachable";
@@ -147193,6 +147705,24 @@ async function finalize2(state3) {
     }
   } catch (error63) {
     console.warn("[ghagga] Security verification failed (non-fatal):", error63 instanceof Error ? error63.message : String(error63));
+  }
+  if (input2.settings.enableSecurityVariantSearch !== false) {
+    try {
+      const withVariants = appendSecurityVariants({
+        findings: result.findings,
+        diff: state3.filteredDiff || input2.diff,
+        maxVariants: input2.settings.maxSecurityVariants,
+        codeIntelResults: state3.codeIntelResults
+      });
+      if (withVariants.length > result.findings.length) {
+        result.findings = withVariants;
+        if ((result.status === "PASSED" || result.status === "PARTIAL") && openFindingsStillFail(withVariants)) {
+          result.status = "FAILED";
+        }
+      }
+    } catch (error63) {
+      console.warn("[ghagga] Security variant search failed (non-fatal):", error63 instanceof Error ? error63.message : String(error63));
+    }
   }
   if (input2.settings.enableMemory && input2.memoryStorage && input2.context) {
     const memoryStorage = input2.memoryStorage;

@@ -325,6 +325,19 @@ export interface ReviewSettings {
    * Default: undefined (feature disabled).
    */
   selfImprovePath?: string;
+
+  /**
+   * Search remaining diff hunks for sibling instances of a confirmed
+   * high/critical security finding. Default: undefined/true = ON.
+   * Explicit `false` skips the scan.
+   */
+  enableSecurityVariantSearch?: boolean;
+
+  /**
+   * Maximum sibling variants appended after a confirmed security finding.
+   * Default: 8. Values below 0 are treated as 0 (scan disabled).
+   */
+  maxSecurityVariants?: number;
 }
 
 export interface ReviewContext {
