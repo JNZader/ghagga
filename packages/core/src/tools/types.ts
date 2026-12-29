@@ -29,6 +29,8 @@ export type ToolName =
   | 'clippy'
   | 'hadolint'
   | 'zizmor'
+  | 'squawk'
+  | 'actionlint'
   | 'sonarqube';
 
 export type ToolCategory =

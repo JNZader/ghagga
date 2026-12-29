@@ -12,6 +12,7 @@
  */
 
 import { toolRegistry } from '../registry.js';
+import { actionlintPlugin } from './actionlint.js';
 // Phase 4: auto-detect (Python + Go)
 import { banditPlugin } from './bandit.js';
 // Phase 5: auto-detect (remaining)
@@ -32,6 +33,7 @@ import { semgrepPlugin } from './semgrep.js';
 import { shellcheckPlugin } from './shellcheck.js';
 // Phase 7: auto-detect (MCP-based — external servers)
 import { sonarqubePlugin } from './sonarqube.js';
+import { squawkPlugin } from './squawk.js';
 import { trivyPlugin } from './trivy.js';
 // Phase 6: auto-detect (CI/CD security)
 import { zizmorPlugin } from './zizmor.js';
@@ -59,6 +61,9 @@ const DEFAULT_PLUGINS = [
   hadolintPlugin,
   // Phase 6: auto-detect (CI/CD security)
   zizmorPlugin,
+  // Phase 8: auto-detect (production quality)
+  squawkPlugin,
+  actionlintPlugin,
   // Phase 7: auto-detect (MCP-based — external servers)
   sonarqubePlugin,
 ];
@@ -87,6 +92,7 @@ export function resetInitialization(): void {
   initialized = false;
 }
 
+export { actionlintPlugin } from './actionlint.js';
 // Re-export plugins for direct access
 export { banditPlugin } from './bandit.js';
 export { biomePlugin } from './biome.js';
@@ -103,5 +109,6 @@ export { ruffPlugin } from './ruff.js';
 export { semgrepPlugin } from './semgrep.js';
 export { shellcheckPlugin } from './shellcheck.js';
 export { sonarqubePlugin } from './sonarqube.js';
+export { squawkPlugin } from './squawk.js';
 export { trivyPlugin } from './trivy.js';
 export { zizmorPlugin } from './zizmor.js';

@@ -1,0 +1,6 @@
+# GHAGGA bundled Squawk configuration.
+# Passed with --config so a pull request cannot silence rules through a
+# repository .squawk.toml. pg_version 11 matches PostgreSQL 11+ behavior:
+# adding a column with a non-volatile default is metadata-only.
+pg_version = "11.0"
+assume_in_transaction = true
