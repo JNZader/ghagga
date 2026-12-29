@@ -33,7 +33,7 @@ The CLI is best for:
 | **gateway**         | Your mcp-llm-bridge and whatever model it bills                                    |
 | **cli-bridge**      | A local CLI you already run                                                        |
 | **Ollama**          | Local. No API key                                                                  |
-| **Static analysis** | The 17-tool registry. SonarQube runs only with MCP. Other tools run when installed |
+| **Static analysis** | The 19-tool registry. SonarQube runs only with MCP. Other tools run when installed |
 
 > `ghagga login` does not make the review free. It saves `gateway`. Ollama is the local no-key mode.
 
@@ -129,7 +129,7 @@ flowchart LR
 
 1. The CLI runs `git diff` (staged changes first, then falls back to uncommitted changes; `--staged` forces `git diff --cached` only)
 2. The diff is parsed and the tech stack is auto-detected from file extensions
-3. If static analysis tools are installed locally, they run first (zero LLM tokens) — up to 16 runner binaries from the 17-tool registry (SonarQube needs MCP)
+3. If static analysis tools are installed locally, they run first (zero LLM tokens) — up to 18 runner binaries from the 19-tool registry (SonarQube needs MCP)
 4. Relevant observations are retrieved from the local memory database via FTS5 full-text search
 5. The diff, static findings, and memory context go to the configured provider (`gateway` unless you set another mode)
 6. The LLM returns a structured review with findings, severity, and suggestions
@@ -584,7 +584,7 @@ ghagga review --provider ollama --model codellama:13b
 
 ## Static Analysis
 
-The CLI uses the 17-tool registry. SonarQube runs only with MCP. See [Static Analysis](static-analysis.md).
+The CLI uses the 19-tool registry. SonarQube runs only with MCP. See [Static Analysis](static-analysis.md).
 
 ### Tool Tiers
 
@@ -856,6 +856,6 @@ pip install semgrep
 - **[GitHub Action Guide](github-action.md)** — Automated PR reviews in CI
 - **[Configuration](configuration.md)** — Environment variables and config file options
 - **[Review Modes](review-modes.md)** — Learn about Simple, Workflow, and Consensus modes
-- **[Static Analysis](static-analysis.md)** — 17-tool registry (SonarQube via MCP), tier system, per-tool control
+- **[Static Analysis](static-analysis.md)** — 19-tool registry (SonarQube via MCP), tier system, per-tool control
 - **[SaaS Guide](saas-getting-started.md)** — Zero-config GitHub App with Dashboard
 - **[Self-Hosted Guide](self-hosted.md)** — Full deployment with memory and dashboard

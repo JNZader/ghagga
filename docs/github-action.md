@@ -22,7 +22,7 @@ Add AI-powered code reviews to any repository in under 5 minutes. GHAGGA runs di
 | **GitHub Actions minutes**                                      | **Free unlimited** for public repos. Private repos: 2,000 free minutes/month (then [paid by GitHub](https://docs.github.com/en/billing/managing-billing-for-github-actions/about-billing-for-github-actions)) |
 | **LLM**                                                         | Not included. Set `provider` to `gateway`, `cli-bridge`, or `ollama`. The default is `gateway`. `api-key` is the gateway credential                                                                           |
 | **Ollama**                                                      | Runs on a self-hosted runner with Ollama installed. No API key                                                                                                                                                |
-| **Static analysis** (17-tool registry; SonarQube only with MCP) | Runs on the GitHub Actions runner                                                                                                                                                                             |
+| **Static analysis** (19-tool registry; SonarQube only with MCP) | Runs on the GitHub Actions runner                                                                                                                                                                             |
 
 > The Action does not call GitHub Models with `GITHUB_TOKEN`. Legacy `provider: github` is remapped to `gateway`.
 
@@ -280,9 +280,9 @@ jobs:
 
 ## Static Analysis Tools
 
-GHAGGA runs the 17-tool registry before the LLM review. SonarQube stays inert without MCP. See [Static Analysis](static-analysis.md).
+GHAGGA runs the 19-tool registry before the LLM review. SonarQube stays inert without MCP. See [Static Analysis](static-analysis.md).
 - **7 always-on tools** run on every review: Semgrep, Trivy, CPD, Gitleaks, ShellCheck, markdownlint, Lizard
-- **9 auto-detect tools** activate when matching files are in the diff: Ruff, Bandit, golangci-lint, Biome, PMD, Psalm, clippy, Hadolint, zizmor
+- **12 auto-detect tools** activate when matching files are in the diff, or when MCP is configured: Ruff, Bandit, golangci-lint, Biome, PMD, Psalm, clippy, Hadolint, zizmor, Squawk, actionlint, SonarQube
 
 Control tools with the `enabled-tools` and `disabled-tools` inputs:
 
@@ -441,6 +441,6 @@ Also ensure the workflow file is committed to the branch that the PR targets (us
 - **[CLI Guide](cli.md)** — Review local changes from your terminal
 - **[Configuration](configuration.md)** — Environment variables and config file options
 - **[Review Modes](review-modes.md)** — Learn about Simple, Workflow, and Consensus modes
-- **[Static Analysis](static-analysis.md)** — 17-tool registry (SonarQube via MCP), tier system, per-tool control
+- **[Static Analysis](static-analysis.md)** — 19-tool registry (SonarQube via MCP), tier system, per-tool control
 - **[Self-Hosted Guide](self-hosted.md)** — Full deployment with memory and dashboard
 - **[SaaS Guide](saas-getting-started.md)** — Zero-config GitHub App with Dashboard

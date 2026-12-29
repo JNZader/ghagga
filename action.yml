@@ -57,14 +57,14 @@ inputs:
   enabled-tools:
     description: >-
       Comma-separated list of tool names to force-enable (overrides auto-detect).
-      Example: "ruff,clippy,bandit". See README for the 17-tool registry.
+      Example: "ruff,clippy,bandit". See README for the 19-tool registry.
     required: false
     default: ""
 
   disabled-tools:
     description: >-
       Comma-separated list of tool names to force-disable (overrides always-on and auto-detect).
-      Example: "gitleaks,cpd". See README for the 17-tool registry.
+      Example: "gitleaks,cpd". See README for the 19-tool registry.
     required: false
     default: ""
 

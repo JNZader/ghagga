@@ -18,6 +18,7 @@
     "test": "turbo run test --concurrency=1",
     "test:coverage": "turbo run test:coverage",
     "test:security-fp": "pnpm --filter ghagga-core test:security-fp",
+    "test:production-fp": "pnpm --filter ghagga-core test:production-fp",
     "typecheck": "turbo run typecheck",
     "clean": "turbo run clean && rm -rf node_modules",
     "changeset": "changeset",

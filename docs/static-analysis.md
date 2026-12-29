@@ -4,7 +4,7 @@ Layer 0 analysis runs **before** any LLM call. Zero tokens consumed. Known issue
 
 ## Tools
 
-GHAGGA registers 17 static analysis tools across 5 categories, in two tiers. SonarQube is the MCP entry and stays inert unless an MCP server exposes `sonarqube_issues`.
+GHAGGA registers 19 static analysis tools across 5 categories, in two tiers. SonarQube is the MCP entry and stays inert unless an MCP server exposes `sonarqube_issues`. Built-in diff scanners for migrations, CI/CD weakening, resilience, and performance run on every review and do not need these binaries.
 
 | Tool              | Category    | Tier        | Languages                                                                          |
 | ----------------- | ----------- | ----------- | ---------------------------------------------------------------------------------- |
@@ -24,6 +24,8 @@ GHAGGA registers 17 static analysis tools across 5 categories, in two tiers. Son
 | **clippy**        | lint        | auto-detect | Rust (`*.rs`)                                                                      |
 | **Hadolint**      | lint        | auto-detect | Docker (`Dockerfile*`)                                                             |
 | **zizmor**        | security    | auto-detect | GitHub Actions (`.github/workflows/*.yml\|yaml`)                                   |
+| **Squawk**        | quality     | auto-detect | PostgreSQL migration SQL                                                           |
+| **actionlint**    | quality     | auto-detect | GitHub Actions workflow syntax                                                     |
 | **SonarQube**     | security    | auto-detect | Files under review, via MCP (`sonarqube_issues`). Inert when MCP is not configured |
 
 ## Tool Tiers
@@ -34,7 +36,7 @@ These 7 tools run on **every review** regardless of what languages are in the di
 
 ### auto-detect
 
-These 10 tools activate only when matching files are detected in the diff, or, for SonarQube, when MCP is configured. For example, Ruff and Bandit only run when the diff contains `*.py` files.
+These 12 tools activate only when matching files are detected in the diff, or, for SonarQube, when MCP is configured. For example, Ruff and Bandit only run when the diff contains `*.py` files. Squawk and actionlint use a bundled config and ignore repository config files from the change under review. If the binary is missing, the tool is skipped and the built-in scanners still run.
 
 ### Tool Resolution Order
 
