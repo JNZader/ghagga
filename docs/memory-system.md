@@ -59,7 +59,7 @@ All six review modes receive the same `memoryContext` in their system prompts.
 
 ### Stack-scoped negative security memory
 
-When a security finding is dismissed, rejected in feedback, or refuted before publish, GHAGGA stores a `negative_pattern` observation keyed by stack (`go`, `gin`, `react`, `vite`, `java`, `spring`, `python`, …), vulnerability class, and rule/pattern. The next review of the same stack loads only matching patterns (hard-capped by entry count and tokens) and injects them into the security reviewer and pre-publication refuter. Those patterns are treated as known false positives for that stack and should be reported again only when the current diff shows distinct exploitability evidence. Patterns from a different stack stay isolated.
+When a security or production-quality finding is dismissed, rejected in feedback, or refuted before publish, GHAGGA stores a `negative_pattern` observation keyed by stack (`go`, `gin`, `react`, `vite`, `java`, `spring`, `python`, …), vulnerability class or category, and rule/pattern. The next review of the same stack loads only matching patterns (hard-capped by entry count and tokens) and injects them into the reviewer and pre-publication refuter. Those patterns are treated as known false positives for that stack and should be reported again only when the current diff shows distinct evidence. Patterns from a different stack stay isolated.
 
 ### Persist Phase (Step 8)
 

@@ -660,6 +660,21 @@ export interface ReviewFinding {
 
   /** Detailed usage analysis (present when usage analysis runs). */
   usageDetail?: import('./exploitability/types.js').UsageDetail;
+
+  /**
+   * Condition in the reviewed diff that makes a production-quality finding real.
+   * Required before a critical or high production finding is published as open.
+   */
+  triggerCondition?: string;
+
+  /** Concrete production effect of a production-quality finding. */
+  impact?: string;
+
+  /** Invariant a correctness finding says the change violates. */
+  invariant?: string;
+
+  /** Test case that would fail if the named invariant is broken. */
+  suggestedTest?: string;
 }
 
 /**

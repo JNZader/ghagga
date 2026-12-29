@@ -37,7 +37,7 @@ The same review engine is delivered four ways: a hosted **GitHub App**, a **GitH
 Every review goes through the same pipeline, whichever way it is started:
 
 1. **Read and prepare the diff.** GHAGGA validates the diff, filters generated or irrelevant files, detects the tech stacks and sets a token budget.
-2. **Static analysis first (layer 0).** A registry of 17 deterministic tools runs before any LLM call (7 always on, 10 turned on automatically by stack). Their findings go into the review prompt, so the model can focus on logic and architecture.
+2. **Static analysis first (layer 0).** A registry of 19 deterministic tools runs before any LLM call (7 always on, 12 turned on automatically by stack). Their findings go into the review prompt, so the model can focus on logic and architecture. Built-in migration, resilience, performance, and CI/CD scanners also run on the diff and need no extra binary.
 3. **Memory search.** Relevant observations from earlier reviews (decisions, patterns, bugfixes, architecture) are pulled from project memory and added as context.
 4. **AI agents.** One of 6 orchestration modes runs, from a single pass (`simple`) to multi-agent fan-out with lenses (`fan-out`, `hybrid-4r`). Models are reached through `gateway` ([mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge)), `openai-compatible` (any OpenAI-compatible chat API; `groq` is a deprecated alias), `cli-bridge` (local CLIs) or `ollama`.
 5. **Publish and learn.** Findings are merged into one result and posted on the pull request: inline comments only for critical and high findings, plus a summary comment that is edited in place. On the GitHub App, GHAGGA also publishes a `ghagga/security` check run and uploads a SARIF report to GitHub code scanning. Significant findings are saved to memory for the next review, after a privacy filter removes secrets.
@@ -45,7 +45,7 @@ Every review goes through the same pipeline, whichever way it is started:
 ```mermaid
 flowchart LR
   DIFF["diff"] --> PREP["prepare & token budget"]
-  PREP --> SA["static analysis<br/>17-tool registry"]
+  PREP --> SA["static analysis<br/>19-tool registry"]
   SA --> MEM["memory search"]
   MEM --> AGENTS["AI agents<br/>6 modes"]
   AGENTS --> PUB["PR comments · security check · SARIF"]
@@ -73,7 +73,7 @@ Six modes let you trade cost for depth:
 | --- | --- | :--: | --- |
 | `simple` | A single LLM pass | ~1x | Small PRs, fast feedback |
 | `consensus` | 3 stances (advocate / critic / observer) plus an algorithmic vote | ~3x | Approval decisions that need high confidence |
-| `fan-out` | 5 built-in lenses (security, performance, error handling, typing, accessibility) in parallel, merged by severity | ~5x | Broad coverage by category |
+| `fan-out` | 5 built-in lenses (security, performance, error handling, typing, accessibility) in parallel, merged by severity. A resilience lens is added only when the diff touches network calls, queues, or workers | ~5x | Broad coverage by category |
 | `workflow` | 5 specialists in parallel (scope, coding standards, error handling, security, performance) plus a synthesis step | ~6x | Thorough reviews from several angles |
 | `diagnostic` | 1 to 5 ranked hypotheses about possible bugs, each with verification steps and a confidence level | varies | Digging into suspicious changes |
 | `hybrid-4r` | `fan-out` with `pinLensesToFirst` forced on, so every lens uses the first provider in the chain | ~5x | Keeping all lenses on one engine while contrarian and refuter voices use others |
@@ -106,9 +106,11 @@ Deterministic tools run before any LLM call, and their findings are added to the
 | PHP | Psalm | Static analysis |
 | Docker | Hadolint | Dockerfiles |
 | GitHub Actions | zizmor | Workflow security |
+| PostgreSQL migrations | Squawk | Risky PostgreSQL migration statements |
+| GitHub Actions | actionlint | Workflow syntax and expressions |
 | Via MCP | SonarQube | SonarQube issues, only when an MCP server is configured |
 
-That makes 17 tools: 7 always on and 10 turned on automatically by stack. You can force tools on or off with `--enable-tool` / `--disable-tool`, or with `enabledTools` / `disabledTools` in `.ghagga.json`. You can also add your own Semgrep rules with `customRules`.
+That makes 19 tools: 7 always on and 12 turned on automatically by stack. Built-in scanners still check migrations, CI weakening, resilience, and performance when those optional binaries are absent. You can force tools on or off with `--enable-tool` / `--disable-tool`, or with `enabledTools` / `disabledTools` in `.ghagga.json`. You can also add your own Semgrep rules with `customRules`.
 
 ### Project memory
 
@@ -311,7 +313,7 @@ graph TB
   end
 
   subgraph Core["ghagga-core"]
-    SA["Static Analysis<br/>17-tool registry"]
+    SA["Static Analysis<br/>19-tool registry"]
     Agents["AI Agents<br/>6 review modes"]
     Memory["Memory<br/>Search / Persist / Decay / Versioning"]
     Scope["Scope<br/>Tree-sitter symbol extraction"]
@@ -344,7 +346,7 @@ The pipeline degrades gracefully: missing tools, unreachable memory or an unconf
 ```text
 ghagga/
 ├── packages/
-│   ├── core/          # Review engine: agents, 17-tool registry, memory, tree-sitter scoping
+│   ├── core/          # Review engine: agents, 19-tool registry, memory, tree-sitter scoping
 │   ├── db/            # Drizzle schema, PostgreSQL queries, AES-256-GCM crypto, migrations
 │   ├── forge/         # Forge-agnostic ports. Adapters: GitHub, GitLab
 │   ├── triage-engine/ # Issue triage and reproduce

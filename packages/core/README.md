@@ -2,7 +2,7 @@
 
 Core review engine for [GHAGGA](https://github.com/JNZader/ghagga) — AI-powered multi-agent code reviewer.
 
-This package contains the distribution-agnostic review pipeline, the three provider modes (`gateway`, `cli-bridge`, `ollama`), the 17-tool static-analysis registry, and six review modes (`simple`, `workflow`, `consensus`, `diagnostic`, `fan-out`, `hybrid-4r`).
+This package contains the distribution-agnostic review pipeline, the three provider modes (`gateway`, `cli-bridge`, `ollama`), the 19-tool static-analysis registry, and six review modes (`simple`, `workflow`, `consensus`, `diagnostic`, `fan-out`, `hybrid-4r`).
 
 ## Installation
 

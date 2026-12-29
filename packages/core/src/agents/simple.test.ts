@@ -330,6 +330,32 @@ describe('parseFindingsBlock', () => {
     expect(findings[0]?.source).toBe('ai');
   });
 
+  it('keeps the security trace when TRIGGER follows SINK', () => {
+    const text = [
+      'FINDINGS:',
+      '- SEVERITY: high',
+      '  CATEGORY: security',
+      '  FILE: src/auth.ts',
+      '  LINE: 42',
+      '  MESSAGE: SQL injection vulnerability in query builder',
+      '  SUGGESTION: Use parameterized queries instead',
+      '  REACHABILITY: external',
+      '  EXPLOITABILITY: trivial',
+      '  SOURCE: src/req.ts:4',
+      '  PATH: src/auth.ts:20',
+      '  MISSING_GUARD: src/auth.ts:21',
+      '  SINK: src/db.ts:8',
+      '  TRIGGER: request id reaches the query',
+      '  IMPACT: attacker reads another tenant row',
+    ].join('\n');
+
+    const findings = parseFindingsBlock(text);
+    expect(findings[0]?.suggestion).toBe('Use parameterized queries instead');
+    expect(findings[0]?.securityTrace?.sink).toEqual({ file: 'src/db.ts', line: 8 });
+    expect(findings[0]?.triggerCondition).toBe('request id reaches the query');
+    expect(findings[0]?.impact).toBe('attacker reads another tenant row');
+  });
+
   it('parses a security trace of file and line for each hop', () => {
     const text = [
       'FINDINGS:',

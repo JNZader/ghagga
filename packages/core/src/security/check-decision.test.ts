@@ -52,6 +52,18 @@ describe('security check decision', () => {
     expect(decideSecurityCheck(findings, 'high').conclusion).toBe('failure');
   });
 
+  it('does not fail the security check for a critical production finding', () => {
+    const decision = decideSecurityCheck([
+      finding({
+        category: 'migration',
+        message: 'DROP COLUMN on users',
+        triggerCondition: 'drop',
+        impact: 'running version breaks',
+      }),
+    ]);
+    expect(decision.conclusion).toBe('success');
+  });
+
   it('passes once the finding is gone', () => {
     expect(decideSecurityCheck([], 'critical').conclusion).toBe('success');
   });

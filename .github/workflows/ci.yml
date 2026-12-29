@@ -128,6 +128,8 @@ jobs:
         uses: ./.github/actions/setup
       - name: Run security false-positive evaluation
         run: pnpm test:security-fp
+      - name: Run production-quality false-positive evaluation
+        run: pnpm test:production-fp
 
   # ── Tests + Coverage (PR gate + main push) ─────────────────
   # PRODOPS-009: coverage now runs (and its per-package thresholds are enforced,

@@ -17,6 +17,8 @@
  * catch, pinned by the golden suite).
  */
 
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { buildCodeIntelSection } from '../agents/prompts.js';
 import { buildChecklistContext, resolveChecklistConfig } from '../checklist/index.js';
 import { buildCodeIntelContext } from '../code-intel/context.js';
@@ -24,6 +26,7 @@ import { detectUntestedHunks, formatUntestedHunksPrompt } from '../diff/untested
 import { buildNegativePatternPrompt } from '../memory/negative-patterns.js';
 import { SqliteMemoryStorage } from '../memory/sqlite.js';
 import { formatNegativeExamplesPrompt } from '../negative.js';
+import { runProductionStaticScans } from '../production/scan.js';
 import { runAisvsStaticScanIfApplicable } from '../security/aisvs-scan.js';
 import { deriveRules, formatRulesForPrompt, loadFeedback } from '../self-improve/index.js';
 import { formatStaticAnalysisContext } from '../tools/runner.js';
@@ -36,6 +39,15 @@ import {
   searchMemorySafe,
 } from './gather-safe.js';
 import type { PipelineStateBase } from './state.js';
+
+/** Checkout directory for reading files named by the diff. Absent on the server. */
+function localReviewCheckout(): string | undefined {
+  const workspace = process.env.GITHUB_WORKSPACE;
+  if (workspace && existsSync(workspace)) return workspace;
+  const cwd = process.cwd();
+  if (existsSync(join(cwd, '.git'))) return cwd;
+  return undefined;
+}
 
 /**
  * Run the gather-context phase. Mutates the gather-owned fields on
@@ -79,6 +91,26 @@ export async function gatherContext(state: PipelineStateBase): Promise<void> {
     emit({
       step: 'static-analysis',
       message: `AISVS scan: ${aisvsResult.findings.length} finding(s)`,
+    });
+  }
+  const productionScans = runProductionStaticScans({
+    diff: state.filteredDiff || input.diff,
+    repoDir: localReviewCheckout(),
+  });
+  // Attach a scanner only when it found something so reviews with no
+  // production findings keep the previous static-analysis shape.
+  const productionHits = Object.fromEntries(
+    Object.entries(productionScans).filter(([, result]) => result.findings.length > 0),
+  );
+  if (Object.keys(productionHits).length > 0) {
+    staticResult = { ...staticResult, ...productionHits };
+    const productionCount = Object.values(productionHits).reduce(
+      (sum, result) => sum + result.findings.length,
+      0,
+    );
+    emit({
+      step: 'static-analysis',
+      message: `Production-quality scan: ${productionCount} finding(s)`,
     });
   }
   const codeIntelResults = codeIntelOutcome.results;

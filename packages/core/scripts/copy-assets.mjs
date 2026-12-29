@@ -20,6 +20,8 @@ const root = join(here, '..');
 const ASSETS = [
   ['src/tools/semgrep-rules.yml', 'dist/tools/semgrep-rules.yml'],
   ['src/tools/gitleaks-config.toml', 'dist/tools/gitleaks-config.toml'],
+  ['src/tools/squawk-config.toml', 'dist/tools/squawk-config.toml'],
+  ['src/tools/actionlint.yaml', 'dist/tools/actionlint.yaml'],
 ];
 
 let copied = 0;

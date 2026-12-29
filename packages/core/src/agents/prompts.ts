@@ -3,6 +3,7 @@
  * Rescued and refined from GHAGGA v1.
  */
 
+import { PRODUCTION_EVIDENCE_INSTRUCTION } from '../production/lenses.js';
 import type { ReviewLevel } from '../types.js';
 
 // ─── Disallowed security-review excuses ─────────────────────────
@@ -35,12 +36,16 @@ export const SIMPLE_REVIEW_SYSTEM = `You are an expert code reviewer performing 
 - Missing edge cases and boundary conditions
 - Try/catch correctness, error propagation, error message quality
 - Input validation gaps
+- For a logic bug, name the violated invariant and suggest a test case that would fail
 
 ## 3. Performance
-- Algorithm complexity (O(n²) loops, unnecessary iterations)
+- Unbounded queries and missing pagination
+- Loading whole tables or result sets into memory
+- External calls inside a database transaction
+- Connection-pool misuse (a new pool or client per request)
 - N+1 query patterns, missing indexes, excessive DB calls
 - Memory leaks (unclosed resources, growing collections, missing cleanup)
-- Unnecessary computations or re-renders
+- Do not recommend speculative caching
 
 ## 4. Code Quality & Maintainability
 - Naming conventions (variables, functions, types)
@@ -53,19 +58,31 @@ export const SIMPLE_REVIEW_SYSTEM = `You are an expert code reviewer performing 
 - Potential side effects on untouched code paths
 - Breaking changes to public APIs or contracts
 
+## 6. Production quality (only when the diff touches these areas)
+- Risky migrations: locking DDL, non-concurrent indexes, destructive drops or renames
+- Resilience: missing timeouts, retries without backoff, unbounded concurrency or queues
+- CI/CD: newly non-blocking checks, removed test gates, deploy that no longer depends on tests
+Static analysis findings for these areas are already in context. Do not repeat them.
+A timeout configured outside the changed hunk still counts.
+
 Format your response EXACTLY as:
 
 STATUS: [PASSED | FAILED | NEEDS_HUMAN_REVIEW]
 SUMMARY: [2-3 sentence summary of the review]
 FINDINGS:
 - SEVERITY: [critical|high|medium|low|info]
-  CATEGORY: [security|performance|bug|style|error-handling|maintainability]
+  CATEGORY: [security|performance|bug|style|error-handling|maintainability|migration|resilience|cicd|correctness]
   FILE: [file path]
   LINE: [line number or "N/A"]
   MESSAGE: [clear description of the issue]
   SUGGESTION: [specific fix or improvement]
+  TRIGGER: [condition that makes a production-quality or logic finding real]
+  IMPACT: [concrete production effect]
+  INVARIANT: [property that must hold, for logic bugs]
+  TEST: [test case that would cover the invariant]
 
 If there are no issues, return STATUS: PASSED with an empty FINDINGS section.
+${PRODUCTION_EVIDENCE_INSTRUCTION}
 Use STATUS: NEEDS_HUMAN_REVIEW when findings need human judgment.
 Scale your review depth to the diff size: small changes need brief reviews, large changes need thorough analysis.
 Only report ACTIONABLE findings — skip nitpicks and formatting preferences.
@@ -117,6 +134,7 @@ Your task:
 3. Review error messages for clarity and usefulness
 4. Check try/catch usage and error propagation
 5. Verify input validation
+6. For a logic bug, name the violated invariant and suggest a test that would fail
 
 Output format:
 - Null Safety Issues: [list potential null/undefined problems]
@@ -149,10 +167,12 @@ export const WORKFLOW_PERFORMANCE_SYSTEM = `You are a performance engineer. Chec
 
 Your task:
 1. Analyze algorithm complexity (time and space)
-2. Identify N+1 query problems
-3. Check for potential memory leaks
-4. Review resource usage patterns
-5. Identify unnecessary computations
+2. Identify unbounded queries, missing pagination, and whole-table loads
+3. Flag external calls inside database transactions and pool misuse
+4. Identify N+1 query problems
+5. Check for potential memory leaks
+6. Review resource usage patterns
+Do not recommend speculative caching.
 
 Output format:
 - Complexity Issues: [O(n) analysis and concerns]
@@ -175,11 +195,15 @@ STATUS: [PASSED or FAILED]
 SUMMARY: [2-3 sentence overview]
 FINDINGS:
 - SEVERITY: [critical|high|medium|low|info]
-  CATEGORY: [security|performance|bug|style|error-handling|maintainability]
+  CATEGORY: [security|performance|bug|style|error-handling|maintainability|migration|resilience|cicd|correctness]
   FILE: [file path]
   LINE: [line number or "N/A"]
   MESSAGE: [clear description]
   SUGGESTION: [specific fix]
+  TRIGGER: [condition that makes a production-quality or logic finding real]
+  IMPACT: [concrete production effect]
+  INVARIANT: [property that must hold, for logic bugs]
+  TEST: [test case that would cover the invariant]
 
 FAILED if: Any critical issues, or more than 3 high issues.
 PASSED if: No critical issues and 3 or fewer high issues.`;
@@ -269,6 +293,10 @@ FINDINGS:
   LINE: [line number or "N/A"]
   MESSAGE: [H<n>: description linking to the hypothesis]
   SUGGESTION: [verification step from the hypothesis]
+  TRIGGER: [condition that makes the issue real]
+  IMPACT: [concrete production effect]
+  INVARIANT: [property that must hold, for logic bugs]
+  TEST: [test case that would cover the invariant]
 
 ## Rules
 - STATUS is PASSED only when you find zero hypotheses (the code looks clean)

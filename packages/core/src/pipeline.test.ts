@@ -629,7 +629,7 @@ diff --git a/src/index.test.ts b/src/index.test.ts
       expect(runSimpleReview).toHaveBeenCalledWith(
         expect.objectContaining({
           checklistContext: expect.stringContaining(
-            'Previously dismissed security patterns for this stack',
+            'Previously dismissed review patterns for this stack',
           ),
         }),
       );
@@ -637,7 +637,7 @@ diff --git a/src/index.test.ts b/src/index.test.ts
         .calls[0]![0];
       expect(agentArgs.checklistContext).toContain('[typescript] injection');
       expect(agentArgs.checklistContext).not.toContain('[python]');
-      expect(agentArgs.checklistContext).toContain('concrete, distinct exploitability evidence');
+      expect(agentArgs.checklistContext).toContain('concrete, distinct evidence');
     });
 
     it('early-return SKIPPED (all files filtered) carries NO semanticDiff', async () => {

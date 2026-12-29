@@ -110,6 +110,7 @@ pnpm test:coverage
 
 # Deterministic security false-positive evaluation
 pnpm test:security-fp
+pnpm test:production-fp
 ```
 
 ### Linting & Formatting

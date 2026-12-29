@@ -95,7 +95,7 @@ Consensus uses `Promise.allSettled` for the 3 parallel LLM calls:
 
 ## Fan-out Mode
 
-Five default lenses (security, typing, performance, accessibility, error handling) review the same diff in parallel. Findings are merged by severity. Custom lenses come from `--lenses` and `--lens-dir`.
+Five default lenses (security, typing, performance, accessibility, error handling) review the same diff in parallel. Findings are merged by severity. A resilience lens is added only when the diff touches network calls, queues, or workers; it supplements the default lenses. Custom lenses come from `--lenses` and `--lens-dir`.
 
 `pinLensesToFirst` sends every lens to `generateFns[0]`. `contrarianCount` adds unlensed voices on the following generate functions. `refuterCount` (at least 2) runs one batched call per refuter over the critical findings. Two `refute` votes set `ledgerStatus` to `refuted`.
 

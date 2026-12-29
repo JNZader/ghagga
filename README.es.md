@@ -37,7 +37,7 @@ El mismo motor de review se entrega de cuatro formas: una **GitHub App** hostead
 Cada review pasa por el mismo pipeline, se inicie por donde se inicie:
 
 1. **Leer y preparar el diff.** GHAGGA valida el diff, filtra archivos generados o irrelevantes, detecta los stacks tecnológicos y fija un presupuesto de tokens.
-2. **Primero el análisis estático (capa 0).** Un registro de 17 herramientas deterministas corre antes de cualquier llamada al LLM (7 siempre activas, 10 que se activan solas según el stack). Sus hallazgos se agregan al prompt del review, así el modelo se puede concentrar en la lógica y la arquitectura.
+2. **Primero el análisis estático (capa 0).** Un registro de 19 herramientas deterministas corre antes de cualquier llamada al LLM (7 siempre activas, 12 que se activan solas según el stack). Sus hallazgos se agregan al prompt del review, así el modelo se puede concentrar en la lógica y la arquitectura. Los escáneres incluidos de migraciones, resiliencia, performance y CI/CD también corren sobre el diff y no necesitan un binario extra.
 3. **Búsqueda en memoria.** Se recuperan de la memoria del proyecto las observaciones relevantes de reviews anteriores (decisiones, patrones, bugfixes, arquitectura) y se suman como contexto.
 4. **Agentes de IA.** Corre uno de 6 modos de orquestación, desde una sola pasada (`simple`) hasta fan-out multi-agente con lentes (`fan-out`, `hybrid-4r`). A los modelos se llega por `gateway` ([mcp-llm-bridge](https://github.com/JNZader/mcp-llm-bridge)), `openai-compatible` (cualquier API de chat compatible con OpenAI; `groq` es un alias deprecado), `cli-bridge` (CLIs locales) u `ollama`.
 5. **Publicar y aprender.** Los hallazgos se combinan en un solo resultado y se publican en el pull request: comentarios inline solo para hallazgos críticos y altos, más un comentario de resumen que se edita en el lugar. En la GitHub App, GHAGGA además publica un check run `ghagga/security` y sube un reporte SARIF a GitHub code scanning. Los hallazgos significativos se guardan en memoria para el próximo review, después de que un filtro de privacidad saque los secretos.
@@ -45,7 +45,7 @@ Cada review pasa por el mismo pipeline, se inicie por donde se inicie:
 ```mermaid
 flowchart LR
   DIFF["diff"] --> PREP["preparar y presupuesto de tokens"]
-  PREP --> SA["análisis estático<br/>registro de 17 herramientas"]
+  PREP --> SA["análisis estático<br/>registro de 19 herramientas"]
   SA --> MEM["búsqueda en memoria"]
   MEM --> AGENTS["agentes de IA<br/>6 modos"]
   AGENTS --> PUB["comentarios en el PR · check de seguridad · SARIF"]
@@ -73,7 +73,7 @@ Seis modos te dejan elegir entre costo y profundidad:
 | --- | --- | :--: | --- |
 | `simple` | Una sola pasada del LLM | ~1x | PRs chicos, feedback rápido |
 | `consensus` | 3 posturas (abogado / crítico / observador) más un voto algorítmico | ~3x | Decisiones de aprobación que necesitan alta confianza |
-| `fan-out` | 5 lentes incluidas (seguridad, performance, manejo de errores, tipado, accesibilidad) en paralelo, combinadas por severidad | ~5x | Cobertura amplia por categoría |
+| `fan-out` | 5 lentes incluidas (seguridad, performance, manejo de errores, tipado, accesibilidad) en paralelo, combinadas por severidad. Una lente de resiliencia se suma solo cuando el diff toca llamadas de red, colas o workers | ~5x | Cobertura amplia por categoría |
 | `workflow` | 5 especialistas en paralelo (alcance, estándares de código, manejo de errores, seguridad, performance) más un paso de síntesis | ~6x | Reviews exhaustivos desde varios ángulos |
 | `diagnostic` | De 1 a 5 hipótesis ordenadas sobre posibles bugs, cada una con pasos de verificación y un nivel de confianza | variable | Profundizar en cambios sospechosos |
 | `hybrid-4r` | `fan-out` con `pinLensesToFirst` forzado, así todas las lentes usan el primer proveedor de la cadena | ~5x | Mantener todas las lentes en un motor mientras las voces contrarian y refuter usan otros |
@@ -106,9 +106,11 @@ Las herramientas deterministas corren antes de cualquier llamada al LLM, y sus h
 | PHP | Psalm | Análisis estático |
 | Docker | Hadolint | Dockerfiles |
 | GitHub Actions | zizmor | Seguridad de workflows |
+| Migraciones PostgreSQL | Squawk | Sentencias riesgosas de migración PostgreSQL |
+| GitHub Actions | actionlint | Sintaxis y expresiones de workflows |
 | Vía MCP | SonarQube | Issues de SonarQube, solo cuando hay un servidor MCP configurado |
 
-Son 17 herramientas: 7 siempre activas y 10 que se activan solas según el stack. Podés forzar o desactivar herramientas con `--enable-tool` / `--disable-tool`, o con `enabledTools` / `disabledTools` en `.ghagga.json`. También podés sumar tus propias reglas de Semgrep con `customRules`.
+Son 19 herramientas: 7 siempre activas y 12 que se activan solas según el stack. Los escáneres incluidos siguen revisando migraciones, debilitamiento de CI, resiliencia y performance cuando esos binarios opcionales no están. Podés forzar o desactivar herramientas con `--enable-tool` / `--disable-tool`, o con `enabledTools` / `disabledTools` en `.ghagga.json`. También podés sumar tus propias reglas de Semgrep con `customRules`.
 
 ### Memoria de proyecto
 
@@ -311,7 +313,7 @@ graph TB
   end
 
   subgraph Core["ghagga-core"]
-    SA["Análisis estático<br/>registro de 17 herramientas"]
+    SA["Análisis estático<br/>registro de 19 herramientas"]
     Agents["Agentes de IA<br/>6 modos de review"]
     Memory["Memoria<br/>Búsqueda / Persistencia / Decaimiento / Versionado"]
     Scope["Scope<br/>Extracción de símbolos con tree-sitter"]
@@ -344,7 +346,7 @@ El pipeline degrada con elegancia: herramientas ausentes, memoria inalcanzable o
 ```text
 ghagga/
 ├── packages/
-│   ├── core/          # Motor de review: agentes, registro de 17 herramientas, memoria, scoping con tree-sitter
+│   ├── core/          # Motor de review: agentes, registro de 19 herramientas, memoria, scoping con tree-sitter
 │   ├── db/            # Esquema Drizzle, queries PostgreSQL, cifrado AES-256-GCM, migraciones
 │   ├── forge/         # Ports independientes del forge. Adapters: GitHub, GitLab
 │   ├── triage-engine/ # Triage de issues y reproduce

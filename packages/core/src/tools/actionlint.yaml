@@ -1,0 +1,4 @@
+# GHAGGA bundled actionlint configuration.
+# Passed with -config-file so a pull request cannot silence checks through
+# a repository .github/actionlint.yaml.
+paths: {}
