@@ -12,11 +12,13 @@
  */
 
 import type { ReviewFinding } from '../types.js';
+import { readCheckoutFile } from './checkout.js';
 import { isTestPath, type ProductionDiffFile, parseProductionDiff } from './diff-lines.js';
 import { productionFinding } from './finding.js';
 import {
   createdTableNames,
   isDownSectionMarker,
+  rollbackOnlyLines,
   stripSqlComments,
   tableNamedBy,
 } from './sql-text.js';
@@ -43,27 +45,90 @@ export function isMigrationPath(file: string): boolean {
   return /\.sql$/i.test(file) && /migrat/i.test(file);
 }
 
-export function detectSqlDialect(file: string, text: string): SqlDialect {
-  const haystack = `${file}\n${text}`.toLowerCase();
-  if (/\bsqlite\b/.test(haystack) || file.endsWith('.sqlite.sql')) return 'sqlite';
-  if (/\bmysql\b|\bmariadb\b/.test(haystack)) return 'mysql';
-  if (/\bpostgres(?:ql)?\b|\bconcurrently\b|\bnot valid\b|\bjsonb\b/.test(haystack)) {
+const REPO_SIGNAL_FILES = [
+  'prisma/schema.prisma',
+  'schema.prisma',
+  'package.json',
+  'pyproject.toml',
+  'requirements.txt',
+  'go.mod',
+  'Gemfile',
+  'drizzle.config.ts',
+  'drizzle.config.js',
+];
+
+/** Dialect hints from repository config, when a checkout is available. */
+export function repositoryDialectSignals(repoDir: string | undefined, diffText: string): string {
+  const parts = [diffText];
+  if (!repoDir) return parts.join('\n');
+  for (const file of REPO_SIGNAL_FILES) {
+    const text = readCheckoutFile(repoDir, file);
+    if (text) parts.push(text);
+  }
+  return parts.join('\n');
+}
+
+export function detectSqlDialect(file: string, text: string, repoSignals = ''): SqlDialect {
+  const local = `${file}\n${text}`.toLowerCase();
+  const repo = repoSignals.toLowerCase();
+  const prisma = /provider\s*=\s*["'](sqlite|mysql|postgres(?:ql)?)["']/.exec(repo)?.[1];
+  if (prisma === 'sqlite') return 'sqlite';
+  if (prisma === 'mysql') return 'mysql';
+  if (prisma === 'postgres' || prisma === 'postgresql') return 'postgres';
+  if (
+    /\bsqlite\b/.test(local) ||
+    file.endsWith('.sqlite.sql') ||
+    /provider\s*=\s*["']sqlite["']/.test(repo)
+  ) {
+    return 'sqlite';
+  }
+  if (
+    /\bmysql\b|\bmariadb\b/.test(local) ||
+    /provider\s*=\s*["']mysql["']/.test(repo) ||
+    /"mysql2?"\s*:/.test(repo)
+  ) {
+    return 'mysql';
+  }
+  if (
+    /\bpostgres(?:ql)?\b|\bconcurrently\b|\bnot valid\b|\bjsonb\b/.test(local) ||
+    /provider\s*=\s*["']postgres(?:ql)?["']/.test(repo) ||
+    /\b(?:psycopg2?|asyncpg|pgx|lib\/pq)\b/.test(repo) ||
+    /"pg"\s*:/.test(repo) ||
+    /dialect\s*[:=]\s*["']postgresql["']/.test(repo)
+  ) {
     return 'postgres';
   }
+  // Plain SQL migrations are PostgreSQL unless MySQL or SQLite evidence is visible.
+  // Repository signals above override this when the checkout or the diff shows them.
+  if (/\.sql$/i.test(file)) return 'postgres';
   return 'generic';
 }
 
+/** Place hunk lines at their real line numbers so rollback markers keep their position. */
+function alignedHunkText(file: ProductionDiffFile): string {
+  const max = file.lines.reduce((highest, line) => Math.max(highest, line.line), 0);
+  const rows = Array.from({ length: max }, () => '');
+  for (const line of file.lines) rows[line.line - 1] = line.content;
+  return rows.join('\n');
+}
+
 /** Added lines that belong to the up migration, with comments removed. */
-export function upMigrationLines(file: ProductionDiffFile): ProductionDiffFile['lines'] {
+export function upMigrationLines(
+  file: ProductionDiffFile,
+  fullText?: string,
+): ProductionDiffFile['lines'] {
+  const aligned = fullText ?? alignedHunkText(file);
+  const rollback = rollbackOnlyLines(aligned);
   const kept: ProductionDiffFile['lines'] = [];
   let inDown = false;
   for (const line of file.lines) {
-    if (!line.added) continue;
-    if (isDownSectionMarker(line.content)) {
-      inDown = true;
-      continue;
+    if (isDownSectionMarker(line.content)) inDown = true;
+    else if (/^\s*(?:--\s*\+goose\s+Up|--\s*migrate:up|def\s+upgrade\s*\()/i.test(line.content)) {
+      inDown = false;
     }
-    if (inDown) continue;
+    if (!line.added) continue;
+    if (rollback?.has(line.line) || inDown) continue;
+    if (isDownSectionMarker(line.content)) continue;
     const stripped = stripSqlComments(line.content).trimEnd();
     if (!stripped.trim()) continue;
     kept.push({ ...line, content: stripped });
@@ -90,7 +155,7 @@ interface Statement {
   line: number;
 }
 
-function splitStatements(file: ProductionDiffFile): Statement[] {
+function splitStatements(file: ProductionDiffFile, fullText?: string): Statement[] {
   const statements: Statement[] = [];
   let buffer = '';
   let startLine = 0;
@@ -102,7 +167,7 @@ function splitStatements(file: ProductionDiffFile): Statement[] {
     startLine = 0;
   };
 
-  for (const line of upMigrationLines(file)) {
+  for (const line of upMigrationLines(file, fullText)) {
     if (!startLine) startLine = line.line;
     buffer += `${line.content}\n`;
     if (line.content.includes(';')) flush();
@@ -314,22 +379,28 @@ function scanStatement(
 }
 
 /** Scan newly added migration SQL in a unified diff. */
-export function scanMigrations(diff: string): ReviewFinding[] {
+export function scanMigrations(diff: string, repoDir?: string): ReviewFinding[] {
   const findings: ReviewFinding[] = [];
   const seen = new Set<string>();
+  const repoSignals = repositoryDialectSignals(repoDir, diff);
 
   for (const file of parseProductionDiff(diff)) {
     if (file.isDeleted) continue;
     if (!isMigrationPath(file.path)) continue;
+    const fullText = repoDir ? readCheckoutFile(repoDir, file.path) : undefined;
     if (isInitialSchema(file)) continue;
 
-    const upLines = upMigrationLines(file);
+    const upLines = upMigrationLines(file, fullText);
     const upText = upLines.map((line) => line.content).join('\n');
-    const dialect = detectSqlDialect(file.path, file.addedText);
+    const dialect = detectSqlDialect(
+      file.path,
+      `${file.addedText}\n${fullText ?? ''}`,
+      repoSignals,
+    );
     const created = createdTableNames(upText);
     const inTransaction = /\bBEGIN\b/i.test(upText) || /\bSTART\s+TRANSACTION\b/i.test(upText);
 
-    for (const statement of splitStatements(file)) {
+    for (const statement of splitStatements(file, fullText)) {
       for (const finding of scanStatement(
         file,
         statement,

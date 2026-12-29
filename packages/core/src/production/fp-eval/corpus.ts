@@ -195,7 +195,7 @@ export const PRODUCTION_FP_CORPUS: readonly ProductionFpCase[] = [
     diff: changedFileDiff(
       'migrations/005_index.sql',
       ['-- previous'],
-      ['-- postgresql', 'CREATE INDEX users_email_idx ON users (email);'],
+      ['CREATE INDEX users_email_idx ON users (email);'],
     ),
   },
   {
@@ -207,7 +207,6 @@ export const PRODUCTION_FP_CORPUS: readonly ProductionFpCase[] = [
       'migrations/006_fk.sql',
       ['-- previous'],
       [
-        '-- postgresql',
         'ALTER TABLE orders ADD CONSTRAINT orders_user_fk FOREIGN KEY (user_id) REFERENCES users(id);',
       ],
     ),

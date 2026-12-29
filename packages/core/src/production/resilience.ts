@@ -6,19 +6,19 @@
  * Checkout reads stay inside the review directory and skip non-regular files.
  */
 
-import { lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { resolve, sep } from 'node:path';
 import type { ReviewFinding } from '../types.js';
+import { readCheckoutFile } from './checkout.js';
 import { isTestPath, type ProductionDiffFile, parseProductionDiff } from './diff-lines.js';
 import { productionFinding } from './finding.js';
 
 export const RESILIENCE_SCAN_SOURCE = 'resilience-scan';
 
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|py|go|java|rb|rs|kt|cs)$/i;
-const MAX_CHECKOUT_BYTES = 512_000;
+const CORPUS_PATH = /(?:^|\/)(?:fp-eval|corpus)(?:\/|$)|(?:^|\/)corpus\.[cm]?[jt]s$/i;
 
 const NETWORK_CALL =
-  /\b(?:fetch\s*\(|axios\.|http\.Get\s*\(|http\.Client\b|requests\.(?:get|post|put|patch|delete)|httpx\.|got\s*\(|ky\s*\()/;
+  /\b(?:axios\.|http\.Get\s*\(|http\.Client\b|requests\.(?:get|post|put|patch|delete)|httpx\.|got\s*\(|ky\s*\()/;
+const FETCH_CALL = /(?:^|[^\w$])(?:await\s+|return\s+|=\s*)fetch\s*\(|\.fetch\s*\(/;
 const GRPC_CALL = /\b(?:grpc\.(?:Dial|NewClient)\s*\(|\.(?:Invoke|NewStream)\s*\()/;
 const QUEUE_OR_WORKER = /\b(?:BullMQ|bullmq|new\s+Queue\s*\(|new\s+Worker\s*\()/;
 const RETRY_CODE = /\b(?:retry|retries|maxAttempts|attempts)\b/i;
@@ -28,16 +28,25 @@ const TIMEOUT =
 const UNBOUNDED_PARALLEL = /\bPromise\.all\s*\(\s*[A-Za-z_$][\w$]*\.map\s*\(/;
 
 function isSourcePath(file: string): boolean {
-  return SOURCE_FILE.test(file) && !isTestPath(file);
+  return SOURCE_FILE.test(file) && !isTestPath(file) && !CORPUS_PATH.test(file);
+}
+
+function codeOnly(text: string): string {
+  return text
+    .split('\n')
+    .filter((line) => !/^\s*(?:\/\/|#|--|\/\*|\*)/.test(line))
+    .map((line) => line.replace(/\s+(?:\/\/|#).*$/, ''))
+    .join('\n');
+}
+
+function hasNetworkCall(text: string): boolean {
+  const code = codeOnly(text);
+  return NETWORK_CALL.test(code) || FETCH_CALL.test(code) || GRPC_CALL.test(code);
 }
 
 function addsIntegration(text: string): boolean {
-  return (
-    NETWORK_CALL.test(text) ||
-    GRPC_CALL.test(text) ||
-    QUEUE_OR_WORKER.test(text) ||
-    RETRY_CODE.test(text)
-  );
+  const code = codeOnly(text);
+  return hasNetworkCall(text) || QUEUE_OR_WORKER.test(code) || RETRY_CODE.test(code);
 }
 
 export function isResilienceApplicable(diff: string): boolean {
@@ -46,30 +55,6 @@ export function isResilienceApplicable(diff: string): boolean {
     if (addsIntegration(file.addedText)) return true;
   }
   return false;
-}
-
-function readCheckoutFile(repoDir: string, relativePath: string): string | undefined {
-  if (
-    !relativePath ||
-    relativePath.includes('\0') ||
-    relativePath.startsWith('/') ||
-    relativePath.includes('..')
-  ) {
-    return undefined;
-  }
-  try {
-    const root = realpathSync(repoDir);
-    const candidate = resolve(root, relativePath);
-    const link = lstatSync(candidate);
-    if (!link.isFile() && !link.isSymbolicLink()) return undefined;
-    const real = realpathSync(candidate);
-    if (real !== root && !real.startsWith(root.endsWith(sep) ? root : root + sep)) return undefined;
-    const info = statSync(real);
-    if (!info.isFile() || info.size > MAX_CHECKOUT_BYTES) return undefined;
-    return readFileSync(real, 'utf8');
-  } catch {
-    return undefined;
-  }
 }
 
 function fileCorpus(file: ProductionDiffFile, repoDir?: string): string {
@@ -94,7 +79,7 @@ export function scanResilience(diff: string, repoDir?: string): ReviewFinding[] 
     if (file.isDeleted || !isSourcePath(file.path)) continue;
     if (!addsIntegration(file.addedText)) continue;
     const corpus = fileCorpus(file, repoDir);
-    const networkAdded = NETWORK_CALL.test(file.addedText) || GRPC_CALL.test(file.addedText);
+    const networkAdded = hasNetworkCall(file.addedText);
 
     if (networkAdded && !TIMEOUT.test(corpus)) {
       findings.push(
@@ -102,7 +87,10 @@ export function scanResilience(diff: string, repoDir?: string): ReviewFinding[] 
           severity: 'medium',
           category: 'resilience',
           file: file.path,
-          line: firstAddedMatch(file, NETWORK_CALL) ?? firstAddedMatch(file, GRPC_CALL),
+          line:
+            firstAddedMatch(file, FETCH_CALL) ??
+            firstAddedMatch(file, NETWORK_CALL) ??
+            firstAddedMatch(file, GRPC_CALL),
           ruleId: 'missing-timeout',
           trigger:
             'The diff adds a network call and neither the hunk, the rest of the file, nor the checkout shows an effective timeout or deadline.',
@@ -115,7 +103,7 @@ export function scanResilience(diff: string, repoDir?: string): ReviewFinding[] 
       );
     }
 
-    if (RETRY_CODE.test(file.addedText) && !BACKOFF.test(corpus)) {
+    if (RETRY_CODE.test(codeOnly(file.addedText)) && !BACKOFF.test(corpus)) {
       findings.push(
         productionFinding({
           severity: 'medium',
@@ -133,8 +121,8 @@ export function scanResilience(diff: string, repoDir?: string): ReviewFinding[] 
     }
 
     if (
-      RETRY_CODE.test(file.addedText) &&
-      /\b(?:POST|PUT|PATCH|DELETE)\b/.test(file.addedText) &&
+      RETRY_CODE.test(codeOnly(file.addedText)) &&
+      /\b(?:POST|PUT|PATCH|DELETE)\b/.test(codeOnly(file.addedText)) &&
       !/\bidempoten/i.test(corpus)
     ) {
       findings.push(

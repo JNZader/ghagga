@@ -60,6 +60,23 @@ describe('resilience scan', () => {
     expect(findings.some((finding) => finding.message.includes('missing-timeout'))).toBe(true);
   });
 
+  it('does not treat a method definition, a corpus file, or a comment as a network retry', () => {
+    const method = addedFileDiff('src/store.rs', [
+      'async fn fetch(&self) -> Vec<u8> { Vec::new() }',
+    ]);
+    const corpus = addedFileDiff('src/fp-eval/corpus.ts', [
+      'export const sample = `await fetch("https://example.test")`;',
+    ]);
+    const comment = addedFileDiff('src/relay.py', [
+      '# the relay retries deferred rows',
+      'def relay():',
+      '    return 1',
+    ]);
+    expect(scanResilience(method)).toEqual([]);
+    expect(scanResilience(corpus)).toEqual([]);
+    expect(scanResilience(comment)).toEqual([]);
+  });
+
   it('flags a fetch with no timeout in the file', () => {
     const diff = addedFileDiff('src/billing.ts', [
       'await fetch("https://payments.example/charge");',

@@ -65,6 +65,62 @@ describe('scanCicdWeakening', () => {
     expect(scanCicdWeakening(diff)).toEqual([]);
   });
 
+  it('flags job-level if: always() on deploy when the hunk includes jobs:', () => {
+    const diff = [
+      'diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml',
+      '--- a/.github/workflows/release.yml',
+      '+++ b/.github/workflows/release.yml',
+      '@@ -1,4 +1,5 @@',
+      ' name: release',
+      ' jobs:',
+      '   deploy:',
+      '+    if: always()',
+      '     runs-on: ubuntu-latest',
+      '',
+    ].join('\n');
+    expect(
+      scanCicdWeakening(diff).some((finding) => finding.message.includes('gha-deploy-always')),
+    ).toBe(true);
+  });
+
+  it('flags job-level continue-on-error when jobs: is outside the hunk', () => {
+    const diff = [
+      'diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml',
+      '--- a/.github/workflows/ci.yml',
+      '+++ b/.github/workflows/ci.yml',
+      '@@ -12,3 +12,4 @@ jobs:',
+      '   test:',
+      '     runs-on: ubuntu-latest',
+      '+    continue-on-error: true',
+      '     steps:',
+      '',
+    ].join('\n');
+    const findings = scanCicdWeakening(diff);
+    expect(findings.some((finding) => finding.message.includes('gha-continue-on-error'))).toBe(
+      true,
+    );
+  });
+
+  it('flags a multiline needs removal when needs: is context', () => {
+    const diff = [
+      'diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml',
+      '--- a/.github/workflows/ci.yml',
+      '+++ b/.github/workflows/ci.yml',
+      '@@ -20,5 +20,4 @@ jobs:',
+      '   deploy:',
+      '     needs:',
+      '       - build',
+      '-      - test',
+      '     runs-on: ubuntu-latest',
+      '',
+    ].join('\n');
+    expect(
+      scanCicdWeakening(diff).some((finding) =>
+        finding.message.includes('gha-deploy-needs-removed'),
+      ),
+    ).toBe(true);
+  });
+
   it('ignores GitLab artifacts when: always', () => {
     const diff = changedFileDiff(
       '.gitlab-ci.yml',

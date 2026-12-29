@@ -41,6 +41,83 @@ export function isDownSectionMarker(line: string): boolean {
   return DOWN_MARKERS.some((marker) => marker.test(line));
 }
 
+const UP_MARKERS = [
+  /^\s*--\s*\+goose\s+Up\b/i,
+  /^\s*--\s*migrate:up\b/i,
+  /^\s*def\s+upgrade\s*\(/i,
+  /^\s*(?:exports\.up|module\.exports\.up)\b/i,
+];
+
+function isUpSectionMarker(line: string): boolean {
+  return UP_MARKERS.some((marker) => marker.test(line));
+}
+
+/**
+ * 1-based line numbers that belong to a down section or to a SQL constant
+ * referenced only from the rollback path.
+ */
+export function rollbackOnlyLines(text: string): Set<number> {
+  const lines = text.split('\n');
+  const down = new Set<number>();
+  let inDown = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? '';
+    if (isUpSectionMarker(line)) inDown = false;
+    if (isDownSectionMarker(line)) inDown = true;
+    if (inDown) down.add(i + 1);
+  }
+
+  const constants = sqlConstants(lines);
+  const upgradeBody = functionBody(lines, /^\s*def\s+upgrade\s*\(/);
+  const downgradeBody = functionBody(lines, /^\s*def\s+downgrade\s*\(/);
+  if (!downgradeBody) return down;
+
+  for (const constant of constants) {
+    const usedInDown = new RegExp(`\\b${constant.name}\\b`).test(downgradeBody);
+    const usedInUp = upgradeBody ? new RegExp(`\\b${constant.name}\\b`).test(upgradeBody) : false;
+    if (usedInDown && !usedInUp) {
+      for (let line = constant.start; line <= constant.end; line++) down.add(line);
+    }
+  }
+  return down;
+}
+
+interface SqlConstant {
+  name: string;
+  start: number;
+  end: number;
+}
+
+function sqlConstants(lines: string[]): SqlConstant[] {
+  const found: SqlConstant[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const start = /^([A-Za-z_][\w]*)\s*=\s*(?:r|u|f)?("""|''')/.exec(lines[i] ?? '');
+    if (!start?.[1] || !start[2]) continue;
+    const quote = start[2];
+    let end = i;
+    if (!(lines[i] ?? '').slice(start[0].length).includes(quote)) {
+      end = i + 1;
+      while (end < lines.length && !(lines[end] ?? '').includes(quote)) end += 1;
+    }
+    found.push({ name: start[1], start: i + 1, end: end + 1 });
+    i = end;
+  }
+  return found;
+}
+
+function functionBody(lines: string[], header: RegExp): string | undefined {
+  const start = lines.findIndex((line) => header.test(line));
+  if (start < 0) return undefined;
+  const indent = (/^\s*/.exec(lines[start] ?? '')?.[0].length ?? 0) + 1;
+  const body: string[] = [];
+  for (let i = start + 1; i < lines.length; i++) {
+    const line = lines[i] ?? '';
+    if (line.trim() && (/^\s*/.exec(line)?.[0].length ?? 0) < indent && !/^\s*#/.test(line)) break;
+    body.push(line);
+  }
+  return body.join('\n');
+}
+
 /** Drop a quoted identifier's quotes and lowercase it. */
 export function normalizeSqlIdent(raw: string): string {
   const trimmed = raw.trim();

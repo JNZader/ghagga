@@ -15,6 +15,12 @@ export interface ProductionDiffLine {
   added: boolean;
 }
 
+export interface ProductionHunkScope {
+  startLine: number;
+  endLine: number;
+  heading: string;
+}
+
 export interface ProductionDiffFile {
   path: string;
   isNew: boolean;
@@ -23,6 +29,7 @@ export interface ProductionDiffFile {
   addedText: string;
   newSideText: string;
   removedText: string;
+  hunks: ProductionHunkScope[];
 }
 
 const TEST_PATH = /(?:^|\/)(?:__tests__|tests?|mocks?|fixtures?)\/|\.(?:test|spec)\.[^/]+$/i;
@@ -42,9 +49,12 @@ export function parseProductionDiff(diff: string): ProductionDiffFile[] {
     const added: string[] = [];
     const removed: string[] = [];
     const newSide: string[] = [];
+    const hunks: ProductionHunkScope[] = [];
 
     for (const hunk of file.hunks) {
       let newLine = hunk.newStart;
+      const startLine = hunk.newStart;
+      const heading = hunk.header.replace(/^@@.*?@@\s*/, '').trim();
       for (const hunkLine of hunk.lines) {
         if (hunkLine.prefix === '\\') continue;
         if (hunkLine.prefix === '-') {
@@ -62,6 +72,7 @@ export function parseProductionDiff(diff: string): ProductionDiffFile[] {
         if (entry.added) added.push(hunkLine.content);
         newLine += 1;
       }
+      hunks.push({ startLine, endLine: Math.max(startLine, newLine - 1), heading });
     }
 
     files.push({
@@ -72,6 +83,7 @@ export function parseProductionDiff(diff: string): ProductionDiffFile[] {
       addedText: added.join('\n'),
       newSideText: newSide.join('\n'),
       removedText: removed.join('\n'),
+      hunks,
     });
   }
 

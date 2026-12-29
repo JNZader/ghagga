@@ -109399,9 +109399,31 @@ function buildPatchContext(patches) {
   return lines.join("\n");
 }
 
-// ../../packages/core/dist/production/resilience.js
+// ../../packages/core/dist/production/checkout.js
 import { lstatSync, readFileSync as readFileSync2, realpathSync, statSync as statSync2 } from "node:fs";
 import { resolve as resolve3, sep as sep9 } from "node:path";
+var MAX_CHECKOUT_BYTES = 512e3;
+function readCheckoutFile(repoDir, relativePath) {
+  if (!relativePath || relativePath.includes("\0") || relativePath.startsWith("/") || relativePath.split(/[\\/]/).includes("..")) {
+    return void 0;
+  }
+  try {
+    const root = realpathSync(repoDir);
+    const candidate = resolve3(root, relativePath);
+    const link = lstatSync(candidate);
+    if (!link.isFile() && !link.isSymbolicLink())
+      return void 0;
+    const real = realpathSync(candidate);
+    if (real !== root && !real.startsWith(root.endsWith(sep9) ? root : root + sep9))
+      return void 0;
+    const info3 = statSync2(real);
+    if (!info3.isFile() || info3.size > MAX_CHECKOUT_BYTES)
+      return void 0;
+    return readFileSync2(real, "utf8");
+  } catch {
+    return void 0;
+  }
+}
 
 // ../../packages/core/dist/production/diff-lines.js
 var TEST_PATH = /(?:^|\/)(?:__tests__|tests?|mocks?|fixtures?)\/|\.(?:test|spec)\.[^/]+$/i;
@@ -109418,8 +109440,11 @@ function parseProductionDiff(diff) {
     const added = [];
     const removed = [];
     const newSide = [];
+    const hunks = [];
     for (const hunk of file2.hunks) {
       let newLine = hunk.newStart;
+      const startLine = hunk.newStart;
+      const heading = hunk.header.replace(/^@@.*?@@\s*/, "").trim();
       for (const hunkLine of hunk.lines) {
         if (hunkLine.prefix === "\\")
           continue;
@@ -109439,6 +109464,7 @@ function parseProductionDiff(diff) {
           added.push(hunkLine.content);
         newLine += 1;
       }
+      hunks.push({ startLine, endLine: Math.max(startLine, newLine - 1), heading });
     }
     files.push({
       path: file2.path,
@@ -109447,7 +109473,8 @@ function parseProductionDiff(diff) {
       lines,
       addedText: added.join("\n"),
       newSideText: newSide.join("\n"),
-      removedText: removed.join("\n")
+      removedText: removed.join("\n"),
+      hunks
     });
   }
   return files;
@@ -109477,8 +109504,9 @@ function productionFinding(input2) {
 // ../../packages/core/dist/production/resilience.js
 var RESILIENCE_SCAN_SOURCE = "resilience-scan";
 var SOURCE_FILE = /\.(?:[cm]?[jt]sx?|py|go|java|rb|rs|kt|cs)$/i;
-var MAX_CHECKOUT_BYTES = 512e3;
-var NETWORK_CALL = /\b(?:fetch\s*\(|axios\.|http\.Get\s*\(|http\.Client\b|requests\.(?:get|post|put|patch|delete)|httpx\.|got\s*\(|ky\s*\()/;
+var CORPUS_PATH = /(?:^|\/)(?:fp-eval|corpus)(?:\/|$)|(?:^|\/)corpus\.[cm]?[jt]s$/i;
+var NETWORK_CALL = /\b(?:axios\.|http\.Get\s*\(|http\.Client\b|requests\.(?:get|post|put|patch|delete)|httpx\.|got\s*\(|ky\s*\()/;
+var FETCH_CALL = /(?:^|[^\w$])(?:await\s+|return\s+|=\s*)fetch\s*\(|\.fetch\s*\(/;
 var GRPC_CALL = /\b(?:grpc\.(?:Dial|NewClient)\s*\(|\.(?:Invoke|NewStream)\s*\()/;
 var QUEUE_OR_WORKER = /\b(?:BullMQ|bullmq|new\s+Queue\s*\(|new\s+Worker\s*\()/;
 var RETRY_CODE = /\b(?:retry|retries|maxAttempts|attempts)\b/i;
@@ -109486,10 +109514,18 @@ var BACKOFF = /\b(?:backoff|exponential|jitter|Retry-After)\b/i;
 var TIMEOUT = /\b(?:AbortSignal\.timeout|timeout(?:Ms|MS)?\s*[:=]|context\.WithTimeout|WithDeadline|withDeadlineAfter|deadlineMs|DeadlineClientInterceptor|readTimeout|connectTimeout)/;
 var UNBOUNDED_PARALLEL = /\bPromise\.all\s*\(\s*[A-Za-z_$][\w$]*\.map\s*\(/;
 function isSourcePath(file2) {
-  return SOURCE_FILE.test(file2) && !isTestPath(file2);
+  return SOURCE_FILE.test(file2) && !isTestPath(file2) && !CORPUS_PATH.test(file2);
+}
+function codeOnly(text2) {
+  return text2.split("\n").filter((line) => !/^\s*(?:\/\/|#|--|\/\*|\*)/.test(line)).map((line) => line.replace(/\s+(?:\/\/|#).*$/, "")).join("\n");
+}
+function hasNetworkCall(text2) {
+  const code = codeOnly(text2);
+  return NETWORK_CALL.test(code) || FETCH_CALL.test(code) || GRPC_CALL.test(code);
 }
 function addsIntegration(text2) {
-  return NETWORK_CALL.test(text2) || GRPC_CALL.test(text2) || QUEUE_OR_WORKER.test(text2) || RETRY_CODE.test(text2);
+  const code = codeOnly(text2);
+  return hasNetworkCall(text2) || QUEUE_OR_WORKER.test(code) || RETRY_CODE.test(code);
 }
 function isResilienceApplicable(diff) {
   for (const file2 of parseProductionDiff(diff)) {
@@ -109499,27 +109535,6 @@ function isResilienceApplicable(diff) {
       return true;
   }
   return false;
-}
-function readCheckoutFile(repoDir, relativePath) {
-  if (!relativePath || relativePath.includes("\0") || relativePath.startsWith("/") || relativePath.includes("..")) {
-    return void 0;
-  }
-  try {
-    const root = realpathSync(repoDir);
-    const candidate = resolve3(root, relativePath);
-    const link = lstatSync(candidate);
-    if (!link.isFile() && !link.isSymbolicLink())
-      return void 0;
-    const real = realpathSync(candidate);
-    if (real !== root && !real.startsWith(root.endsWith(sep9) ? root : root + sep9))
-      return void 0;
-    const info3 = statSync2(real);
-    if (!info3.isFile() || info3.size > MAX_CHECKOUT_BYTES)
-      return void 0;
-    return readFileSync2(real, "utf8");
-  } catch {
-    return void 0;
-  }
 }
 function fileCorpus(file2, repoDir) {
   const parts2 = [file2.newSideText];
@@ -109543,13 +109558,13 @@ function scanResilience(diff, repoDir) {
     if (!addsIntegration(file2.addedText))
       continue;
     const corpus = fileCorpus(file2, repoDir);
-    const networkAdded = NETWORK_CALL.test(file2.addedText) || GRPC_CALL.test(file2.addedText);
+    const networkAdded = hasNetworkCall(file2.addedText);
     if (networkAdded && !TIMEOUT.test(corpus)) {
       findings.push(productionFinding({
         severity: "medium",
         category: "resilience",
         file: file2.path,
-        line: firstAddedMatch(file2, NETWORK_CALL) ?? firstAddedMatch(file2, GRPC_CALL),
+        line: firstAddedMatch(file2, FETCH_CALL) ?? firstAddedMatch(file2, NETWORK_CALL) ?? firstAddedMatch(file2, GRPC_CALL),
         ruleId: "missing-timeout",
         trigger: "The diff adds a network call and neither the hunk, the rest of the file, nor the checkout shows an effective timeout or deadline.",
         impact: "A slow dependency can hold the request, worker, or connection until the platform default, which is often minutes.",
@@ -109557,7 +109572,7 @@ function scanResilience(diff, repoDir) {
         source: RESILIENCE_SCAN_SOURCE
       }));
     }
-    if (RETRY_CODE.test(file2.addedText) && !BACKOFF.test(corpus)) {
+    if (RETRY_CODE.test(codeOnly(file2.addedText)) && !BACKOFF.test(corpus)) {
       findings.push(productionFinding({
         severity: "medium",
         category: "resilience",
@@ -109570,7 +109585,7 @@ function scanResilience(diff, repoDir) {
         source: RESILIENCE_SCAN_SOURCE
       }));
     }
-    if (RETRY_CODE.test(file2.addedText) && /\b(?:POST|PUT|PATCH|DELETE)\b/.test(file2.addedText) && !/\bidempoten/i.test(corpus)) {
+    if (RETRY_CODE.test(codeOnly(file2.addedText)) && /\b(?:POST|PUT|PATCH|DELETE)\b/.test(codeOnly(file2.addedText)) && !/\bidempoten/i.test(corpus)) {
       findings.push(productionFinding({
         severity: "medium",
         category: "resilience",
@@ -146873,6 +146888,75 @@ function stripSqlComments(sql) {
 function isDownSectionMarker(line) {
   return DOWN_MARKERS.some((marker7) => marker7.test(line));
 }
+var UP_MARKERS = [
+  /^\s*--\s*\+goose\s+Up\b/i,
+  /^\s*--\s*migrate:up\b/i,
+  /^\s*def\s+upgrade\s*\(/i,
+  /^\s*(?:exports\.up|module\.exports\.up)\b/i
+];
+function isUpSectionMarker(line) {
+  return UP_MARKERS.some((marker7) => marker7.test(line));
+}
+function rollbackOnlyLines(text2) {
+  const lines = text2.split("\n");
+  const down = /* @__PURE__ */ new Set();
+  let inDown = false;
+  for (let i3 = 0; i3 < lines.length; i3++) {
+    const line = lines[i3] ?? "";
+    if (isUpSectionMarker(line))
+      inDown = false;
+    if (isDownSectionMarker(line))
+      inDown = true;
+    if (inDown)
+      down.add(i3 + 1);
+  }
+  const constants4 = sqlConstants(lines);
+  const upgradeBody = functionBody(lines, /^\s*def\s+upgrade\s*\(/);
+  const downgradeBody = functionBody(lines, /^\s*def\s+downgrade\s*\(/);
+  if (!downgradeBody)
+    return down;
+  for (const constant of constants4) {
+    const usedInDown = new RegExp(`\\b${constant.name}\\b`).test(downgradeBody);
+    const usedInUp = upgradeBody ? new RegExp(`\\b${constant.name}\\b`).test(upgradeBody) : false;
+    if (usedInDown && !usedInUp) {
+      for (let line = constant.start; line <= constant.end; line++)
+        down.add(line);
+    }
+  }
+  return down;
+}
+function sqlConstants(lines) {
+  const found = [];
+  for (let i3 = 0; i3 < lines.length; i3++) {
+    const start2 = /^([A-Za-z_][\w]*)\s*=\s*(?:r|u|f)?("""|''')/.exec(lines[i3] ?? "");
+    if (!start2?.[1] || !start2[2])
+      continue;
+    const quote = start2[2];
+    let end = i3;
+    if (!(lines[i3] ?? "").slice(start2[0].length).includes(quote)) {
+      end = i3 + 1;
+      while (end < lines.length && !(lines[end] ?? "").includes(quote))
+        end += 1;
+    }
+    found.push({ name: start2[1], start: i3 + 1, end: end + 1 });
+    i3 = end;
+  }
+  return found;
+}
+function functionBody(lines, header) {
+  const start2 = lines.findIndex((line) => header.test(line));
+  if (start2 < 0)
+    return void 0;
+  const indent = (/^\s*/.exec(lines[start2] ?? "")?.[0].length ?? 0) + 1;
+  const body3 = [];
+  for (let i3 = start2 + 1; i3 < lines.length; i3++) {
+    const line = lines[i3] ?? "";
+    if (line.trim() && (/^\s*/.exec(line)?.[0].length ?? 0) < indent && !/^\s*#/.test(line))
+      break;
+    body3.push(line);
+  }
+  return body3.join("\n");
+}
 function normalizeSqlIdent(raw) {
   const trimmed = raw.trim();
   const unquoted = trimmed.startsWith('"') && trimmed.endsWith('"') || trimmed.startsWith("`") && trimmed.endsWith("`") || trimmed.startsWith("[") && trimmed.endsWith("]") ? trimmed.slice(1, -1) : trimmed;
@@ -146923,29 +147007,75 @@ function isMigrationPath(file2) {
     return true;
   return /\.sql$/i.test(file2) && /migrat/i.test(file2);
 }
-function detectSqlDialect(file2, text2) {
-  const haystack = `${file2}
+var REPO_SIGNAL_FILES = [
+  "prisma/schema.prisma",
+  "schema.prisma",
+  "package.json",
+  "pyproject.toml",
+  "requirements.txt",
+  "go.mod",
+  "Gemfile",
+  "drizzle.config.ts",
+  "drizzle.config.js"
+];
+function repositoryDialectSignals(repoDir, diffText) {
+  const parts2 = [diffText];
+  if (!repoDir)
+    return parts2.join("\n");
+  for (const file2 of REPO_SIGNAL_FILES) {
+    const text2 = readCheckoutFile(repoDir, file2);
+    if (text2)
+      parts2.push(text2);
+  }
+  return parts2.join("\n");
+}
+function detectSqlDialect(file2, text2, repoSignals = "") {
+  const local = `${file2}
 ${text2}`.toLowerCase();
-  if (/\bsqlite\b/.test(haystack) || file2.endsWith(".sqlite.sql"))
+  const repo = repoSignals.toLowerCase();
+  const prisma = /provider\s*=\s*["'](sqlite|mysql|postgres(?:ql)?)["']/.exec(repo)?.[1];
+  if (prisma === "sqlite")
     return "sqlite";
-  if (/\bmysql\b|\bmariadb\b/.test(haystack))
+  if (prisma === "mysql")
     return "mysql";
-  if (/\bpostgres(?:ql)?\b|\bconcurrently\b|\bnot valid\b|\bjsonb\b/.test(haystack)) {
+  if (prisma === "postgres" || prisma === "postgresql")
+    return "postgres";
+  if (/\bsqlite\b/.test(local) || file2.endsWith(".sqlite.sql") || /provider\s*=\s*["']sqlite["']/.test(repo)) {
+    return "sqlite";
+  }
+  if (/\bmysql\b|\bmariadb\b/.test(local) || /provider\s*=\s*["']mysql["']/.test(repo) || /"mysql2?"\s*:/.test(repo)) {
+    return "mysql";
+  }
+  if (/\bpostgres(?:ql)?\b|\bconcurrently\b|\bnot valid\b|\bjsonb\b/.test(local) || /provider\s*=\s*["']postgres(?:ql)?["']/.test(repo) || /\b(?:psycopg2?|asyncpg|pgx|lib\/pq)\b/.test(repo) || /"pg"\s*:/.test(repo) || /dialect\s*[:=]\s*["']postgresql["']/.test(repo)) {
     return "postgres";
   }
+  if (/\.sql$/i.test(file2))
+    return "postgres";
   return "generic";
 }
-function upMigrationLines(file2) {
+function alignedHunkText(file2) {
+  const max = file2.lines.reduce((highest, line) => Math.max(highest, line.line), 0);
+  const rows = Array.from({ length: max }, () => "");
+  for (const line of file2.lines)
+    rows[line.line - 1] = line.content;
+  return rows.join("\n");
+}
+function upMigrationLines(file2, fullText) {
+  const aligned = fullText ?? alignedHunkText(file2);
+  const rollback = rollbackOnlyLines(aligned);
   const kept = [];
   let inDown = false;
   for (const line of file2.lines) {
+    if (isDownSectionMarker(line.content))
+      inDown = true;
+    else if (/^\s*(?:--\s*\+goose\s+Up|--\s*migrate:up|def\s+upgrade\s*\()/i.test(line.content)) {
+      inDown = false;
+    }
     if (!line.added)
       continue;
-    if (isDownSectionMarker(line.content)) {
-      inDown = true;
+    if (rollback?.has(line.line) || inDown)
       continue;
-    }
-    if (inDown)
+    if (isDownSectionMarker(line.content))
       continue;
     const stripped = stripSqlComments(line.content).trimEnd();
     if (!stripped.trim())
@@ -146968,7 +147098,7 @@ function isInitialSchema(file2) {
   const hasCreate = /\bCREATE\s+(?:TABLE|TYPE|SCHEMA)\b/i.test(text2);
   return hasCreate && !hasAlter && !hasDrop && !hasRename;
 }
-function splitStatements(file2) {
+function splitStatements(file2, fullText) {
   const statements = [];
   let buffer3 = "";
   let startLine = 0;
@@ -146979,7 +147109,7 @@ function splitStatements(file2) {
     buffer3 = "";
     startLine = 0;
   };
-  for (const line of upMigrationLines(file2)) {
+  for (const line of upMigrationLines(file2, fullText)) {
     if (!startLine)
       startLine = line.line;
     buffer3 += `${line.content}
@@ -147054,22 +147184,25 @@ function scanStatement(file2, statement, dialect, created, inTransaction, upText
   }
   return findings;
 }
-function scanMigrations(diff) {
+function scanMigrations(diff, repoDir) {
   const findings = [];
   const seen = /* @__PURE__ */ new Set();
+  const repoSignals = repositoryDialectSignals(repoDir, diff);
   for (const file2 of parseProductionDiff(diff)) {
     if (file2.isDeleted)
       continue;
     if (!isMigrationPath(file2.path))
       continue;
+    const fullText = repoDir ? readCheckoutFile(repoDir, file2.path) : void 0;
     if (isInitialSchema(file2))
       continue;
-    const upLines = upMigrationLines(file2);
+    const upLines = upMigrationLines(file2, fullText);
     const upText = upLines.map((line) => line.content).join("\n");
-    const dialect = detectSqlDialect(file2.path, file2.addedText);
+    const dialect = detectSqlDialect(file2.path, `${file2.addedText}
+${fullText ?? ""}`, repoSignals);
     const created = createdTableNames(upText);
     const inTransaction = /\bBEGIN\b/i.test(upText) || /\bSTART\s+TRANSACTION\b/i.test(upText);
-    for (const statement of splitStatements(file2)) {
+    for (const statement of splitStatements(file2, fullText)) {
       for (const finding of scanStatement(file2, statement, dialect, created, inTransaction, upText)) {
         const key = `${finding.file}:${finding.line}:${finding.message}`;
         if (seen.has(key))
@@ -150141,11 +150274,32 @@ function indentOf(line) {
   const match2 = /^( *)/.exec(line);
   return match2?.[1]?.length ?? 0;
 }
-function githubJobs(file2) {
+function workflowView(file2, repoDir) {
+  const full = repoDir ? readCheckoutFile(repoDir, file2.path) : void 0;
+  if (full) {
+    const added = new Set(file2.lines.filter((line) => line.added).map((line) => line.line));
+    const lines = full.split("\n").map((content, index) => ({
+      line: index + 1,
+      content,
+      added: added.has(index + 1)
+    }));
+    return { lines, text: full };
+  }
+  return {
+    lines: file2.lines.map((line) => ({
+      line: line.line,
+      content: line.content,
+      added: line.added
+    })),
+    text: file2.newSideText
+  };
+}
+function githubJobs(view, file2) {
   const jobs = [];
-  let inJobs = false;
+  const sawJobsKey = view.lines.some((line) => /^jobs:\s*$/.test(line.content));
+  let inJobs = !sawJobsKey && (file2.hunks.some((hunk) => /^jobs:\s*$/.test(hunk.heading) || /^\s{2}[A-Za-z0-9_-]+:\s*$/.test(hunk.heading)) || view.lines.some((line) => /^\s{2}[A-Za-z0-9_-]+:\s*$/.test(line.content)));
   let jobIndent = -1;
-  for (const line of file2.lines) {
+  for (const line of view.lines) {
     if (/^jobs:\s*$/.test(line.content)) {
       inJobs = true;
       continue;
@@ -150169,6 +150323,18 @@ function githubJobs(file2) {
       headerIndent: indent
     });
   }
+  for (const hunk of file2.hunks) {
+    const headingJob = /^\s*([A-Za-z0-9_-]+):\s*$/.exec(hunk.heading)?.[1];
+    if (!headingJob || jobs.some((job) => job.name === headingJob))
+      continue;
+    jobs.push({
+      name: headingJob,
+      start: hunk.startLine - 1,
+      end: hunk.endLine + 1,
+      headerIndent: 2
+    });
+  }
+  jobs.sort((left, right) => left.start - right.start);
   for (let i3 = 0; i3 < jobs.length; i3++) {
     const next = jobs[i3 + 1];
     const current = jobs[i3];
@@ -150203,11 +150369,11 @@ function gitlabJobs(file2) {
 function jobAt(jobs, line) {
   return jobs.find((job) => line > job.start && line < job.end);
 }
-function lineText(file2, line) {
-  return file2.lines.find((entry) => entry.line === line)?.content ?? "";
+function lineText(view, line) {
+  return view.lines.find((entry) => entry.line === line)?.content ?? "";
 }
-function isJobLevelKey(file2, line, job) {
-  const text2 = lineText(file2, line);
+function isJobLevelKey(view, line, job) {
+  const text2 = lineText(view, line);
   if (/^\s*-\s/.test(text2))
     return false;
   const indent = indentOf(text2);
@@ -150244,30 +150410,35 @@ function collectNeeds(lines) {
   }
   return found;
 }
-function removedGateDeps(file2) {
+function removedGateDeps(file2, afterText) {
   const before = collectNeeds(file2.removedText.split("\n"));
-  const after = collectNeeds(file2.lines.filter((line) => !line.added || line.content).map((line) => line.content));
-  const newSide = collectNeeds(file2.newSideText.split("\n"));
+  for (const line of file2.removedText.split("\n")) {
+    const item = /^\s*-\s*([A-Za-z0-9_-]+)\s*$/.exec(line);
+    if (item?.[1] && GATE_DEP.test(item[1]))
+      before.add(item[1]);
+  }
+  const after = collectNeeds(afterText.split("\n"));
   const lost = [];
   for (const dep of before) {
     if (!GATE_DEP.test(dep))
       continue;
-    if (newSide.has(dep) || after.has(dep))
+    if (after.has(dep))
       continue;
     lost.push(dep);
   }
   return lost;
 }
-function scanGithub(file2) {
+function scanGithub(file2, repoDir) {
   const findings = [];
-  const jobs = githubJobs(file2);
-  for (const line of file2.lines) {
+  const view = workflowView(file2, repoDir);
+  const jobs = githubJobs(view, file2);
+  for (const line of view.lines) {
     if (!line.added)
       continue;
     const job = jobAt(jobs, line.line);
     if (!job)
       continue;
-    if (/continue-on-error:\s*true/i.test(line.content) && isJobLevelKey(file2, line.line, job)) {
+    if (/continue-on-error:\s*true/i.test(line.content) && isJobLevelKey(view, line.line, job)) {
       if (!TEST_JOB.test(job.name))
         continue;
       findings.push(productionFinding({
@@ -150282,7 +150453,7 @@ function scanGithub(file2) {
         source: CICD_SCAN_SOURCE
       }));
     }
-    if (/^\s*if:\s*always\(\)\s*$/i.test(line.content) && isJobLevelKey(file2, line.line, job)) {
+    if (/^\s*if:\s*always\(\)\s*$/i.test(line.content) && isJobLevelKey(view, line.line, job)) {
       if (!DEPLOY_JOB.test(job.name))
         continue;
       findings.push(productionFinding({
@@ -150298,14 +150469,14 @@ function scanGithub(file2) {
       }));
     }
   }
-  const lost = removedGateDeps(file2);
+  const lost = removedGateDeps(file2, view.text);
   const deployJob = jobs.find((job) => DEPLOY_JOB.test(job.name));
   if (lost.length > 0 && deployJob) {
     findings.push(productionFinding({
       severity: "medium",
       category: "cicd",
       file: file2.path,
-      line: deployJob.start,
+      line: Math.max(1, deployJob.start),
       ruleId: "gha-deploy-needs-removed",
       trigger: `Deploy job ${deployJob.name} no longer needs ${lost.join(", ")}.`,
       impact: "Deploy can start without those test or check jobs succeeding.",
@@ -150314,7 +150485,10 @@ function scanGithub(file2) {
     }));
   }
   const removedJobs = file2.removedText.split("\n").map((line) => /^\s{2}([A-Za-z0-9_-]+):\s*$/.exec(line)?.[1]).filter((name7) => Boolean(name7 && TEST_JOB.test(name7)));
-  const addedTestJob = jobs.some((job) => TEST_JOB.test(job.name));
+  const addedTestJob = jobs.some((job) => TEST_JOB.test(job.name)) || view.lines.some((line) => {
+    const name7 = /^\s{2}([A-Za-z0-9_-]+):\s*$/.exec(line.content)?.[1];
+    return Boolean(name7 && TEST_JOB.test(name7));
+  });
   if (removedJobs.length > 0 && !addedTestJob) {
     findings.push(productionFinding({
       severity: "medium",
@@ -150330,10 +150504,14 @@ function scanGithub(file2) {
   }
   return findings;
 }
-function scanGitlab(file2) {
+function scanGitlab(file2, repoDir) {
   const findings = [];
-  const jobs = gitlabJobs(file2);
-  for (const line of file2.lines) {
+  const view = workflowView(file2, repoDir);
+  const jobs = gitlabJobs({
+    ...file2,
+    lines: view.lines.map((line) => ({ ...line, file: file2.path }))
+  });
+  for (const line of view.lines) {
     if (!line.added)
       continue;
     const job = jobAt(jobs, line.line);
@@ -150366,7 +150544,7 @@ function scanGitlab(file2) {
       }));
     }
   }
-  const lost = removedGateDeps(file2);
+  const lost = removedGateDeps(file2, view.text);
   const deployJob = jobs.find((job) => DEPLOY_JOB.test(job.name));
   if (lost.length > 0 && deployJob) {
     findings.push(productionFinding({
@@ -150383,15 +150561,15 @@ function scanGitlab(file2) {
   }
   return findings;
 }
-function scanCicdWeakening(diff) {
+function scanCicdWeakening(diff, repoDir) {
   const findings = [];
   for (const file2 of parseProductionDiff(diff)) {
     if (file2.isDeleted)
       continue;
     if (GITHUB_WORKFLOW.test(file2.path))
-      findings.push(...scanGithub(file2));
+      findings.push(...scanGithub(file2, repoDir));
     else if (GITLAB_CI.test(file2.path))
-      findings.push(...scanGitlab(file2));
+      findings.push(...scanGitlab(file2, repoDir));
   }
   return findings;
 }
@@ -150490,8 +150668,8 @@ function runProductionStaticScans(input2) {
   const started = Date.now();
   try {
     return {
-      "migration-scan": resultOf(scanMigrations(diff), started),
-      "cicd-scan": resultOf(scanCicdWeakening(diff), started),
+      "migration-scan": resultOf(scanMigrations(diff, input2.repoDir), started),
+      "cicd-scan": resultOf(scanCicdWeakening(diff, input2.repoDir), started),
       "resilience-scan": resultOf(scanResilience(diff, input2.repoDir), started),
       "performance-scan": resultOf(scanPerformance(diff), started)
     };

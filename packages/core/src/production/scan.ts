@@ -31,8 +31,8 @@ export function runProductionStaticScans(input: ProductionScanInput): Record<str
   const started = Date.now();
   try {
     return {
-      'migration-scan': resultOf(scanMigrations(diff), started),
-      'cicd-scan': resultOf(scanCicdWeakening(diff), started),
+      'migration-scan': resultOf(scanMigrations(diff, input.repoDir), started),
+      'cicd-scan': resultOf(scanCicdWeakening(diff, input.repoDir), started),
       'resilience-scan': resultOf(scanResilience(diff, input.repoDir), started),
       'performance-scan': resultOf(scanPerformance(diff), started),
     };

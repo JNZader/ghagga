@@ -7,6 +7,7 @@
  */
 
 import type { ReviewFinding } from '../types.js';
+import { readCheckoutFile } from './checkout.js';
 import { type ProductionDiffFile, parseProductionDiff } from './diff-lines.js';
 import { productionFinding } from './finding.js';
 
@@ -35,11 +36,45 @@ interface JobBlock {
   headerIndent: number;
 }
 
-function githubJobs(file: ProductionDiffFile): JobBlock[] {
+interface WorkflowView {
+  lines: { line: number; content: string; added: boolean }[];
+  text: string;
+}
+
+function workflowView(file: ProductionDiffFile, repoDir?: string): WorkflowView {
+  const full = repoDir ? readCheckoutFile(repoDir, file.path) : undefined;
+  if (full) {
+    const added = new Set(file.lines.filter((line) => line.added).map((line) => line.line));
+    const lines = full.split('\n').map((content, index) => ({
+      line: index + 1,
+      content,
+      added: added.has(index + 1),
+    }));
+    return { lines, text: full };
+  }
+  return {
+    lines: file.lines.map((line) => ({
+      line: line.line,
+      content: line.content,
+      added: line.added,
+    })),
+    text: file.newSideText,
+  };
+}
+
+function githubJobs(view: WorkflowView, file: ProductionDiffFile): JobBlock[] {
   const jobs: JobBlock[] = [];
-  let inJobs = false;
+  const sawJobsKey = view.lines.some((line) => /^jobs:\s*$/.test(line.content));
+  // A partial hunk often starts inside jobs:. Without the jobs: line, a hunk
+  // heading or a 2-space job header is enough to recover the enclosing job.
+  let inJobs =
+    !sawJobsKey &&
+    (file.hunks.some(
+      (hunk) => /^jobs:\s*$/.test(hunk.heading) || /^\s{2}[A-Za-z0-9_-]+:\s*$/.test(hunk.heading),
+    ) ||
+      view.lines.some((line) => /^\s{2}[A-Za-z0-9_-]+:\s*$/.test(line.content)));
   let jobIndent = -1;
-  for (const line of file.lines) {
+  for (const line of view.lines) {
     if (/^jobs:\s*$/.test(line.content)) {
       inJobs = true;
       continue;
@@ -58,6 +93,17 @@ function githubJobs(file: ProductionDiffFile): JobBlock[] {
       headerIndent: indent,
     });
   }
+  for (const hunk of file.hunks) {
+    const headingJob = /^\s*([A-Za-z0-9_-]+):\s*$/.exec(hunk.heading)?.[1];
+    if (!headingJob || jobs.some((job) => job.name === headingJob)) continue;
+    jobs.push({
+      name: headingJob,
+      start: hunk.startLine - 1,
+      end: hunk.endLine + 1,
+      headerIndent: 2,
+    });
+  }
+  jobs.sort((left, right) => left.start - right.start);
   for (let i = 0; i < jobs.length; i++) {
     const next = jobs[i + 1];
     const current = jobs[i];
@@ -91,13 +137,13 @@ function jobAt(jobs: JobBlock[], line: number): JobBlock | undefined {
   return jobs.find((job) => line > job.start && line < job.end);
 }
 
-function lineText(file: ProductionDiffFile, line: number): string {
-  return file.lines.find((entry) => entry.line === line)?.content ?? '';
+function lineText(view: WorkflowView, line: number): string {
+  return view.lines.find((entry) => entry.line === line)?.content ?? '';
 }
 
 /** Job-level keys sit one indent under the job header and are not list items. */
-function isJobLevelKey(file: ProductionDiffFile, line: number, job: JobBlock): boolean {
-  const text = lineText(file, line);
+function isJobLevelKey(view: WorkflowView, line: number, job: JobBlock): boolean {
+  const text = lineText(view, line);
   if (/^\s*-\s/.test(text)) return false;
   const indent = indentOf(text);
   return indent > job.headerIndent && indent <= job.headerIndent + 2;
@@ -135,32 +181,34 @@ function collectNeeds(lines: string[]): Set<string> {
   return found;
 }
 
-function removedGateDeps(file: ProductionDiffFile): string[] {
+function removedGateDeps(file: ProductionDiffFile, afterText: string): string[] {
   const before = collectNeeds(file.removedText.split('\n'));
-  const after = collectNeeds(
-    file.lines.filter((line) => !line.added || line.content).map((line) => line.content),
-  );
-  // A dependency still present on the new side was not removed.
-  const newSide = collectNeeds(file.newSideText.split('\n'));
+  // A removed `- test` item counts even when the `needs:` line itself is context.
+  for (const line of file.removedText.split('\n')) {
+    const item = /^\s*-\s*([A-Za-z0-9_-]+)\s*$/.exec(line);
+    if (item?.[1] && GATE_DEP.test(item[1])) before.add(item[1]);
+  }
+  const after = collectNeeds(afterText.split('\n'));
   const lost: string[] = [];
   for (const dep of before) {
     if (!GATE_DEP.test(dep)) continue;
-    if (newSide.has(dep) || after.has(dep)) continue;
+    if (after.has(dep)) continue;
     lost.push(dep);
   }
   return lost;
 }
 
-function scanGithub(file: ProductionDiffFile): ReviewFinding[] {
+function scanGithub(file: ProductionDiffFile, repoDir?: string): ReviewFinding[] {
   const findings: ReviewFinding[] = [];
-  const jobs = githubJobs(file);
+  const view = workflowView(file, repoDir);
+  const jobs = githubJobs(view, file);
 
-  for (const line of file.lines) {
+  for (const line of view.lines) {
     if (!line.added) continue;
     const job = jobAt(jobs, line.line);
     if (!job) continue;
 
-    if (/continue-on-error:\s*true/i.test(line.content) && isJobLevelKey(file, line.line, job)) {
+    if (/continue-on-error:\s*true/i.test(line.content) && isJobLevelKey(view, line.line, job)) {
       if (!TEST_JOB.test(job.name)) continue;
       findings.push(
         productionFinding({
@@ -178,7 +226,7 @@ function scanGithub(file: ProductionDiffFile): ReviewFinding[] {
       );
     }
 
-    if (/^\s*if:\s*always\(\)\s*$/i.test(line.content) && isJobLevelKey(file, line.line, job)) {
+    if (/^\s*if:\s*always\(\)\s*$/i.test(line.content) && isJobLevelKey(view, line.line, job)) {
       if (!DEPLOY_JOB.test(job.name)) continue;
       findings.push(
         productionFinding({
@@ -196,7 +244,7 @@ function scanGithub(file: ProductionDiffFile): ReviewFinding[] {
     }
   }
 
-  const lost = removedGateDeps(file);
+  const lost = removedGateDeps(file, view.text);
   const deployJob = jobs.find((job) => DEPLOY_JOB.test(job.name));
   if (lost.length > 0 && deployJob) {
     findings.push(
@@ -204,7 +252,7 @@ function scanGithub(file: ProductionDiffFile): ReviewFinding[] {
         severity: 'medium',
         category: 'cicd',
         file: file.path,
-        line: deployJob.start,
+        line: Math.max(1, deployJob.start),
         ruleId: 'gha-deploy-needs-removed',
         trigger: `Deploy job ${deployJob.name} no longer needs ${lost.join(', ')}.`,
         impact: 'Deploy can start without those test or check jobs succeeding.',
@@ -218,7 +266,12 @@ function scanGithub(file: ProductionDiffFile): ReviewFinding[] {
     .split('\n')
     .map((line) => /^\s{2}([A-Za-z0-9_-]+):\s*$/.exec(line)?.[1])
     .filter((name): name is string => Boolean(name && TEST_JOB.test(name)));
-  const addedTestJob = jobs.some((job) => TEST_JOB.test(job.name));
+  const addedTestJob =
+    jobs.some((job) => TEST_JOB.test(job.name)) ||
+    view.lines.some((line) => {
+      const name = /^\s{2}([A-Za-z0-9_-]+):\s*$/.exec(line.content)?.[1];
+      return Boolean(name && TEST_JOB.test(name));
+    });
   if (removedJobs.length > 0 && !addedTestJob) {
     findings.push(
       productionFinding({
@@ -238,11 +291,15 @@ function scanGithub(file: ProductionDiffFile): ReviewFinding[] {
   return findings;
 }
 
-function scanGitlab(file: ProductionDiffFile): ReviewFinding[] {
+function scanGitlab(file: ProductionDiffFile, repoDir?: string): ReviewFinding[] {
   const findings: ReviewFinding[] = [];
-  const jobs = gitlabJobs(file);
+  const view = workflowView(file, repoDir);
+  const jobs = gitlabJobs({
+    ...file,
+    lines: view.lines.map((line) => ({ ...line, file: file.path })),
+  });
 
-  for (const line of file.lines) {
+  for (const line of view.lines) {
     if (!line.added) continue;
     const job = jobAt(jobs, line.line);
     if (!job) continue;
@@ -281,7 +338,7 @@ function scanGitlab(file: ProductionDiffFile): ReviewFinding[] {
     }
   }
 
-  const lost = removedGateDeps(file);
+  const lost = removedGateDeps(file, view.text);
   const deployJob = jobs.find((job) => DEPLOY_JOB.test(job.name));
   if (lost.length > 0 && deployJob) {
     findings.push(
@@ -303,12 +360,12 @@ function scanGitlab(file: ProductionDiffFile): ReviewFinding[] {
 }
 
 /** Scan CI workflow diffs for newly weakened gates. */
-export function scanCicdWeakening(diff: string): ReviewFinding[] {
+export function scanCicdWeakening(diff: string, repoDir?: string): ReviewFinding[] {
   const findings: ReviewFinding[] = [];
   for (const file of parseProductionDiff(diff)) {
     if (file.isDeleted) continue;
-    if (GITHUB_WORKFLOW.test(file.path)) findings.push(...scanGithub(file));
-    else if (GITLAB_CI.test(file.path)) findings.push(...scanGitlab(file));
+    if (GITHUB_WORKFLOW.test(file.path)) findings.push(...scanGithub(file, repoDir));
+    else if (GITLAB_CI.test(file.path)) findings.push(...scanGitlab(file, repoDir));
   }
   return findings;
 }

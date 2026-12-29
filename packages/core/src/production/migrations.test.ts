@@ -85,15 +85,40 @@ describe('scanMigrations', () => {
     expect(scanMigrations(readme)).toEqual([]);
   });
 
-  it('does not apply PostgreSQL lock advice when the dialect is unknown', () => {
+  it('flags a plain SQL index when no MySQL or SQLite evidence is visible', () => {
     const diff = changedFileDiff(
       'migrations/013_index.sql',
       ['-- previous'],
       ['CREATE INDEX users_email_idx ON users (email);'],
     );
+    expect(
+      scanMigrations(diff).some((finding) => finding.message.includes('index-not-concurrent')),
+    ).toBe(true);
+  });
+
+  it('does not apply PostgreSQL lock advice when the migration is MySQL', () => {
+    const diff = changedFileDiff(
+      'migrations/014_index.sql',
+      ['-- previous'],
+      ['-- mysql', 'CREATE INDEX users_email_idx ON users (email);'],
+    );
     expect(scanMigrations(diff).some((finding) => finding.message.includes('CONCURRENTLY'))).toBe(
       false,
     );
+  });
+
+  it('ignores a down-section edit when the down marker is only context', () => {
+    const diff = [
+      'diff --git a/migrations/015_goose.sql b/migrations/015_goose.sql',
+      '--- a/migrations/015_goose.sql',
+      '+++ b/migrations/015_goose.sql',
+      '@@ -8,3 +8,4 @@',
+      ' -- +goose Down',
+      ' ALTER TABLE users DROP COLUMN status;',
+      '+ALTER TABLE users DROP COLUMN legacy_id;',
+      '',
+    ].join('\n');
+    expect(scanMigrations(diff)).toEqual([]);
   });
 
   it('does not treat NOT VALID as applying to UNIQUE', () => {
