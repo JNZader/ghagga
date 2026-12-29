@@ -32,6 +32,31 @@ describe('verifyBeforePublish', () => {
     expect(result?.refuteReason).toBeUndefined();
   });
 
+  it('refutes a critical production finding that has no trigger or impact', () => {
+    const [result] = verifyBeforePublish([
+      finding({
+        category: 'resilience',
+        securityTrace: undefined,
+        message: 'Missing timeout on the payment client',
+      }),
+    ]);
+    expect(result?.ledgerStatus).toBe('refuted');
+    expect(result?.refuteReason).toBe('missing evidence');
+  });
+
+  it('keeps a critical production finding that states trigger and impact', () => {
+    const [result] = verifyBeforePublish([
+      finding({
+        category: 'migration',
+        securityTrace: undefined,
+        message: 'Drop column',
+        triggerCondition: 'The migration drops legacy_id',
+        impact: 'The running version still reads legacy_id',
+      }),
+    ]);
+    expect(result?.ledgerStatus).toBeUndefined();
+  });
+
   it('refutes a critical security finding that has no trace, and does not drop it', () => {
     const input = [finding({ securityTrace: undefined, message: 'Missing bound parameter' })];
     const [result] = verifyBeforePublish(input);

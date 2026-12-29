@@ -19,6 +19,11 @@
  * change touches LLM, RAG, MCP, or related AI code.
  */
 
+import {
+  expandProductionLensNames,
+  LENS_RESILIENCE,
+  PRODUCTION_EVIDENCE_INSTRUCTION,
+} from '../production/lenses.js';
 import type { GenerateTextFn } from '../providers/generate-fn.js';
 import {
   attachVulnerabilityType,
@@ -133,14 +138,15 @@ export const LENS_PERFORMANCE: ReviewLens = {
   system: `You are a performance-focused code reviewer. Analyze ONLY performance aspects of the code changes.
 
 Focus exclusively on:
-- Algorithm complexity (O(n^2) loops, unnecessary iterations)
-- N+1 query patterns, missing indexes, excessive DB calls
+- Unbounded queries and missing pagination
+- Loading whole tables or result sets into memory
+- External calls inside a database transaction
+- Connection-pool misuse (a new pool or client per request)
+- N+1 query patterns and excessive DB calls
 - Memory leaks (unclosed resources, growing collections, missing cleanup)
-- Unnecessary re-renders or recomputations
-- Bundle size impact (large imports, tree-shaking blockers)
-- Caching opportunities missed
 
 Ignore: security, style, naming, error handling (other lenses cover those).
+Do not recommend speculative caching. A missing cache is not a finding.
 
 Format your response EXACTLY as:
 
@@ -153,9 +159,12 @@ FINDINGS:
   LINE: [line number or "N/A"]
   MESSAGE: [clear description of the performance issue]
   SUGGESTION: [specific performance improvement]
+  TRIGGER: [condition that makes the issue real]
+  IMPACT: [concrete production effect]
 
 FAILED if: Any critical or high performance issues. PASSED otherwise.
-Report ONLY performance findings you are 90%+ confident about.`,
+Report ONLY performance findings you are 90%+ confident about.
+${PRODUCTION_EVIDENCE_INSTRUCTION}`,
 };
 
 export const LENS_ERROR_HANDLING: ReviewLens = {
@@ -170,6 +179,7 @@ Focus exclusively on:
 - Error propagation correctness (re-throwing with context)
 - Input validation gaps
 - Edge cases and boundary conditions
+- Logic bugs: name the violated invariant and suggest a test that would fail
 
 Ignore: security, performance, style, naming (other lenses cover those).
 
@@ -184,6 +194,10 @@ FINDINGS:
   LINE: [line number or "N/A"]
   MESSAGE: [clear description of the error handling issue]
   SUGGESTION: [specific error handling fix]
+  TRIGGER: [condition that makes the issue real]
+  IMPACT: [concrete production effect]
+  INVARIANT: [property that must always hold, for logic bugs]
+  TEST: [test case that would cover the invariant]
 
 FAILED if: Any critical or high error handling issues. PASSED otherwise.
 Report ONLY error handling findings you are 90%+ confident about.`,
@@ -272,7 +286,11 @@ export function registerLens(lens: ReviewLens): void {
 }
 
 /** Built-in lenses including typed security lenses. */
-const BUILTIN_LENSES: ReviewLens[] = [...DEFAULT_LENSES, ...SECURITY_VULNERABILITY_LENSES];
+const BUILTIN_LENSES: ReviewLens[] = [
+  ...DEFAULT_LENSES,
+  LENS_RESILIENCE,
+  ...SECURITY_VULNERABILITY_LENSES,
+];
 
 /** Get a lens by name. Falls back to built-in lenses. */
 export function getLens(name: string): ReviewLens | undefined {
@@ -685,7 +703,10 @@ export async function runFanOutReview(input: FanOutReviewInput): Promise<ReviewR
 
   // ── Resolve lenses ──────────────────────────────────────────
   const requestedLensNames = input.lenses ?? DEFAULT_LENSES.slice(0, 3).map((l) => l.name);
-  const lensNames = expandSecurityLensNames(requestedLensNames, { diff, stackHints });
+  const lensNames = expandProductionLensNames(
+    expandSecurityLensNames(requestedLensNames, { diff, stackHints }),
+    diff,
+  );
   const resolvedLenses: ReviewLens[] = [];
   for (const name of lensNames) {
     const lens = getLens(name);

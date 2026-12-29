@@ -192,7 +192,7 @@ function parseFindingsBlock(text: string): ReviewFinding[] {
 
   // Match each finding block
   const findingPattern =
-    /- SEVERITY:\s*(\S+)\s*\n\s*CATEGORY:\s*(\S+)\s*\n\s*FILE:\s*(.+?)\s*\n\s*LINE:\s*(.+?)\s*\n\s*MESSAGE:\s*(.+?)\s*\n\s*SUGGESTION:\s*(.+?)(?:\s*\n\s*REACHABILITY:\s*(\S+))?(?:\s*\n\s*EXPLOITABILITY:\s*(\S+))?(?:\s*\n\s*SOURCE:\s*(\S+))?(?:\s*\n\s*PATH:\s*(\S+))?(?:\s*\n\s*MISSING_GUARD:\s*(\S+))?(?:\s*\n\s*SINK:\s*(\S+))?(?=\n\s*- SEVERITY:|\n*$)/gis;
+    /- SEVERITY:\s*(\S+)\s*\n\s*CATEGORY:\s*(\S+)\s*\n\s*FILE:\s*(.+?)\s*\n\s*LINE:\s*(.+?)\s*\n\s*MESSAGE:\s*(.+?)\s*\n\s*SUGGESTION:\s*(.+?)(?:\s*\n\s*TRIGGER:\s*(.+?))?(?:\s*\n\s*IMPACT:\s*(.+?))?(?:\s*\n\s*INVARIANT:\s*(.+?))?(?:\s*\n\s*TEST:\s*(.+?))?(?:\s*\n\s*REACHABILITY:\s*(\S+))?(?:\s*\n\s*EXPLOITABILITY:\s*(\S+))?(?:\s*\n\s*SOURCE:\s*(\S+))?(?:\s*\n\s*PATH:\s*(\S+))?(?:\s*\n\s*MISSING_GUARD:\s*(\S+))?(?:\s*\n\s*SINK:\s*(\S+))?(?=\n\s*- SEVERITY:|\n*$)/gis;
 
   let match = findingPattern.exec(text);
   while (match !== null) {
@@ -202,8 +202,12 @@ function parseFindingsBlock(text: string): ReviewFinding[] {
     const lineStr = match[4]?.trim();
     const line = lineStr === 'N/A' ? undefined : parseInt(lineStr, 10) || undefined;
 
-    const rawReachability = match[7]?.trim().toLowerCase();
-    const rawLensExploitability = match[8]?.trim().toLowerCase();
+    const triggerCondition = match[7]?.trim();
+    const impact = match[8]?.trim();
+    const invariant = match[9]?.trim();
+    const suggestedTest = match[10]?.trim();
+    const rawReachability = match[11]?.trim().toLowerCase();
+    const rawLensExploitability = match[12]?.trim().toLowerCase();
     const reachability = (REACHABILITY_VALUES as readonly string[]).includes(rawReachability ?? '')
       ? (rawReachability as Reachability)
       : undefined;
@@ -212,7 +216,7 @@ function parseFindingsBlock(text: string): ReviewFinding[] {
     )
       ? (rawLensExploitability as LensExploitability)
       : undefined;
-    const securityTrace = parseSecurityTrace(match[9], match[10], match[11], match[12]);
+    const securityTrace = parseSecurityTrace(match[13], match[14], match[15], match[16]);
 
     findings.push({
       severity,
@@ -222,6 +226,10 @@ function parseFindingsBlock(text: string): ReviewFinding[] {
       message: match[5]?.trim(),
       suggestion: match[6]?.trim(),
       source: 'ai' as FindingSource,
+      ...(triggerCondition ? { triggerCondition } : {}),
+      ...(impact ? { impact } : {}),
+      ...(invariant ? { invariant } : {}),
+      ...(suggestedTest ? { suggestedTest } : {}),
       ...(reachability ? { reachability } : {}),
       ...(lensExploitability ? { lensExploitability } : {}),
       ...(securityTrace ? { securityTrace } : {}),

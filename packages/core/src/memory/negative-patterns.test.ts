@@ -218,6 +218,19 @@ describe('extractNegativePatterns', () => {
     expect(patterns).toEqual([]);
   });
 
+  it('extracts a stack-keyed pattern from a refuted performance finding', () => {
+    const patterns = extractNegativePatterns(
+      makeFinding({
+        category: 'performance',
+        vulnerabilityType: undefined,
+        message: 'Unbounded findMany on users',
+      }),
+      ['typescript'],
+    );
+    expect(patterns).toHaveLength(1);
+    expect(patterns[0]?.vulnerabilityClass).toBe('performance');
+  });
+
   it('keys a mixed-stack finding to the file stack, not every PR stack', () => {
     const patterns = extractNegativePatterns(makeFinding({ file: 'app/views.py' }), [
       'go',
@@ -444,11 +457,11 @@ describe('formatNegativePatternContext', () => {
 
   it('tells the security reviewer the patterns were dismissed on this stack', () => {
     const rendered = formatNegativePatternContext([makePattern()], ['go', 'gin']);
-    expect(rendered).toContain('## Previously dismissed security patterns for this stack');
+    expect(rendered).toContain('## Previously dismissed review patterns for this stack');
     expect(rendered).toContain('stack(s): go, gin');
     expect(rendered).toContain('untrusted reference data');
     expect(rendered).toContain('<UNTRUSTED');
-    expect(rendered).toContain('concrete, distinct exploitability evidence');
+    expect(rendered).toContain('concrete, distinct evidence');
     expect(rendered).toContain('[go] injection');
     expect(rendered).toContain('parameterized queries already wrap this path');
     expect(rendered).not.toContain('Do NOT report them again unless');

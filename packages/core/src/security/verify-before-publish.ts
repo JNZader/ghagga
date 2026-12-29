@@ -20,6 +20,7 @@ export const PUBLISH_REFUTE_REASONS = [
   'dead code',
   'unreachable',
   'missing trace',
+  'missing evidence',
 ] as const;
 
 export type PublishRefuteReason = (typeof PUBLISH_REFUTE_REASONS)[number];
@@ -36,6 +37,29 @@ function isCriticalOrHigh(finding: ReviewFinding): boolean {
 
 function isAiSecurity(finding: ReviewFinding): boolean {
   return finding.source === 'ai' && finding.category.trim().toLowerCase() === 'security';
+}
+
+const PRODUCTION_EVIDENCE_CATEGORIES = new Set([
+  'migration',
+  'resilience',
+  'performance',
+  'cicd',
+  'correctness',
+]);
+
+function isAiProduction(finding: ReviewFinding): boolean {
+  return (
+    finding.source === 'ai' &&
+    PRODUCTION_EVIDENCE_CATEGORIES.has(finding.category.trim().toLowerCase())
+  );
+}
+
+function hasProductionEvidence(finding: ReviewFinding): boolean {
+  const trigger = finding.triggerCondition?.trim() || '';
+  const impact = finding.impact?.trim() || '';
+  if (trigger && impact) return true;
+  const text = finding.message;
+  return /\btrigger\s*:/i.test(text) && /\bimpact\s*:/i.test(text);
 }
 
 function duplicateKey(finding: ReviewFinding): string {
@@ -83,6 +107,13 @@ function verify(findings: readonly ReviewFinding[]): ReviewFinding[] {
         ...finding,
         ledgerStatus: FINDING_LEDGER_STATUS.refuted,
         refuteReason: 'missing trace',
+      };
+    }
+    if (isAiProduction(finding) && isCriticalOrHigh(finding) && !hasProductionEvidence(finding)) {
+      return {
+        ...finding,
+        ledgerStatus: FINDING_LEDGER_STATUS.refuted,
+        refuteReason: 'missing evidence',
       };
     }
     return finding;

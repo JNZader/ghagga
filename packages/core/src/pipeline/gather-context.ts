@@ -24,6 +24,7 @@ import { detectUntestedHunks, formatUntestedHunksPrompt } from '../diff/untested
 import { buildNegativePatternPrompt } from '../memory/negative-patterns.js';
 import { SqliteMemoryStorage } from '../memory/sqlite.js';
 import { formatNegativeExamplesPrompt } from '../negative.js';
+import { runProductionStaticScans } from '../production/scan.js';
 import { runAisvsStaticScanIfApplicable } from '../security/aisvs-scan.js';
 import { deriveRules, formatRulesForPrompt, loadFeedback } from '../self-improve/index.js';
 import { formatStaticAnalysisContext } from '../tools/runner.js';
@@ -79,6 +80,26 @@ export async function gatherContext(state: PipelineStateBase): Promise<void> {
     emit({
       step: 'static-analysis',
       message: `AISVS scan: ${aisvsResult.findings.length} finding(s)`,
+    });
+  }
+  const productionScans = runProductionStaticScans({
+    diff: state.filteredDiff || input.diff,
+    repoDir: process.env.GITHUB_WORKSPACE || process.cwd(),
+  });
+  // Attach a scanner only when it found something so reviews with no
+  // production findings keep the previous static-analysis shape.
+  const productionHits = Object.fromEntries(
+    Object.entries(productionScans).filter(([, result]) => result.findings.length > 0),
+  );
+  if (Object.keys(productionHits).length > 0) {
+    staticResult = { ...staticResult, ...productionHits };
+    const productionCount = Object.values(productionHits).reduce(
+      (sum, result) => sum + result.findings.length,
+      0,
+    );
+    emit({
+      step: 'static-analysis',
+      message: `Production-quality scan: ${productionCount} finding(s)`,
     });
   }
   const codeIntelResults = codeIntelOutcome.results;

@@ -146,7 +146,7 @@ describe('Lens Registry', () => {
   it('getAllLenses includes built-in and custom lenses', () => {
     registerLens({ name: 'custom', label: 'Custom', system: 'Custom prompt.' });
     const all = getAllLenses();
-    expect(all.length).toBe(18);
+    expect(all.length).toBe(19);
     expect(all.map((l) => l.name)).toContain('custom');
     expect(all.map((l) => l.name)).toContain('security');
     expect(all.map((l) => l.name)).toContain('security-injection');
