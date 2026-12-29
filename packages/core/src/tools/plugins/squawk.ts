@@ -9,11 +9,13 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isMigrationPath } from '../../production/migrations.js';
+import { parseProductionDiff } from '../../production/diff-lines.js';
+import { isMigrationPath, shouldSkipSquawkFile } from '../../production/migrations.js';
 import type { FindingSeverity, ReviewFinding } from '../../types.js';
 import type { ExecutionContext, RawToolOutput, ToolDefinition } from '../types.js';
 
 const SQUAWK_VERSION = '2.77.0';
+const IGNORED_SQUAWK_RULES = new Set(['require-lock-timeout', 'require-statement-timeout']);
 const SQUAWK_BIN = '/usr/local/bin/squawk';
 
 interface SquawkMessage {
@@ -52,8 +54,9 @@ export function parseSquawkOutput(raw: RawToolOutput, repoDir: string): ReviewFi
   try {
     const parsed = JSON.parse(raw.stdout) as SquawkResult[] | { results?: SquawkResult[] };
     const results = Array.isArray(parsed) ? parsed : (parsed.results ?? []);
-    return results.map((result) => {
+    return results.flatMap((result) => {
       const rule = result.rule_name ?? 'squawk';
+      if (IGNORED_SQUAWK_RULES.has(rule)) return [];
       const detail =
         result.message ??
         result.messages
@@ -77,6 +80,34 @@ export function parseSquawkOutput(raw: RawToolOutput, repoDir: string): ReviewFi
     });
   } catch {
     return [];
+  }
+}
+
+/** Keep Squawk hits whose 1-based line is an added line in the review diff. */
+export function keepSquawkResultsOnAddedLines(stdout: string, diff: string): string {
+  try {
+    const parsed = JSON.parse(stdout) as SquawkResult[];
+    if (!Array.isArray(parsed)) return stdout;
+    const added = new Map<string, Set<number>>();
+    for (const file of parseProductionDiff(diff)) {
+      const lines = new Set<number>();
+      for (const line of file.lines) {
+        if (line.added) lines.add(line.line);
+      }
+      added.set(file.path, lines);
+    }
+    const kept = parsed.filter((result) => {
+      const file = result.file ?? '';
+      const line = typeof result.line === 'number' ? result.line + 1 : undefined;
+      if (line === undefined) return false;
+      for (const [path, lines] of added) {
+        if (file === path || file.endsWith(`/${path}`)) return lines.has(line);
+      }
+      return false;
+    });
+    return JSON.stringify(kept);
+  } catch {
+    return stdout;
   }
 }
 
@@ -129,8 +160,14 @@ export const squawkPlugin: ToolDefinition = {
     _repoDir: string,
     files: string[],
     timeout: number,
+    scope?: import('../types.js').ToolScanScope,
   ): Promise<RawToolOutput> {
-    const sqlFiles = files.filter((file) => isMigrationPath(file) && file.endsWith('.sql'));
+    const diff = scope?.diff;
+    const sqlFiles = files.filter((file) => {
+      if (!isMigrationPath(file) || !file.endsWith('.sql')) return false;
+      if (diff && shouldSkipSquawkFile(diff, file)) return false;
+      return true;
+    });
     if (sqlFiles.length === 0) {
       return { stdout: '[]', stderr: '', exitCode: 0, timedOut: false };
     }
@@ -144,10 +181,12 @@ export const squawkPlugin: ToolDefinition = {
     if (configPath) args.push('--config', configPath);
     args.push(...sqlFiles);
 
-    return ctx.exec('squawk', args, {
+    const raw = await ctx.exec('squawk', args, {
       timeoutMs: timeout,
       allowExitCodes: [1],
     });
+    if (!diff || raw.timedOut) return raw;
+    return { ...raw, stdout: keepSquawkResultsOnAddedLines(raw.stdout, diff) };
   },
 
   parse: parseSquawkOutput,

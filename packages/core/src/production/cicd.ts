@@ -1,10 +1,9 @@
 /**
  * Built-in CI/CD weakening checks for GitHub Actions and GitLab CI.
  *
- * These look at the diff, not the whole pipeline. They complement zizmor
- * (workflow security) and actionlint (workflow syntax). A finding is
- * emitted only when the change itself makes a check non-blocking, removes
- * a test gate, or lets deploy run without tests.
+ * Heuristic findings stay at medium. A rule fires only when the changed
+ * line is a job-level gate, or when a test dependency actually disappears
+ * from a deploy job. Step-level upload and notify settings are ignored.
  */
 
 import type { ReviewFinding } from '../types.js';
@@ -16,90 +15,211 @@ export const CICD_SCAN_SOURCE = 'cicd-scan';
 const GITHUB_WORKFLOW = /(?:^|\/)\.github\/workflows\/[^/]+\.(yml|yaml)$/;
 const GITLAB_CI = /(?:^|\/)\.gitlab-ci\.yml$|(?:^|\/)\.gitlab\/.+\.ya?ml$/;
 
-const TEST_JOB = /\b(test|tests|lint|typecheck|check|coverage|unit|e2e)\b/i;
-const DEPLOY_JOB = /\b(deploy|release|publish|ship)\b/i;
+const TEST_JOB = /^(?:test|tests|lint|typecheck|check|unit|e2e)(?:[-_].*)?$/i;
+const DEPLOY_JOB = /(?:^|[-_])(?:deploy|release|publish|ship)(?:$|[-_])/i;
+const GATE_DEP = /^(?:test|tests|lint|typecheck|check|unit|e2e)(?:[-_].*)?$/i;
 
 export function isCicdPath(file: string): boolean {
   return GITHUB_WORKFLOW.test(file) || GITLAB_CI.test(file);
 }
 
-function removedHas(file: ProductionDiffFile, pattern: RegExp): boolean {
-  return pattern.test(file.removedText);
+function indentOf(line: string): number {
+  const match = /^( *)/.exec(line);
+  return match?.[1]?.length ?? 0;
 }
 
-function firstAddedLine(file: ProductionDiffFile, pattern: RegExp): number | undefined {
-  return file.lines.find((line) => line.added && pattern.test(line.content))?.line;
+interface JobBlock {
+  name: string;
+  start: number;
+  end: number;
+  headerIndent: number;
 }
 
-/** New-side text around a line, so a gate change is judged with its job. */
-function windowAround(file: ProductionDiffFile, line: number | undefined, radius = 12): string {
-  if (typeof line !== 'number') return file.addedText;
-  return file.lines
-    .filter((entry) => Math.abs(entry.line - line) <= radius)
-    .map((entry) => entry.content)
-    .join('\n');
+function githubJobs(file: ProductionDiffFile): JobBlock[] {
+  const jobs: JobBlock[] = [];
+  let inJobs = false;
+  let jobIndent = -1;
+  for (const line of file.lines) {
+    if (/^jobs:\s*$/.test(line.content)) {
+      inJobs = true;
+      continue;
+    }
+    if (!inJobs) continue;
+    if (line.content.trim() && indentOf(line.content) === 0) break;
+    const header = /^(\s+)([A-Za-z0-9_-]+):\s*$/.exec(line.content);
+    if (!header) continue;
+    const indent = header[1]?.length ?? 0;
+    if (jobIndent < 0) jobIndent = indent;
+    if (indent !== jobIndent || !header[2]) continue;
+    jobs.push({
+      name: header[2],
+      start: line.line,
+      end: Number.POSITIVE_INFINITY,
+      headerIndent: indent,
+    });
+  }
+  for (let i = 0; i < jobs.length; i++) {
+    const next = jobs[i + 1];
+    const current = jobs[i];
+    if (current) current.end = next ? next.start : Number.POSITIVE_INFINITY;
+  }
+  return jobs;
+}
+
+function gitlabJobs(file: ProductionDiffFile): JobBlock[] {
+  const jobs: JobBlock[] = [];
+  for (const line of file.lines) {
+    const header = /^([A-Za-z0-9_-]+):\s*$/.exec(line.content);
+    if (!header?.[1]) continue;
+    if (['stages', 'variables', 'include', 'workflow', 'default'].includes(header[1])) continue;
+    jobs.push({
+      name: header[1],
+      start: line.line,
+      end: Number.POSITIVE_INFINITY,
+      headerIndent: 0,
+    });
+  }
+  for (let i = 0; i < jobs.length; i++) {
+    const next = jobs[i + 1];
+    const current = jobs[i];
+    if (current) current.end = next ? next.start : Number.POSITIVE_INFINITY;
+  }
+  return jobs;
+}
+
+function jobAt(jobs: JobBlock[], line: number): JobBlock | undefined {
+  return jobs.find((job) => line > job.start && line < job.end);
+}
+
+function lineText(file: ProductionDiffFile, line: number): string {
+  return file.lines.find((entry) => entry.line === line)?.content ?? '';
+}
+
+/** Job-level keys sit one indent under the job header and are not list items. */
+function isJobLevelKey(file: ProductionDiffFile, line: number, job: JobBlock): boolean {
+  const text = lineText(file, line);
+  if (/^\s*-\s/.test(text)) return false;
+  const indent = indentOf(text);
+  return indent > job.headerIndent && indent <= job.headerIndent + 2;
+}
+
+function needsTokens(text: string): string[] {
+  const match = /needs:\s*(?:\[([^\]]*)\]|(.+))?/i.exec(text);
+  if (!match) return [];
+  const body = `${match[1] ?? ''} ${match[2] ?? ''}`;
+  return body
+    .split(/[,\s]+/)
+    .map((token) => token.replace(/['"]/g, '').trim())
+    .filter(Boolean);
+}
+
+function collectNeeds(lines: string[]): Set<string> {
+  const found = new Set<string>();
+  let inNeeds = false;
+  for (const line of lines) {
+    if (/^\s*needs:\s*\[/.test(line) || /^\s*needs:\s+\S/.test(line)) {
+      for (const token of needsTokens(line)) found.add(token);
+      inNeeds = false;
+      continue;
+    }
+    if (/^\s*needs:\s*$/.test(line)) {
+      inNeeds = true;
+      continue;
+    }
+    if (inNeeds) {
+      const item = /^\s*-\s*([A-Za-z0-9_-]+)\s*$/.exec(line);
+      if (item?.[1]) found.add(item[1]);
+      else if (line.trim() && !/^\s*-/.test(line)) inNeeds = false;
+    }
+  }
+  return found;
+}
+
+function removedGateDeps(file: ProductionDiffFile): string[] {
+  const before = collectNeeds(file.removedText.split('\n'));
+  const after = collectNeeds(
+    file.lines.filter((line) => !line.added || line.content).map((line) => line.content),
+  );
+  // A dependency still present on the new side was not removed.
+  const newSide = collectNeeds(file.newSideText.split('\n'));
+  const lost: string[] = [];
+  for (const dep of before) {
+    if (!GATE_DEP.test(dep)) continue;
+    if (newSide.has(dep) || after.has(dep)) continue;
+    lost.push(dep);
+  }
+  return lost;
 }
 
 function scanGithub(file: ProductionDiffFile): ReviewFinding[] {
   const findings: ReviewFinding[] = [];
+  const jobs = githubJobs(file);
 
-  const continueLine = firstAddedLine(file, /continue-on-error:\s*true/i);
-  if (continueLine && TEST_JOB.test(windowAround(file, continueLine))) {
-    findings.push(
-      productionFinding({
-        severity: 'high',
-        category: 'cicd',
-        file: file.path,
-        line: continueLine,
-        ruleId: 'gha-continue-on-error',
-        trigger: 'The diff adds continue-on-error: true on a workflow that runs tests or checks.',
-        impact:
-          'A failing test or check no longer fails the job, so a broken change can merge or deploy.',
-        suggestion:
-          'Keep test and lint jobs blocking. Use continue-on-error only for advisory scanners.',
-        source: CICD_SCAN_SOURCE,
-      }),
-    );
+  for (const line of file.lines) {
+    if (!line.added) continue;
+    const job = jobAt(jobs, line.line);
+    if (!job) continue;
+
+    if (/continue-on-error:\s*true/i.test(line.content) && isJobLevelKey(file, line.line, job)) {
+      if (!TEST_JOB.test(job.name)) continue;
+      findings.push(
+        productionFinding({
+          severity: 'medium',
+          category: 'cicd',
+          file: file.path,
+          line: line.line,
+          ruleId: 'gha-continue-on-error',
+          trigger: `Job ${job.name} gains job-level continue-on-error: true.`,
+          impact: 'A failing test or check job no longer fails the workflow.',
+          suggestion:
+            'Keep test and lint jobs blocking. Leave continue-on-error on advisory steps only.',
+          source: CICD_SCAN_SOURCE,
+        }),
+      );
+    }
+
+    if (/^\s*if:\s*always\(\)\s*$/i.test(line.content) && isJobLevelKey(file, line.line, job)) {
+      if (!DEPLOY_JOB.test(job.name)) continue;
+      findings.push(
+        productionFinding({
+          severity: 'medium',
+          category: 'cicd',
+          file: file.path,
+          line: line.line,
+          ruleId: 'gha-deploy-always',
+          trigger: `Deploy job ${job.name} gains a job-level if: always().`,
+          impact: 'Deploy can run after earlier jobs fail.',
+          suggestion: 'Run deploy only when its required jobs succeed.',
+          source: CICD_SCAN_SOURCE,
+        }),
+      );
+    }
   }
 
-  const alwaysLine = firstAddedLine(file, /if:\s*always\(\)/i);
-  if (alwaysLine && DEPLOY_JOB.test(windowAround(file, alwaysLine))) {
+  const lost = removedGateDeps(file);
+  const deployJob = jobs.find((job) => DEPLOY_JOB.test(job.name));
+  if (lost.length > 0 && deployJob) {
     findings.push(
       productionFinding({
-        severity: 'high',
+        severity: 'medium',
         category: 'cicd',
         file: file.path,
-        line: alwaysLine,
-        ruleId: 'gha-deploy-always',
-        trigger: 'A deploy job gains if: always() while the workflow still defines test jobs.',
-        impact: 'Deploy can run after tests fail, so an unverified build can reach production.',
-        suggestion: 'Make deploy need the test jobs and run only when those jobs succeed.',
-        source: CICD_SCAN_SOURCE,
-      }),
-    );
-  }
-
-  if (
-    removedHas(file, /^\s*needs:\s*.*\b(test|lint|typecheck|check)\b/im) &&
-    DEPLOY_JOB.test(file.addedText || file.newSideText)
-  ) {
-    findings.push(
-      productionFinding({
-        severity: 'high',
-        category: 'cicd',
-        file: file.path,
-        line: firstAddedLine(file, DEPLOY_JOB) ?? file.lines.find((line) => line.added)?.line,
+        line: deployJob.start,
         ruleId: 'gha-deploy-needs-removed',
-        trigger: 'The diff removes a needs: dependency from tests or checks on a deploy workflow.',
-        impact:
-          'Deploy no longer waits for those checks, so a failing test does not block release.',
-        suggestion: 'Restore needs: on the deploy job so it waits for the test and check jobs.',
+        trigger: `Deploy job ${deployJob.name} no longer needs ${lost.join(', ')}.`,
+        impact: 'Deploy can start without those test or check jobs succeeding.',
+        suggestion: 'Keep the test and check jobs in the deploy needs list.',
         source: CICD_SCAN_SOURCE,
       }),
     );
   }
 
-  if (removedHas(file, /^\s*(test|lint|typecheck|unit|e2e)[\w-]*:\s*$/im)) {
+  const removedJobs = file.removedText
+    .split('\n')
+    .map((line) => /^\s{2}([A-Za-z0-9_-]+):\s*$/.exec(line)?.[1])
+    .filter((name): name is string => Boolean(name && TEST_JOB.test(name)));
+  const addedTestJob = jobs.some((job) => TEST_JOB.test(job.name));
+  if (removedJobs.length > 0 && !addedTestJob) {
     findings.push(
       productionFinding({
         severity: 'medium',
@@ -107,9 +227,9 @@ function scanGithub(file: ProductionDiffFile): ReviewFinding[] {
         file: file.path,
         line: file.lines.find((line) => line.added)?.line,
         ruleId: 'gha-test-job-removed',
-        trigger: 'The diff removes a test, lint, or typecheck job from the workflow.',
+        trigger: `The diff removes test job ${removedJobs.join(', ')} and adds no replacement test job.`,
         impact: 'Changes can merge without the automated check that job used to run.',
-        suggestion: 'Keep the test gate, or replace it with an equivalent blocking job.',
+        suggestion: 'Keep a blocking test job, or rename it without dropping the gate.',
         source: CICD_SCAN_SOURCE,
       }),
     );
@@ -120,57 +240,60 @@ function scanGithub(file: ProductionDiffFile): ReviewFinding[] {
 
 function scanGitlab(file: ProductionDiffFile): ReviewFinding[] {
   const findings: ReviewFinding[] = [];
+  const jobs = gitlabJobs(file);
 
-  const allowLine = firstAddedLine(file, /allow_failure:\s*true/i);
-  if (allowLine && TEST_JOB.test(windowAround(file, allowLine))) {
-    findings.push(
-      productionFinding({
-        severity: 'high',
-        category: 'cicd',
-        file: file.path,
-        line: allowLine,
-        ruleId: 'gitlab-allow-failure',
-        trigger:
-          'The diff adds allow_failure: true on a GitLab pipeline that runs tests or checks.',
-        impact: 'A failing test job no longer fails the pipeline, so merge is not blocked.',
-        suggestion: 'Leave test jobs blocking. Use allow_failure only for advisory jobs.',
-        source: CICD_SCAN_SOURCE,
-      }),
-    );
+  for (const line of file.lines) {
+    if (!line.added) continue;
+    const job = jobAt(jobs, line.line);
+    if (!job) continue;
+
+    if (/^\s+allow_failure:\s*true\s*$/i.test(line.content) && TEST_JOB.test(job.name)) {
+      findings.push(
+        productionFinding({
+          severity: 'medium',
+          category: 'cicd',
+          file: file.path,
+          line: line.line,
+          ruleId: 'gitlab-allow-failure',
+          trigger: `Test job ${job.name} gains allow_failure: true.`,
+          impact: 'A failing test job no longer fails the pipeline.',
+          suggestion: 'Leave test jobs blocking. Use allow_failure only for advisory jobs.',
+          source: CICD_SCAN_SOURCE,
+        }),
+      );
+    }
+
+    // Job-level when: always. artifacts: when: always is a nested key and is ignored.
+    if (/^\s{2}when:\s*always\s*$/i.test(line.content) && DEPLOY_JOB.test(job.name)) {
+      findings.push(
+        productionFinding({
+          severity: 'medium',
+          category: 'cicd',
+          file: file.path,
+          line: line.line,
+          ruleId: 'gitlab-deploy-when-always',
+          trigger: `Deploy job ${job.name} gains job-level when: always.`,
+          impact: 'Deploy runs even when earlier jobs failed.',
+          suggestion: 'Use when: on_success so deploy waits for a passing pipeline.',
+          source: CICD_SCAN_SOURCE,
+        }),
+      );
+    }
   }
 
-  if (
-    removedHas(file, /^\s*needs:\s*$|^\s*-\s*(test|lint|typecheck)\b/im) &&
-    DEPLOY_JOB.test(file.newSideText)
-  ) {
+  const lost = removedGateDeps(file);
+  const deployJob = jobs.find((job) => DEPLOY_JOB.test(job.name));
+  if (lost.length > 0 && deployJob) {
     findings.push(
       productionFinding({
-        severity: 'high',
+        severity: 'medium',
         category: 'cicd',
         file: file.path,
-        line: firstAddedLine(file, DEPLOY_JOB),
+        line: deployJob.start,
         ruleId: 'gitlab-deploy-needs-removed',
-        trigger: 'The diff removes a needs dependency on tests from a GitLab deploy job.',
-        impact: 'Deploy can start without the test jobs succeeding.',
-        suggestion:
-          'Keep needs: on deploy pointing at the test jobs, or keep deploy in a later stage.',
-        source: CICD_SCAN_SOURCE,
-      }),
-    );
-  }
-
-  const whenLine = firstAddedLine(file, /when:\s*always/i);
-  if (whenLine && DEPLOY_JOB.test(windowAround(file, whenLine))) {
-    findings.push(
-      productionFinding({
-        severity: 'high',
-        category: 'cicd',
-        file: file.path,
-        line: whenLine,
-        ruleId: 'gitlab-deploy-when-always',
-        trigger: 'A GitLab deploy job gains when: always.',
-        impact: 'Deploy runs even when earlier test jobs failed.',
-        suggestion: 'Use when: on_success so deploy waits for a passing pipeline.',
+        trigger: `Deploy job ${deployJob.name} no longer needs ${lost.join(', ')}.`,
+        impact: 'Deploy can start without those test jobs succeeding.',
+        suggestion: 'Keep needs on deploy pointing at the test jobs.',
         source: CICD_SCAN_SOURCE,
       }),
     );

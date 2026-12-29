@@ -38,11 +38,69 @@ describe('scanMigrations', () => {
     expect(findings[0]?.impact).toBeTruthy();
   });
 
+  it('does not flag an index on a table created in the same migration', () => {
+    const diff = changedFileDiff(
+      'migrations/009_new_table.sql',
+      ['-- previous'],
+      [
+        '-- postgresql',
+        'CREATE TABLE audit_events (id serial PRIMARY KEY, msg text);',
+        'CREATE INDEX audit_events_msg_idx ON audit_events (msg);',
+        'ALTER TABLE users ADD COLUMN note text;',
+      ],
+    );
+    expect(
+      scanMigrations(diff).some((finding) => finding.message.includes('index-not-concurrent')),
+    ).toBe(false);
+  });
+
+  it('flags a quoted index on an existing table', () => {
+    const diff = changedFileDiff(
+      'prisma/migrations/010_index.sql',
+      ['-- previous'],
+      ['-- postgresql', 'CREATE INDEX "Account_owner_idx" ON "Account"("ownerId");'],
+    );
+    expect(
+      scanMigrations(diff).some((finding) => finding.message.includes('index-not-concurrent')),
+    ).toBe(true);
+  });
+
+  it('ignores down sections, comments, and markdown under migrations', () => {
+    const goose = addedFileDiff('migrations/011_goose.sql', [
+      '-- +goose Up',
+      'SELECT 1;',
+      '-- +goose Down',
+      'ALTER TABLE users DROP COLUMN legacy_id;',
+    ]);
+    const comment = changedFileDiff(
+      'migrations/012_comment.sql',
+      ['-- previous'],
+      ['-- drop column legacy_id later', 'SELECT 1;'],
+    );
+    const readme = addedFileDiff('migrations/README.md', [
+      'ALTER TABLE users DROP COLUMN legacy_id;',
+    ]);
+    expect(scanMigrations(goose)).toEqual([]);
+    expect(scanMigrations(comment)).toEqual([]);
+    expect(scanMigrations(readme)).toEqual([]);
+  });
+
+  it('does not apply PostgreSQL lock advice when the dialect is unknown', () => {
+    const diff = changedFileDiff(
+      'migrations/013_index.sql',
+      ['-- previous'],
+      ['CREATE INDEX users_email_idx ON users (email);'],
+    );
+    expect(scanMigrations(diff).some((finding) => finding.message.includes('CONCURRENTLY'))).toBe(
+      false,
+    );
+  });
+
   it('does not treat NOT VALID as applying to UNIQUE', () => {
     const diff = changedFileDiff(
       'migrations/004_unique.sql',
       ['-- previous'],
-      ['ALTER TABLE users ADD CONSTRAINT users_email_key UNIQUE (email);'],
+      ['-- postgresql', 'ALTER TABLE users ADD CONSTRAINT users_email_key UNIQUE (email);'],
     );
     const findings = scanMigrations(diff);
     expect(

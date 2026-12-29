@@ -717,6 +717,13 @@ function axisCell(value: string | undefined): string {
   return sanitizeTableCell(value);
 }
 
+function findingMessage(finding: ReviewFinding): string {
+  const parts = [finding.message];
+  if (finding.invariant) parts.push(`Invariant: ${finding.invariant}`);
+  if (finding.suggestedTest) parts.push(`Test: ${finding.suggestedTest}`);
+  return parts.join(' ');
+}
+
 function renderFindingRow(finding: ReviewFinding, withAxes: boolean): string {
   const emoji = SEVERITY_EMOJI[finding.severity] ?? '';
   const severity = sanitizeTableCell(String(finding.severity));
@@ -725,7 +732,7 @@ function renderFindingRow(finding: ReviewFinding, withAxes: boolean): string {
     finding.line ? `${finding.file}:${finding.line}` : finding.file,
   );
   const hash = fingerprintFinding(finding).slice(0, 12);
-  const message = `${sanitizeTableCell(finding.message)} \`id:${hash}\``;
+  const message = `${sanitizeTableCell(findingMessage(finding))} \`id:${hash}\``;
   const axes = withAxes
     ? `| ${axisCell(finding.reachability)} | ${axisCell(exploitabilityCell(finding))} `
     : '';
@@ -998,7 +1005,7 @@ export function formatReviewComment(
         const location = sanitizeTableCell(
           finding.line ? `${finding.file}:${finding.line}` : finding.file,
         );
-        const message = sanitizeTableCell(finding.message);
+        const message = sanitizeTableCell(findingMessage(finding));
         const axes = withAxes
           ? `| ${axisCell(finding.reachability)} | ${axisCell(exploitabilityCell(finding))} `
           : '';

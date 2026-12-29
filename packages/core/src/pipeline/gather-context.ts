@@ -17,6 +17,8 @@
  * catch, pinned by the golden suite).
  */
 
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { buildCodeIntelSection } from '../agents/prompts.js';
 import { buildChecklistContext, resolveChecklistConfig } from '../checklist/index.js';
 import { buildCodeIntelContext } from '../code-intel/context.js';
@@ -37,6 +39,15 @@ import {
   searchMemorySafe,
 } from './gather-safe.js';
 import type { PipelineStateBase } from './state.js';
+
+/** Checkout directory for reading files named by the diff. Absent on the server. */
+function localReviewCheckout(): string | undefined {
+  const workspace = process.env.GITHUB_WORKSPACE;
+  if (workspace && existsSync(workspace)) return workspace;
+  const cwd = process.cwd();
+  if (existsSync(join(cwd, '.git'))) return cwd;
+  return undefined;
+}
 
 /**
  * Run the gather-context phase. Mutates the gather-owned fields on
@@ -84,7 +95,7 @@ export async function gatherContext(state: PipelineStateBase): Promise<void> {
   }
   const productionScans = runProductionStaticScans({
     diff: state.filteredDiff || input.diff,
-    repoDir: process.env.GITHUB_WORKSPACE || process.cwd(),
+    repoDir: localReviewCheckout(),
   });
   // Attach a scanner only when it found something so reviews with no
   // production findings keep the previous static-analysis shape.

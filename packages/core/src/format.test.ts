@@ -108,6 +108,25 @@ describe('SEVERITY_EMOJI', () => {
 // ─── formatReviewComment ────────────────────────────────────────
 
 describe('formatReviewComment', () => {
+  it('renders invariant and suggested test on a correctness finding', () => {
+    const result = makeResult({
+      findings: [
+        makeFinding({
+          severity: 'high',
+          category: 'correctness',
+          file: 'src/ledger.ts',
+          line: 12,
+          message: 'Balance can go negative',
+          invariant: 'balance stays non-negative',
+          suggestedTest: 'withdraw more than the balance and expect rejection',
+        }),
+      ],
+    });
+    const output = formatReviewComment(result);
+    expect(output).toContain('Invariant: balance stays non-negative');
+    expect(output).toContain('Test: withdraw more than the balance and expect rejection');
+  });
+
   // ── S1: Happy path — findings from all 4 sources ──
 
   it('renders findings grouped by source in render order (semgrep → trivy → cpd → ai)', () => {

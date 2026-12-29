@@ -293,6 +293,10 @@ FINDINGS:
   LINE: [line number or "N/A"]
   MESSAGE: [H<n>: description linking to the hypothesis]
   SUGGESTION: [verification step from the hypothesis]
+  TRIGGER: [condition that makes the issue real]
+  IMPACT: [concrete production effect]
+  INVARIANT: [property that must hold, for logic bugs]
+  TEST: [test case that would cover the invariant]
 
 ## Rules
 - STATUS is PASSED only when you find zero hypotheses (the code looks clean)

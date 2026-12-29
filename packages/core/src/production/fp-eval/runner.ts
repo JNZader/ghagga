@@ -11,8 +11,8 @@ import { PRODUCTION_FP_CORPUS } from './corpus.js';
 import type { ProductionFpCase, ProductionFpCaseResult, ProductionFpReport } from './types.js';
 
 export const PRODUCTION_FP_EVAL_THRESHOLDS = {
-  maxFalsePositiveRate: 0.15,
-  minRecall: 0.85,
+  maxFalsePositiveRate: 0,
+  minRecall: 1,
 };
 
 function openProductionFindings(diff: string) {
@@ -26,7 +26,9 @@ function openProductionFindings(diff: string) {
 }
 
 export function evaluateProductionFpCase(evalCase: ProductionFpCase): ProductionFpCaseResult {
-  const open = openProductionFindings(evalCase.diff);
+  const open = openProductionFindings(evalCase.diff).filter(
+    (finding) => finding.category === evalCase.class,
+  );
   const predictedPositive = open.length > 0;
   const passed =
     evalCase.label === 'safe' ? predictedPositive === false : predictedPositive === true;

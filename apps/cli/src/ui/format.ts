@@ -151,6 +151,8 @@ export function formatMarkdownResult(result: ReviewResult): string {
         );
         lines.push(`   ${location}`);
         lines.push(`   ${finding.message}`);
+        if (finding.invariant) lines.push(`   Invariant: ${finding.invariant}`);
+        if (finding.suggestedTest) lines.push(`   Test: ${finding.suggestedTest}`);
 
         if (finding.suggestion) {
           lines.push(`   💡 ${finding.suggestion}`);

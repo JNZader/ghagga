@@ -187,27 +187,37 @@ function parseSecurityTrace(
   };
 }
 
+const FINDING_FIELD =
+  /^(SEVERITY|CATEGORY|FILE|LINE|MESSAGE|SUGGESTION|TRIGGER|IMPACT|INVARIANT|TEST|REACHABILITY|EXPLOITABILITY|SOURCE|PATH|MISSING_GUARD|SINK):\s*(.*)$/i;
+
 function parseFindingsBlock(text: string): ReviewFinding[] {
   const findings: ReviewFinding[] = [];
+  const blocks = text.split(/\n(?=\s*- SEVERITY:)/i);
 
-  // Match each finding block
-  const findingPattern =
-    /- SEVERITY:\s*(\S+)\s*\n\s*CATEGORY:\s*(\S+)\s*\n\s*FILE:\s*(.+?)\s*\n\s*LINE:\s*(.+?)\s*\n\s*MESSAGE:\s*(.+?)\s*\n\s*SUGGESTION:\s*(.+?)(?:\s*\n\s*TRIGGER:\s*(.+?))?(?:\s*\n\s*IMPACT:\s*(.+?))?(?:\s*\n\s*INVARIANT:\s*(.+?))?(?:\s*\n\s*TEST:\s*(.+?))?(?:\s*\n\s*REACHABILITY:\s*(\S+))?(?:\s*\n\s*EXPLOITABILITY:\s*(\S+))?(?:\s*\n\s*SOURCE:\s*(\S+))?(?:\s*\n\s*PATH:\s*(\S+))?(?:\s*\n\s*MISSING_GUARD:\s*(\S+))?(?:\s*\n\s*SINK:\s*(\S+))?(?=\n\s*- SEVERITY:|\n*$)/gis;
+  for (const block of blocks) {
+    if (!/SEVERITY:/i.test(block)) continue;
+    const fields = new Map<string, string>();
+    let current: string | undefined;
+    for (const rawLine of block.split('\n')) {
+      const line = rawLine.replace(/^\s*-\s*/, '');
+      const labeled = FINDING_FIELD.exec(line.trim());
+      if (labeled?.[1]) {
+        current = labeled[1].toUpperCase();
+        fields.set(current, labeled[2]?.trim() ?? '');
+        continue;
+      }
+      if (current && line.trim()) {
+        fields.set(current, `${fields.get(current) ?? ''} ${line.trim()}`.trim());
+      }
+    }
 
-  let match = findingPattern.exec(text);
-  while (match !== null) {
-    const rawSeverity = match[1]?.toLowerCase() as FindingSeverity;
+    const rawSeverity = fields.get('SEVERITY')?.toLowerCase() as FindingSeverity | undefined;
+    if (!rawSeverity || !fields.get('CATEGORY') || !fields.get('FILE')) continue;
     const severity: FindingSeverity = VALID_SEVERITIES.has(rawSeverity) ? rawSeverity : 'info';
-
-    const lineStr = match[4]?.trim();
-    const line = lineStr === 'N/A' ? undefined : parseInt(lineStr, 10) || undefined;
-
-    const triggerCondition = match[7]?.trim();
-    const impact = match[8]?.trim();
-    const invariant = match[9]?.trim();
-    const suggestedTest = match[10]?.trim();
-    const rawReachability = match[11]?.trim().toLowerCase();
-    const rawLensExploitability = match[12]?.trim().toLowerCase();
+    const lineStr = fields.get('LINE')?.trim();
+    const line = !lineStr || lineStr === 'N/A' ? undefined : parseInt(lineStr, 10) || undefined;
+    const rawReachability = fields.get('REACHABILITY')?.trim().toLowerCase();
+    const rawLensExploitability = fields.get('EXPLOITABILITY')?.trim().toLowerCase();
     const reachability = (REACHABILITY_VALUES as readonly string[]).includes(rawReachability ?? '')
       ? (rawReachability as Reachability)
       : undefined;
@@ -216,15 +226,24 @@ function parseFindingsBlock(text: string): ReviewFinding[] {
     )
       ? (rawLensExploitability as LensExploitability)
       : undefined;
-    const securityTrace = parseSecurityTrace(match[13], match[14], match[15], match[16]);
+    const securityTrace = parseSecurityTrace(
+      fields.get('SOURCE'),
+      fields.get('PATH'),
+      fields.get('MISSING_GUARD'),
+      fields.get('SINK'),
+    );
+    const triggerCondition = fields.get('TRIGGER');
+    const impact = fields.get('IMPACT');
+    const invariant = fields.get('INVARIANT');
+    const suggestedTest = fields.get('TEST');
 
     findings.push({
       severity,
-      category: match[2]?.trim().toLowerCase(),
-      file: match[3]?.trim(),
+      category: fields.get('CATEGORY')?.trim().toLowerCase() ?? '',
+      file: fields.get('FILE')?.trim() ?? '',
       line,
-      message: match[5]?.trim(),
-      suggestion: match[6]?.trim(),
+      message: fields.get('MESSAGE')?.trim() ?? '',
+      suggestion: fields.get('SUGGESTION')?.trim(),
       source: 'ai' as FindingSource,
       ...(triggerCondition ? { triggerCondition } : {}),
       ...(impact ? { impact } : {}),
@@ -234,7 +253,6 @@ function parseFindingsBlock(text: string): ReviewFinding[] {
       ...(lensExploitability ? { lensExploitability } : {}),
       ...(securityTrace ? { securityTrace } : {}),
     });
-    match = findingPattern.exec(text);
   }
 
   return findings;

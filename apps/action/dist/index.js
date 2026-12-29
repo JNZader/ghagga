@@ -3008,9 +3008,9 @@ var require_dispatcher_base = __commonJS({
       }
       close(callback) {
         if (callback === void 0) {
-          return new Promise((resolve4, reject) => {
+          return new Promise((resolve5, reject) => {
             this.close((err2, data) => {
-              return err2 ? reject(err2) : resolve4(data);
+              return err2 ? reject(err2) : resolve5(data);
             });
           });
         }
@@ -3048,9 +3048,9 @@ var require_dispatcher_base = __commonJS({
           err2 = null;
         }
         if (callback === void 0) {
-          return new Promise((resolve4, reject) => {
+          return new Promise((resolve5, reject) => {
             this.destroy(err2, (err3, data) => {
-              return err3 ? reject(err3) : resolve4(data);
+              return err3 ? reject(err3) : resolve5(data);
             });
           });
         }
@@ -6556,8 +6556,8 @@ var require_promise = __commonJS({
     function createDeferredPromise() {
       let res;
       let rej;
-      const promise2 = new Promise((resolve4, reject) => {
-        res = resolve4;
+      const promise2 = new Promise((resolve5, reject) => {
+        res = resolve5;
         rej = reject;
       });
       return { promise: promise2, resolve: res, reject: rej };
@@ -7966,12 +7966,12 @@ upgrade: ${upgrade}\r
           cb();
         }
       }
-      const waitForDrain = () => new Promise((resolve4, reject) => {
+      const waitForDrain = () => new Promise((resolve5, reject) => {
         assert5(callback === null);
         if (socket[kError]) {
           reject(socket[kError]);
         } else {
-          callback = resolve4;
+          callback = resolve5;
         }
       });
       socket.on("close", onDrain).on("drain", onDrain);
@@ -8855,12 +8855,12 @@ var require_client_h2 = __commonJS({
           cb();
         }
       }
-      const waitForDrain = () => new Promise((resolve4, reject) => {
+      const waitForDrain = () => new Promise((resolve5, reject) => {
         assert5(callback === null);
         if (socket[kError]) {
           reject(socket[kError]);
         } else {
-          callback = resolve4;
+          callback = resolve5;
         }
       });
       h2stream.on("close", onDrain).on("drain", onDrain);
@@ -9177,16 +9177,16 @@ var require_client = __commonJS({
         return this[kNeedDrain] < 2;
       }
       [kClose]() {
-        return new Promise((resolve4) => {
+        return new Promise((resolve5) => {
           if (this[kSize]) {
-            this[kClosedResolve] = resolve4;
+            this[kClosedResolve] = resolve5;
           } else {
-            resolve4(null);
+            resolve5(null);
           }
         });
       }
       [kDestroy](err2) {
-        return new Promise((resolve4) => {
+        return new Promise((resolve5) => {
           const requests = this[kQueue].splice(this[kPendingIdx]);
           for (let i3 = 0; i3 < requests.length; i3++) {
             const request2 = requests[i3];
@@ -9199,7 +9199,7 @@ var require_client = __commonJS({
               this[kClosedResolve]();
               this[kClosedResolve] = null;
             }
-            resolve4(null);
+            resolve5(null);
           };
           if (this[kHTTPContext]) {
             this[kHTTPContext].destroy(err2, callback);
@@ -9606,8 +9606,8 @@ var require_pool_base = __commonJS({
           }
           return Promise.all(closeAll);
         } else {
-          return new Promise((resolve4) => {
-            this[kClosedResolve] = resolve4;
+          return new Promise((resolve5) => {
+            this[kClosedResolve] = resolve5;
           });
         }
       }
@@ -10729,7 +10729,7 @@ var require_socks5_proxy_agent = __commonJS({
         const proxyHost = this[kProxyUrl].hostname;
         const proxyPort = parseInt(this[kProxyUrl].port) || 1080;
         debug2("creating SOCKS5 connection to", proxyHost, proxyPort);
-        const socket = await new Promise((resolve4, reject) => {
+        const socket = await new Promise((resolve5, reject) => {
           this[kConnector]({
             hostname: proxyHost,
             host: proxyHost,
@@ -10739,7 +10739,7 @@ var require_socks5_proxy_agent = __commonJS({
             if (err2) {
               reject(err2);
             } else {
-              resolve4(socket2);
+              resolve5(socket2);
             }
           });
         });
@@ -10749,14 +10749,14 @@ var require_socks5_proxy_agent = __commonJS({
           socket.destroy();
         });
         await socks5Client.handshake();
-        await new Promise((resolve4, reject) => {
+        await new Promise((resolve5, reject) => {
           const timeout = setTimeout(() => {
             reject(new Error("SOCKS5 authentication timeout"));
           }, 5e3);
           const onAuthenticated = () => {
             clearTimeout(timeout);
             socks5Client.removeListener("error", onError);
-            resolve4();
+            resolve5();
           };
           const onError = (err2) => {
             clearTimeout(timeout);
@@ -10765,14 +10765,14 @@ var require_socks5_proxy_agent = __commonJS({
           };
           if (socks5Client.state === STATES.AUTHENTICATED) {
             clearTimeout(timeout);
-            resolve4();
+            resolve5();
           } else {
             socks5Client.once("authenticated", onAuthenticated);
             socks5Client.once("error", onError);
           }
         });
         await socks5Client.connect(targetHost, targetPort);
-        await new Promise((resolve4, reject) => {
+        await new Promise((resolve5, reject) => {
           const timeout = setTimeout(() => {
             reject(new Error("SOCKS5 connection timeout"));
           }, 5e3);
@@ -10780,7 +10780,7 @@ var require_socks5_proxy_agent = __commonJS({
             debug2("SOCKS5 tunnel established to", targetHost, targetPort, "via", info3);
             clearTimeout(timeout);
             socks5Client.removeListener("error", onError);
-            resolve4();
+            resolve5();
           };
           const onError = (err2) => {
             clearTimeout(timeout);
@@ -10823,8 +10823,8 @@ var require_socks5_proxy_agent = __commonJS({
                       socket,
                       servername: this[kRequestTls]?.servername || targetHost
                     });
-                    await new Promise((resolve4, reject) => {
-                      finalSocket.once("secureConnect", resolve4);
+                    await new Promise((resolve5, reject) => {
+                      finalSocket.once("secureConnect", resolve5);
                       finalSocket.once("error", reject);
                     });
                   }
@@ -11957,7 +11957,7 @@ var require_readable = __commonJS({
         if (this._readableState.closeEmitted) {
           return Promise.resolve(null);
         }
-        return new Promise((resolve4, reject) => {
+        return new Promise((resolve5, reject) => {
           if (this[kContentLength] && this[kContentLength] > limit || this[kBytesRead] > limit) {
             this.destroy(new AbortError3());
           }
@@ -11971,11 +11971,11 @@ var require_readable = __commonJS({
               if (signal.aborted) {
                 reject(signal.reason ?? new AbortError3());
               } else {
-                resolve4(null);
+                resolve5(null);
               }
             });
           } else {
-            this.on("close", resolve4);
+            this.on("close", resolve5);
           }
           this.on("error", noop4).on("data", () => {
             if (this[kBytesRead] > limit) {
@@ -12003,7 +12003,7 @@ var require_readable = __commonJS({
     }
     function consume(stream2, type) {
       assert5(!stream2[kConsume]);
-      return new Promise((resolve4, reject) => {
+      return new Promise((resolve5, reject) => {
         if (isUnusable(stream2)) {
           const rState = stream2._readableState;
           if (rState.destroyed && rState.closeEmitted === false) {
@@ -12018,7 +12018,7 @@ var require_readable = __commonJS({
             stream2[kConsume] = {
               type,
               stream: stream2,
-              resolve: resolve4,
+              resolve: resolve5,
               reject,
               length: 0,
               body: []
@@ -12092,18 +12092,18 @@ var require_readable = __commonJS({
       return buffer3;
     }
     function consumeEnd(consume2, encoding) {
-      const { type, body: body3, resolve: resolve4, stream: stream2, length } = consume2;
+      const { type, body: body3, resolve: resolve5, stream: stream2, length } = consume2;
       try {
         if (type === "text") {
-          resolve4(chunksDecode(body3, length, encoding));
+          resolve5(chunksDecode(body3, length, encoding));
         } else if (type === "json") {
-          resolve4(JSON.parse(chunksDecode(body3, length, encoding)));
+          resolve5(JSON.parse(chunksDecode(body3, length, encoding)));
         } else if (type === "arrayBuffer") {
-          resolve4(chunksConcat(body3, length).buffer);
+          resolve5(chunksConcat(body3, length).buffer);
         } else if (type === "blob") {
-          resolve4(new Blob(body3, { type: stream2[kContentType] }));
+          resolve5(new Blob(body3, { type: stream2[kContentType] }));
         } else if (type === "bytes") {
-          resolve4(chunksConcat(body3, length));
+          resolve5(chunksConcat(body3, length));
         }
         consumeFinish(consume2);
       } catch (err2) {
@@ -12293,9 +12293,9 @@ var require_api_request = __commonJS({
     };
     function request2(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve4, reject) => {
+        return new Promise((resolve5, reject) => {
           request2.call(this, opts, (err2, data) => {
-            return err2 ? reject(err2) : resolve4(data);
+            return err2 ? reject(err2) : resolve5(data);
           });
         });
       }
@@ -12507,9 +12507,9 @@ var require_api_stream = __commonJS({
     };
     function stream2(opts, factory, callback) {
       if (callback === void 0) {
-        return new Promise((resolve4, reject) => {
+        return new Promise((resolve5, reject) => {
           stream2.call(this, opts, factory, (err2, data) => {
-            return err2 ? reject(err2) : resolve4(data);
+            return err2 ? reject(err2) : resolve5(data);
           });
         });
       }
@@ -12797,9 +12797,9 @@ var require_api_upgrade = __commonJS({
     };
     function upgrade(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve4, reject) => {
+        return new Promise((resolve5, reject) => {
           upgrade.call(this, opts, (err2, data) => {
-            return err2 ? reject(err2) : resolve4(data);
+            return err2 ? reject(err2) : resolve5(data);
           });
         });
       }
@@ -12892,9 +12892,9 @@ var require_api_connect = __commonJS({
     };
     function connect(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve4, reject) => {
+        return new Promise((resolve5, reject) => {
           connect.call(this, opts, (err2, data) => {
-            return err2 ? reject(err2) : resolve4(data);
+            return err2 ? reject(err2) : resolve5(data);
           });
         });
       }
@@ -14168,7 +14168,7 @@ var require_snapshot_recorder = __commonJS({
   "../../node_modules/.pnpm/undici@7.30.1/node_modules/undici/lib/mock/snapshot-recorder.js"(exports2, module2) {
     "use strict";
     var { writeFile: writeFile2, readFile, mkdir: mkdir2 } = __require("node:fs/promises");
-    var { dirname: dirname10, resolve: resolve4 } = __require("node:path");
+    var { dirname: dirname10, resolve: resolve5 } = __require("node:path");
     var { setTimeout: setTimeout3, clearTimeout: clearTimeout2 } = __require("node:timers");
     var { InvalidArgumentError: InvalidArgumentError3, UndiciError } = require_errors();
     var { hashId, isUrlExcludedFactory, normalizeHeaders: normalizeHeaders2, createHeaderFilters } = require_snapshot_utils();
@@ -14369,7 +14369,7 @@ var require_snapshot_recorder = __commonJS({
           throw new InvalidArgumentError3("Snapshot path is required");
         }
         try {
-          const data = await readFile(resolve4(path11), "utf8");
+          const data = await readFile(resolve5(path11), "utf8");
           const parsed = JSON.parse(data);
           if (Array.isArray(parsed)) {
             this.#snapshots.clear();
@@ -14398,7 +14398,7 @@ var require_snapshot_recorder = __commonJS({
         if (!path11) {
           throw new InvalidArgumentError3("Snapshot path is required");
         }
-        const resolvedPath = resolve4(path11);
+        const resolvedPath = resolve5(path11);
         await mkdir2(dirname10(resolvedPath), { recursive: true });
         const data = Array.from(this.#snapshots.entries()).map(([hash2, snapshot2]) => ({
           hash: hash2,
@@ -22048,7 +22048,7 @@ var require_fetch = __commonJS({
         const agent = fetchParams.controller.dispatcher;
         const path11 = url4.pathname + url4.search;
         const hasTrailingQuestionMark = url4.search.length === 0 && url4.href[url4.href.length - url4.hash.length - 1] === "?";
-        return new Promise((resolve4, reject) => agent.dispatch(
+        return new Promise((resolve5, reject) => agent.dispatch(
           {
             path: hasTrailingQuestionMark ? `${path11}?` : path11,
             origin: url4.origin,
@@ -22136,7 +22136,7 @@ var require_fetch = __commonJS({
               }
               this.body = new Readable5({ read: resume });
               const onError = this.onError.bind(this);
-              resolve4({
+              resolve5({
                 status,
                 statusText,
                 headersList,
@@ -22189,7 +22189,7 @@ var require_fetch = __commonJS({
                   headersList.append(headerName, String(value), true);
                 }
               }
-              resolve4({
+              resolve5({
                 status,
                 statusText: STATUS_CODES[status],
                 headersList,
@@ -22213,7 +22213,7 @@ var require_fetch = __commonJS({
                   headersList.append(nameStr, value.toString("latin1"), true);
                 }
               }
-              resolve4({
+              resolve5({
                 status,
                 statusText: STATUS_CODES[status],
                 headersList,
@@ -29469,8 +29469,8 @@ var require_helpers = __commonJS({
     function req(url4, opts = {}) {
       const href = typeof url4 === "string" ? url4 : url4.href;
       const req2 = (href.startsWith("https:") ? https4 : http4).request(url4, opts);
-      const promise2 = new Promise((resolve4, reject) => {
-        req2.once("response", resolve4).once("error", reject).end();
+      const promise2 = new Promise((resolve5, reject) => {
+        req2.once("response", resolve5).once("error", reject).end();
       });
       req2.then = promise2.then.bind(promise2);
       return req2;
@@ -29647,7 +29647,7 @@ var require_parse_proxy_response = __commonJS({
     var debug_1 = __importDefault(require_src());
     var debug2 = (0, debug_1.default)("https-proxy-agent:parse-proxy-response");
     function parseProxyResponse(socket) {
-      return new Promise((resolve4, reject) => {
+      return new Promise((resolve5, reject) => {
         let buffersLength = 0;
         const buffers = [];
         function read() {
@@ -29713,7 +29713,7 @@ var require_parse_proxy_response = __commonJS({
           }
           debug2("got proxy server response: %o %o", firstLine, headers);
           cleanup();
-          resolve4({
+          resolve5({
             connect: {
               statusCode,
               statusText,
@@ -33373,8 +33373,8 @@ var require_deferred = __commonJS({
        */
       constructor(preventUnhandledRejectionWarning = true) {
         this._state = DeferredState.PENDING;
-        this._promise = new Promise((resolve4, reject) => {
-          this._resolve = resolve4;
+        this._promise = new Promise((resolve5, reject) => {
+          this._resolve = resolve5;
           this._reject = reject;
         });
         if (preventUnhandledRejectionWarning) {
@@ -33589,11 +33589,11 @@ var require_unary_call = __commonJS({
     "use strict";
     var __awaiter19 = exports2 && exports2.__awaiter || function(thisArg, _arguments, P2, generator) {
       function adopt(value) {
-        return value instanceof P2 ? value : new P2(function(resolve4) {
-          resolve4(value);
+        return value instanceof P2 ? value : new P2(function(resolve5) {
+          resolve5(value);
         });
       }
-      return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+      return new (P2 || (P2 = Promise))(function(resolve5, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -33609,7 +33609,7 @@ var require_unary_call = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -33658,11 +33658,11 @@ var require_server_streaming_call = __commonJS({
     "use strict";
     var __awaiter19 = exports2 && exports2.__awaiter || function(thisArg, _arguments, P2, generator) {
       function adopt(value) {
-        return value instanceof P2 ? value : new P2(function(resolve4) {
-          resolve4(value);
+        return value instanceof P2 ? value : new P2(function(resolve5) {
+          resolve5(value);
         });
       }
-      return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+      return new (P2 || (P2 = Promise))(function(resolve5, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -33678,7 +33678,7 @@ var require_server_streaming_call = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -33728,11 +33728,11 @@ var require_client_streaming_call = __commonJS({
     "use strict";
     var __awaiter19 = exports2 && exports2.__awaiter || function(thisArg, _arguments, P2, generator) {
       function adopt(value) {
-        return value instanceof P2 ? value : new P2(function(resolve4) {
-          resolve4(value);
+        return value instanceof P2 ? value : new P2(function(resolve5) {
+          resolve5(value);
         });
       }
-      return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+      return new (P2 || (P2 = Promise))(function(resolve5, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -33748,7 +33748,7 @@ var require_client_streaming_call = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -33797,11 +33797,11 @@ var require_duplex_streaming_call = __commonJS({
     "use strict";
     var __awaiter19 = exports2 && exports2.__awaiter || function(thisArg, _arguments, P2, generator) {
       function adopt(value) {
-        return value instanceof P2 ? value : new P2(function(resolve4) {
-          resolve4(value);
+        return value instanceof P2 ? value : new P2(function(resolve5) {
+          resolve5(value);
         });
       }
-      return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+      return new (P2 || (P2 = Promise))(function(resolve5, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -33817,7 +33817,7 @@ var require_duplex_streaming_call = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -33865,11 +33865,11 @@ var require_test_transport = __commonJS({
     "use strict";
     var __awaiter19 = exports2 && exports2.__awaiter || function(thisArg, _arguments, P2, generator) {
       function adopt(value) {
-        return value instanceof P2 ? value : new P2(function(resolve4) {
-          resolve4(value);
+        return value instanceof P2 ? value : new P2(function(resolve5) {
+          resolve5(value);
         });
       }
-      return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+      return new (P2 || (P2 = Promise))(function(resolve5, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -33885,7 +33885,7 @@ var require_test_transport = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -34082,11 +34082,11 @@ var require_test_transport = __commonJS({
       responseTrailer: "test"
     };
     function delay5(ms, abort2) {
-      return (v2) => new Promise((resolve4, reject) => {
+      return (v2) => new Promise((resolve5, reject) => {
         if (abort2 === null || abort2 === void 0 ? void 0 : abort2.aborted) {
           reject(new rpc_error_1.RpcError("user cancel", "CANCELLED"));
         } else {
-          const id = setTimeout(() => resolve4(v2), ms);
+          const id = setTimeout(() => resolve5(v2), ms);
           if (abort2) {
             abort2.addEventListener("abort", (ev) => {
               clearTimeout(id);
@@ -34465,11 +34465,11 @@ var require_lib = __commonJS({
     })();
     var __awaiter19 = exports2 && exports2.__awaiter || function(thisArg, _arguments, P2, generator) {
       function adopt(value) {
-        return value instanceof P2 ? value : new P2(function(resolve4) {
-          resolve4(value);
+        return value instanceof P2 ? value : new P2(function(resolve5) {
+          resolve5(value);
         });
       }
-      return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+      return new (P2 || (P2 = Promise))(function(resolve5, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -34485,7 +34485,7 @@ var require_lib = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -34572,26 +34572,26 @@ var require_lib = __commonJS({
       }
       readBody() {
         return __awaiter19(this, void 0, void 0, function* () {
-          return new Promise((resolve4) => __awaiter19(this, void 0, void 0, function* () {
+          return new Promise((resolve5) => __awaiter19(this, void 0, void 0, function* () {
             let output2 = Buffer.alloc(0);
             this.message.on("data", (chunk) => {
               output2 = Buffer.concat([output2, chunk]);
             });
             this.message.on("end", () => {
-              resolve4(output2.toString());
+              resolve5(output2.toString());
             });
           }));
         });
       }
       readBodyBuffer() {
         return __awaiter19(this, void 0, void 0, function* () {
-          return new Promise((resolve4) => __awaiter19(this, void 0, void 0, function* () {
+          return new Promise((resolve5) => __awaiter19(this, void 0, void 0, function* () {
             const chunks = [];
             this.message.on("data", (chunk) => {
               chunks.push(chunk);
             });
             this.message.on("end", () => {
-              resolve4(Buffer.concat(chunks));
+              resolve5(Buffer.concat(chunks));
             });
           }));
         });
@@ -34799,14 +34799,14 @@ var require_lib = __commonJS({
        */
       requestRaw(info3, data) {
         return __awaiter19(this, void 0, void 0, function* () {
-          return new Promise((resolve4, reject) => {
+          return new Promise((resolve5, reject) => {
             function callbackForResult(err2, res) {
               if (err2) {
                 reject(err2);
               } else if (!res) {
                 reject(new Error("Unknown error"));
               } else {
-                resolve4(res);
+                resolve5(res);
               }
             }
             this.requestRawWithCallback(info3, data, callbackForResult);
@@ -35050,12 +35050,12 @@ var require_lib = __commonJS({
         return __awaiter19(this, void 0, void 0, function* () {
           retryNumber = Math.min(ExponentialBackoffCeiling2, retryNumber);
           const ms = ExponentialBackoffTimeSlice2 * Math.pow(2, retryNumber);
-          return new Promise((resolve4) => setTimeout(() => resolve4(), ms));
+          return new Promise((resolve5) => setTimeout(() => resolve5(), ms));
         });
       }
       _processResponse(res, options) {
         return __awaiter19(this, void 0, void 0, function* () {
-          return new Promise((resolve4, reject) => __awaiter19(this, void 0, void 0, function* () {
+          return new Promise((resolve5, reject) => __awaiter19(this, void 0, void 0, function* () {
             const statusCode = res.message.statusCode || 0;
             const response = {
               statusCode,
@@ -35063,7 +35063,7 @@ var require_lib = __commonJS({
               headers: {}
             };
             if (statusCode === HttpCodes2.NotFound) {
-              resolve4(response);
+              resolve5(response);
             }
             function dateTimeDeserializer(key, value) {
               if (typeof value === "string") {
@@ -35102,7 +35102,7 @@ var require_lib = __commonJS({
               err2.result = response.result;
               reject(err2);
             } else {
-              resolve4(response);
+              resolve5(response);
             }
           }));
         });
@@ -35779,12 +35779,12 @@ var require_isexe = __commonJS({
         if (typeof Promise !== "function") {
           throw new TypeError("callback not provided");
         }
-        return new Promise(function(resolve4, reject) {
+        return new Promise(function(resolve5, reject) {
           isexe(path11, options || {}, function(er2, is) {
             if (er2) {
               reject(er2);
             } else {
-              resolve4(is);
+              resolve5(is);
             }
           });
         });
@@ -35850,27 +35850,27 @@ var require_which = __commonJS({
         opt = {};
       const { pathEnv, pathExt, pathExtExe } = getPathInfo(cmd, opt);
       const found = [];
-      const step = (i3) => new Promise((resolve4, reject) => {
+      const step = (i3) => new Promise((resolve5, reject) => {
         if (i3 === pathEnv.length)
-          return opt.all && found.length ? resolve4(found) : reject(getNotFoundError(cmd));
+          return opt.all && found.length ? resolve5(found) : reject(getNotFoundError(cmd));
         const ppRaw = pathEnv[i3];
         const pathPart = /^".*"$/.test(ppRaw) ? ppRaw.slice(1, -1) : ppRaw;
         const pCmd = path11.join(pathPart, cmd);
         const p2 = !pathPart && /^\.[\\\/]/.test(cmd) ? cmd.slice(0, 2) + pCmd : pCmd;
-        resolve4(subStep(p2, i3, 0));
+        resolve5(subStep(p2, i3, 0));
       });
-      const subStep = (p2, i3, ii2) => new Promise((resolve4, reject) => {
+      const subStep = (p2, i3, ii2) => new Promise((resolve5, reject) => {
         if (ii2 === pathExt.length)
-          return resolve4(step(i3 + 1));
+          return resolve5(step(i3 + 1));
         const ext = pathExt[ii2];
         isexe(p2 + ext, { pathExt: pathExtExe }, (er2, is) => {
           if (!er2 && is) {
             if (opt.all)
               found.push(p2 + ext);
             else
-              return resolve4(p2 + ext);
+              return resolve5(p2 + ext);
           }
-          return resolve4(subStep(p2, i3, ii2 + 1));
+          return resolve5(subStep(p2, i3, ii2 + 1));
         });
       });
       return cb ? step(0).then((res) => cb(null, res), cb) : step(0);
@@ -37118,7 +37118,7 @@ var require_kill = __commonJS({
         return spawnedPromise;
       }
       let timeoutId;
-      const timeoutPromise = new Promise((resolve4, reject) => {
+      const timeoutPromise = new Promise((resolve5, reject) => {
         timeoutId = setTimeout(() => {
           timeoutKill(spawned, killSignal, reject);
         }, timeout);
@@ -37237,7 +37237,7 @@ var require_get_stream = __commonJS({
       };
       const { maxBuffer } = options;
       const stream3 = bufferStream(options);
-      await new Promise((resolve4, reject) => {
+      await new Promise((resolve5, reject) => {
         const rejectPromise = (error63) => {
           if (error63 && stream3.getBufferedLength() <= BufferConstants.MAX_LENGTH) {
             error63.bufferedData = stream3.getBufferedValue();
@@ -37247,7 +37247,7 @@ var require_get_stream = __commonJS({
         (async () => {
           try {
             await streamPipelinePromisified(inputStream, stream3);
-            resolve4();
+            resolve5();
           } catch (error63) {
             rejectPromise(error63);
           }
@@ -37404,9 +37404,9 @@ var require_promise2 = __commonJS({
       return spawned;
     };
     var getSpawnedPromise = (spawned) => {
-      return new Promise((resolve4, reject) => {
+      return new Promise((resolve5, reject) => {
         spawned.on("exit", (exitCode, signal) => {
-          resolve4({ exitCode, signal });
+          resolve5({ exitCode, signal });
         });
         spawned.on("error", (error63) => {
           reject(error63);
@@ -37737,9 +37737,9 @@ var require_envpath = __commonJS({
       splitPath: () => splitPath
     });
     module2.exports = __toCommonJS(envpath_exports);
-    var import_node_path11 = __toESM2(__require("node:path"));
+    var import_node_path12 = __toESM2(__require("node:path"));
     function prependPathEntries(pathValue, directories) {
-      const pathParts = pathValue.split(import_node_path11.default.delimiter).filter(Boolean);
+      const pathParts = pathValue.split(import_node_path12.default.delimiter).filter(Boolean);
       const prepended = [];
       for (const directory of directories) {
         if (!pathParts.includes(directory) && !prepended.includes(directory)) {
@@ -37749,10 +37749,10 @@ var require_envpath = __commonJS({
       if (prepended.length === 0) {
         return pathValue;
       }
-      return pathValue === "" || pathValue === import_node_path11.default.delimiter ? `${prepended.join(import_node_path11.default.delimiter)}${pathValue}` : [...prepended, pathValue].join(import_node_path11.default.delimiter);
+      return pathValue === "" || pathValue === import_node_path12.default.delimiter ? `${prepended.join(import_node_path12.default.delimiter)}${pathValue}` : [...prepended, pathValue].join(import_node_path12.default.delimiter);
     }
     function splitPath(pathValue) {
-      return pathValue.split(import_node_path11.default.delimiter).filter(Boolean);
+      return pathValue.split(import_node_path12.default.delimiter).filter(Boolean);
     }
     function getEnvPath(env = process.env) {
       if (process.platform !== "win32") {
@@ -37867,7 +37867,7 @@ var require_fsutils = __commonJS({
     });
     module2.exports = __toCommonJS(fsutils_exports);
     var import_promises2 = __require("node:fs/promises");
-    var import_node_path11 = __toESM2(__require("node:path"));
+    var import_node_path12 = __toESM2(__require("node:path"));
     var import_errutils = require_errutils();
     async function getCanonicalPath(filePath) {
       try {
@@ -37878,14 +37878,14 @@ var require_fsutils = __commonJS({
     }
     function getDirectoriesBetween(parent, child2) {
       const directories = [];
-      let current = import_node_path11.default.resolve(child2);
-      const resolvedParent = import_node_path11.default.resolve(parent);
+      let current = import_node_path12.default.resolve(child2);
+      const resolvedParent = import_node_path12.default.resolve(parent);
       while (true) {
         directories.push(current);
         if (current === resolvedParent) {
           return directories.reverse();
         }
-        const next = import_node_path11.default.dirname(current);
+        const next = import_node_path12.default.dirname(current);
         if (next === current) {
           return [];
         }
@@ -37903,18 +37903,18 @@ var require_fsutils = __commonJS({
       }
     }
     function isNodeScript(filePath) {
-      return [".js", ".cjs", ".mjs"].includes(import_node_path11.default.extname(filePath));
+      return [".js", ".cjs", ".mjs"].includes(import_node_path12.default.extname(filePath));
     }
     function isSubpath(parent, child2) {
-      const relativePath = import_node_path11.default.relative(parent, child2);
-      return relativePath === "" || relativePath !== "" && !relativePath.startsWith("..") && !import_node_path11.default.isAbsolute(relativePath);
+      const relativePath = import_node_path12.default.relative(parent, child2);
+      return relativePath === "" || relativePath !== "" && !relativePath.startsWith("..") && !import_node_path12.default.isAbsolute(relativePath);
     }
     function getCommandBase(command) {
-      const extension = import_node_path11.default.extname(command).toLowerCase();
+      const extension = import_node_path12.default.extname(command).toLowerCase();
       if (process.platform === "win32" && [".cmd", ".exe"].includes(extension)) {
-        return import_node_path11.default.basename(command, extension);
+        return import_node_path12.default.basename(command, extension);
       }
-      return import_node_path11.default.basename(command);
+      return import_node_path12.default.basename(command);
     }
   }
 });
@@ -37961,11 +37961,11 @@ var require_safety = __commonJS({
     });
     module2.exports = __toCommonJS(safety_exports);
     var import_promises2 = __require("node:fs/promises");
-    var import_node_path11 = __toESM2(__require("node:path"));
+    var import_node_path12 = __toESM2(__require("node:path"));
     var import_errutils = require_errutils();
     var import_fsutils = require_fsutils();
     async function getSkippedNodeModulesReason(nodeModulesDirectory, parentDirectories) {
-      const parentDirectory = import_node_path11.default.dirname(nodeModulesDirectory);
+      const parentDirectory = import_node_path12.default.dirname(nodeModulesDirectory);
       parentDirectories ??= [parentDirectory];
       for (const directory of parentDirectories) {
         let unsafeParentReason;
@@ -37993,7 +37993,7 @@ var require_safety = __commonJS({
         return unsafeNodeModulesReason;
       }
       return await getSkippedLocalBinDirectoryReason(
-        import_node_path11.default.join(nodeModulesDirectory, ".bin")
+        import_node_path12.default.join(nodeModulesDirectory, ".bin")
       );
     }
     async function getSkippedLocalBinDirectoryReason(localBinDirectory) {
@@ -38039,7 +38039,7 @@ var require_safety = __commonJS({
     async function getUnsafePackageFileReason(packageDirectory, filePath) {
       const directoriesToCheck = (0, import_fsutils.getDirectoriesBetween)(
         packageDirectory,
-        import_node_path11.default.dirname(filePath)
+        import_node_path12.default.dirname(filePath)
       );
       if (directoriesToCheck.length === 0) {
         return `${filePath} resolves outside package`;
@@ -38130,14 +38130,14 @@ var require_lookup = __commonJS({
     });
     module2.exports = __toCommonJS(lookup_exports);
     var import_promises2 = __require("node:fs/promises");
-    var import_node_path11 = __toESM2(__require("node:path"));
+    var import_node_path12 = __toESM2(__require("node:path"));
     var import_envpath = require_envpath();
     var import_errutils = require_errutils();
     var import_fsutils = require_fsutils();
     var import_safety = require_safety();
     var cliInvocationCache = /* @__PURE__ */ new Map();
     async function findVercelCli2(options = {}) {
-      const cwd = import_node_path11.default.resolve(options.cwd ?? process.cwd());
+      const cwd = import_node_path12.default.resolve(options.cwd ?? process.cwd());
       const pathValue = options.path ?? (0, import_envpath.getEnvPath)(process.env);
       const localBin = options.localBin !== false;
       const resolution = await resolveCachedCliInvocation(cwd, pathValue, localBin);
@@ -38248,8 +38248,8 @@ var require_lookup = __commonJS({
       return null;
     }
     function getPathCommandCandidate(directory, command, cwd) {
-      const candidateDirectory = import_node_path11.default.isAbsolute(directory) ? directory : import_node_path11.default.resolve(cwd, directory);
-      return import_node_path11.default.join(candidateDirectory, command);
+      const candidateDirectory = import_node_path12.default.isAbsolute(directory) ? directory : import_node_path12.default.resolve(cwd, directory);
+      return import_node_path12.default.join(candidateDirectory, command);
     }
     async function canAccessCommandCandidate(candidate, localBinSearch, diagnostics) {
       try {
@@ -38324,12 +38324,12 @@ var require_lookup = __commonJS({
       );
     }
     async function getLocalBinSearch(cwd) {
-      const searchRoot = await (0, import_fsutils.getCanonicalPath)(import_node_path11.default.resolve(cwd));
+      const searchRoot = await (0, import_fsutils.getCanonicalPath)(import_node_path12.default.resolve(cwd));
       const ancestorSearch = await getAncestorDirectorySearch(searchRoot);
       const skippedNodeModules = [];
       const directories = [];
       for (const directory of ancestorSearch.directories) {
-        const nodeModulesDirectory = import_node_path11.default.join(directory, "node_modules");
+        const nodeModulesDirectory = import_node_path12.default.join(directory, "node_modules");
         const parentDirectories = ancestorSearch.stopReason === "project-root-marker" ? (0, import_fsutils.getDirectoriesBetween)(ancestorSearch.stoppedAt, directory) : (0, import_fsutils.getDirectoriesBetween)(directory, searchRoot);
         const skippedReason = await (0, import_safety.getSkippedNodeModulesReason)(
           nodeModulesDirectory,
@@ -38342,7 +38342,7 @@ var require_lookup = __commonJS({
           });
           continue;
         }
-        directories.push(import_node_path11.default.join(nodeModulesDirectory, ".bin"));
+        directories.push(import_node_path12.default.join(nodeModulesDirectory, ".bin"));
       }
       return {
         directories,
@@ -38360,7 +38360,7 @@ var require_lookup = __commonJS({
       const entries = [];
       const skippedEntries = [];
       for (const entry of (0, import_envpath.splitPath)(pathValue)) {
-        const directory = import_node_path11.default.resolve(cwd, entry);
+        const directory = import_node_path12.default.resolve(cwd, entry);
         const canonicalDirectory = await (0, import_fsutils.getCanonicalPath)(directory);
         const reason = getSkippedPathEntryReason(
           entry,
@@ -38374,7 +38374,7 @@ var require_lookup = __commonJS({
           entries.push(entry);
         }
       }
-      return { pathValue: entries.join(import_node_path11.default.delimiter), skippedEntries };
+      return { pathValue: entries.join(import_node_path12.default.delimiter), skippedEntries };
     }
     function getSkippedPathEntryReason(entry, directory, canonicalDirectory, checkoutRoot) {
       if ((0, import_fsutils.isSubpath)(checkoutRoot, canonicalDirectory)) {
@@ -38383,17 +38383,17 @@ var require_lookup = __commonJS({
       if (isNodeModulesBin(directory) || isNodeModulesBin(canonicalDirectory)) {
         return "PATH entry is a node_modules/.bin directory";
       }
-      if (!import_node_path11.default.isAbsolute(entry)) {
+      if (!import_node_path12.default.isAbsolute(entry)) {
         return "PATH entry is relative";
       }
       return null;
     }
     function isNodeModulesBin(directory) {
-      return import_node_path11.default.basename(directory) === ".bin" && import_node_path11.default.basename(import_node_path11.default.dirname(directory)) === "node_modules";
+      return import_node_path12.default.basename(directory) === ".bin" && import_node_path12.default.basename(import_node_path12.default.dirname(directory)) === "node_modules";
     }
     async function getAncestorDirectorySearch(cwd) {
       const directories = [];
-      let current = import_node_path11.default.resolve(cwd);
+      let current = import_node_path12.default.resolve(cwd);
       while (true) {
         directories.push(current);
         const marker7 = await getProjectRootMarker(current);
@@ -38405,7 +38405,7 @@ var require_lookup = __commonJS({
             markerPath: marker7.path
           };
         }
-        const parent = import_node_path11.default.dirname(current);
+        const parent = import_node_path12.default.dirname(current);
         if (parent === current) {
           return {
             directories,
@@ -38417,7 +38417,7 @@ var require_lookup = __commonJS({
       }
     }
     async function getProjectRootMarker(directory) {
-      const gitPath = import_node_path11.default.join(directory, ".git");
+      const gitPath = import_node_path12.default.join(directory, ".git");
       try {
         await (0, import_promises2.stat)(gitPath);
         return { path: gitPath };
@@ -38426,12 +38426,12 @@ var require_lookup = __commonJS({
       return null;
     }
     async function getLocalBinDirectory(filePath, localBinDirectories) {
-      const resolvedFilePath = import_node_path11.default.resolve(filePath);
+      const resolvedFilePath = import_node_path12.default.resolve(filePath);
       let canonicalFilePath = resolvedFilePath;
       try {
-        canonicalFilePath = import_node_path11.default.join(
-          await (0, import_promises2.realpath)(import_node_path11.default.dirname(resolvedFilePath)),
-          import_node_path11.default.basename(resolvedFilePath)
+        canonicalFilePath = import_node_path12.default.join(
+          await (0, import_promises2.realpath)(import_node_path12.default.dirname(resolvedFilePath)),
+          import_node_path12.default.basename(resolvedFilePath)
         );
       } catch {
       }
@@ -38440,14 +38440,14 @@ var require_lookup = __commonJS({
           localBinDirectory = await (0, import_promises2.realpath)(localBinDirectory);
         } catch {
         }
-        if (canonicalFilePath.startsWith(`${localBinDirectory}${import_node_path11.default.sep}`)) {
+        if (canonicalFilePath.startsWith(`${localBinDirectory}${import_node_path12.default.sep}`)) {
           return localBinDirectory;
         }
       }
       return null;
     }
     async function getNodeModulesBinDirectory(filePath) {
-      const candidateDirectory = import_node_path11.default.resolve(import_node_path11.default.dirname(filePath));
+      const candidateDirectory = import_node_path12.default.resolve(import_node_path12.default.dirname(filePath));
       const directories = [candidateDirectory];
       try {
         const canonicalDirectory = await (0, import_promises2.realpath)(candidateDirectory);
@@ -38457,7 +38457,7 @@ var require_lookup = __commonJS({
       } catch {
       }
       for (const directory of directories) {
-        if (import_node_path11.default.basename(directory) === ".bin" && import_node_path11.default.basename(import_node_path11.default.dirname(directory)) === "node_modules") {
+        if (import_node_path12.default.basename(directory) === ".bin" && import_node_path12.default.basename(import_node_path12.default.dirname(directory)) === "node_modules") {
           return directory;
         }
       }
@@ -38475,7 +38475,7 @@ var require_lookup = __commonJS({
       if (!nodeModulesBinDirectory) {
         return null;
       }
-      const nodeModulesDirectory = import_node_path11.default.dirname(nodeModulesBinDirectory);
+      const nodeModulesDirectory = import_node_path12.default.dirname(nodeModulesBinDirectory);
       const skippedReason = await (0, import_safety.getSkippedNodeModulesReason)(nodeModulesDirectory);
       if (skippedReason) {
         return { reason: `local node_modules is ${skippedReason}` };
@@ -38484,8 +38484,8 @@ var require_lookup = __commonJS({
     }
     async function getLocalVercelPackageBin(command, localBinDirectory) {
       const commandBase = (0, import_fsutils.getCommandBase)(command);
-      const nodeModulesDirectory = import_node_path11.default.dirname(localBinDirectory);
-      if (commandBase !== "vercel" || import_node_path11.default.basename(nodeModulesDirectory) !== "node_modules") {
+      const nodeModulesDirectory = import_node_path12.default.dirname(localBinDirectory);
+      if (commandBase !== "vercel" || import_node_path12.default.basename(nodeModulesDirectory) !== "node_modules") {
         return { reason: "not a local vercel bin" };
       }
       try {
@@ -38508,7 +38508,7 @@ var require_lookup = __commonJS({
       }
     }
     async function getLocalVercelPackage(nodeModulesDirectory) {
-      const packageDirectory = import_node_path11.default.join(nodeModulesDirectory, "vercel");
+      const packageDirectory = import_node_path12.default.join(nodeModulesDirectory, "vercel");
       const realNodeModulesDirectory = await (0, import_promises2.realpath)(nodeModulesDirectory);
       const realPackageDirectory = await (0, import_promises2.realpath)(packageDirectory);
       if (!(0, import_fsutils.isSubpath)(realNodeModulesDirectory, realPackageDirectory)) {
@@ -38532,7 +38532,7 @@ var require_lookup = __commonJS({
       };
     }
     async function readLocalVercelPackageJson(realPackageDirectory) {
-      const packageJsonPath = import_node_path11.default.join(realPackageDirectory, "package.json");
+      const packageJsonPath = import_node_path12.default.join(realPackageDirectory, "package.json");
       const realPackageJsonPath = await (0, import_promises2.realpath)(packageJsonPath);
       if (!(0, import_fsutils.isSubpath)(realPackageDirectory, realPackageJsonPath)) {
         return { reason: "local vercel package.json resolves outside package" };
@@ -38562,7 +38562,7 @@ var require_lookup = __commonJS({
       if (!binTarget) {
         return { reason: "local vercel package does not declare bin.vercel" };
       }
-      const declaredBinPath = import_node_path11.default.resolve(realPackageDirectory, binTarget);
+      const declaredBinPath = import_node_path12.default.resolve(realPackageDirectory, binTarget);
       const realDeclaredBinPath = await (0, import_promises2.realpath)(declaredBinPath);
       if (!(0, import_fsutils.isSubpath)(realPackageDirectory, realDeclaredBinPath)) {
         return { reason: "local vercel package bin resolves outside package" };
@@ -38643,13 +38643,13 @@ var require_exec = __commonJS({
       execVercelCli: () => execVercelCli2
     });
     module2.exports = __toCommonJS(exec_exports2);
-    var import_node_path11 = __toESM2(__require("node:path"));
+    var import_node_path12 = __toESM2(__require("node:path"));
     var import_execa = __toESM2(require_execa());
     var import_envpath = require_envpath();
     var import_errors4 = require_errors2();
     var import_lookup = require_lookup();
     async function execVercelCli2(args2, options = {}) {
-      const cwd = import_node_path11.default.resolve(options.cwd ?? process.cwd());
+      const cwd = import_node_path12.default.resolve(options.cwd ?? process.cwd());
       await (0, import_errors4.assertValidCwd)(cwd);
       const env = mergeExecEnv(options.env);
       const pathValue = (0, import_envpath.getEnvPath)(env);
@@ -38725,7 +38725,7 @@ var require_exec = __commonJS({
       const localPath = await buildChildPathValue(cwd, (0, import_envpath.getEnvPath)(env), localBin);
       return (0, import_envpath.setEnvPath)(
         env,
-        (0, import_envpath.prependPathEntries)(localPath, [import_node_path11.default.dirname(process.execPath)])
+        (0, import_envpath.prependPathEntries)(localPath, [import_node_path12.default.dirname(process.execPath)])
       );
     }
     async function buildChildPathValue(cwd, pathValue = "", localBin = true) {
@@ -39172,8 +39172,8 @@ var require_cli_files = __commonJS({
       writeAuthConfig: () => writeAuthConfig
     });
     module2.exports = __toCommonJS(cli_files_exports);
-    var import_node_fs11 = __toESM2(__require("node:fs"));
-    var import_node_path11 = __toESM2(__require("node:path"));
+    var import_node_fs12 = __toESM2(__require("node:fs"));
+    var import_node_path12 = __toESM2(__require("node:path"));
     var cliConfigPaths = require_paths();
     var CRED_STORAGE_VALUES = [
       "auto",
@@ -39190,7 +39190,7 @@ var require_cli_files = __commonJS({
     }
     var BYTE_ORDER_MARK = String.fromCharCode(65279);
     function readJsonFile(filePath) {
-      const content = import_node_fs11.default.readFileSync(filePath, "utf8");
+      const content = import_node_fs12.default.readFileSync(filePath, "utf8");
       return JSON.parse(
         content.startsWith(BYTE_ORDER_MARK) ? content.slice(1) : content
       );
@@ -39226,21 +39226,21 @@ var require_cli_files = __commonJS({
         expiresAt: authConfig.expiresAt
       };
       const filePath = cliConfigPaths.getAuthConfigFilePath(configDir);
-      const tempFilePath = import_node_path11.default.join(
+      const tempFilePath = import_node_path12.default.join(
         configDir,
-        `.${import_node_path11.default.basename(filePath)}.${process.pid}.${Date.now()}.tmp`
+        `.${import_node_path12.default.basename(filePath)}.${process.pid}.${Date.now()}.tmp`
       );
-      import_node_fs11.default.mkdirSync(configDir, { recursive: true });
+      import_node_fs12.default.mkdirSync(configDir, { recursive: true });
       try {
-        import_node_fs11.default.writeFileSync(tempFilePath, `${JSON.stringify(content, null, 2)}
+        import_node_fs12.default.writeFileSync(tempFilePath, `${JSON.stringify(content, null, 2)}
 `, {
           encoding: "utf8",
           mode: 384
         });
-        import_node_fs11.default.renameSync(tempFilePath, filePath);
+        import_node_fs12.default.renameSync(tempFilePath, filePath);
       } catch (error63) {
         try {
-          import_node_fs11.default.rmSync(tempFilePath, { force: true });
+          import_node_fs12.default.rmSync(tempFilePath, { force: true });
         } catch {
         }
         throw error63;
@@ -40115,7 +40115,7 @@ var require_create_vercel_app_token_provider = __commonJS({
       }
     }
     function untilAborted(promise2, signal) {
-      return new Promise((resolve4, reject) => {
+      return new Promise((resolve5, reject) => {
         const onAbort = () => reject(signal.reason);
         if (signal.aborted) {
           onAbort();
@@ -40125,7 +40125,7 @@ var require_create_vercel_app_token_provider = __commonJS({
         promise2.then(
           (value) => {
             signal.removeEventListener("abort", onAbort);
-            resolve4(value);
+            resolve5(value);
           },
           (error63) => {
             signal.removeEventListener("abort", onAbort);
@@ -40135,12 +40135,12 @@ var require_create_vercel_app_token_provider = __commonJS({
       });
     }
     function waitAtMost(promise2, ms, fallback) {
-      return new Promise((resolve4, reject) => {
-        const timer = setTimeout(() => resolve4(fallback), ms);
+      return new Promise((resolve5, reject) => {
+        const timer = setTimeout(() => resolve5(fallback), ms);
         promise2.then(
           (value) => {
             clearTimeout(timer);
-            resolve4(value);
+            resolve5(value);
           },
           (error63) => {
             clearTimeout(timer);
@@ -42789,11 +42789,11 @@ var tunnel = __toESM(require_tunnel2(), 1);
 var import_undici = __toESM(require_undici(), 1);
 var __awaiter = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -42809,7 +42809,7 @@ var __awaiter = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -42882,26 +42882,26 @@ var HttpClientResponse = class {
   }
   readBody() {
     return __awaiter(this, void 0, void 0, function* () {
-      return new Promise((resolve4) => __awaiter(this, void 0, void 0, function* () {
+      return new Promise((resolve5) => __awaiter(this, void 0, void 0, function* () {
         let output2 = Buffer.alloc(0);
         this.message.on("data", (chunk) => {
           output2 = Buffer.concat([output2, chunk]);
         });
         this.message.on("end", () => {
-          resolve4(output2.toString());
+          resolve5(output2.toString());
         });
       }));
     });
   }
   readBodyBuffer() {
     return __awaiter(this, void 0, void 0, function* () {
-      return new Promise((resolve4) => __awaiter(this, void 0, void 0, function* () {
+      return new Promise((resolve5) => __awaiter(this, void 0, void 0, function* () {
         const chunks = [];
         this.message.on("data", (chunk) => {
           chunks.push(chunk);
         });
         this.message.on("end", () => {
-          resolve4(Buffer.concat(chunks));
+          resolve5(Buffer.concat(chunks));
         });
       }));
     });
@@ -43104,14 +43104,14 @@ var HttpClient = class {
    */
   requestRaw(info3, data) {
     return __awaiter(this, void 0, void 0, function* () {
-      return new Promise((resolve4, reject) => {
+      return new Promise((resolve5, reject) => {
         function callbackForResult(err2, res) {
           if (err2) {
             reject(err2);
           } else if (!res) {
             reject(new Error("Unknown error"));
           } else {
-            resolve4(res);
+            resolve5(res);
           }
         }
         this.requestRawWithCallback(info3, data, callbackForResult);
@@ -43355,12 +43355,12 @@ var HttpClient = class {
     return __awaiter(this, void 0, void 0, function* () {
       retryNumber = Math.min(ExponentialBackoffCeiling, retryNumber);
       const ms = ExponentialBackoffTimeSlice * Math.pow(2, retryNumber);
-      return new Promise((resolve4) => setTimeout(() => resolve4(), ms));
+      return new Promise((resolve5) => setTimeout(() => resolve5(), ms));
     });
   }
   _processResponse(res, options) {
     return __awaiter(this, void 0, void 0, function* () {
-      return new Promise((resolve4, reject) => __awaiter(this, void 0, void 0, function* () {
+      return new Promise((resolve5, reject) => __awaiter(this, void 0, void 0, function* () {
         const statusCode = res.message.statusCode || 0;
         const response = {
           statusCode,
@@ -43368,7 +43368,7 @@ var HttpClient = class {
           headers: {}
         };
         if (statusCode === HttpCodes.NotFound) {
-          resolve4(response);
+          resolve5(response);
         }
         function dateTimeDeserializer(key, value) {
           if (typeof value === "string") {
@@ -43407,7 +43407,7 @@ var HttpClient = class {
           err2.result = response.result;
           reject(err2);
         } else {
-          resolve4(response);
+          resolve5(response);
         }
       }));
     });
@@ -43418,11 +43418,11 @@ var lowercaseKeys = (obj) => Object.keys(obj).reduce((c2, k2) => (c2[k2.toLowerC
 // ../../node_modules/.pnpm/@actions+http-client@4.0.1/node_modules/@actions/http-client/lib/auth.js
 var __awaiter2 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -43438,7 +43438,7 @@ var __awaiter2 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -43471,11 +43471,11 @@ import { EOL as EOL3 } from "os";
 import { constants, promises } from "fs";
 var __awaiter3 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -43491,7 +43491,7 @@ var __awaiter3 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -43768,11 +43768,11 @@ import * as fs3 from "fs";
 import * as path from "path";
 var __awaiter4 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -43788,7 +43788,7 @@ var __awaiter4 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -43892,11 +43892,11 @@ function isUnixExecutable(stats) {
 // ../../node_modules/.pnpm/@actions+io@3.0.2/node_modules/@actions/io/lib/io.js
 var __awaiter5 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -43912,7 +43912,7 @@ var __awaiter5 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -44011,11 +44011,11 @@ function findInPath(tool2) {
 import { setTimeout as setTimeout2 } from "timers";
 var __awaiter6 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -44031,7 +44031,7 @@ var __awaiter6 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -44250,7 +44250,7 @@ var ToolRunner = class extends events.EventEmitter {
         this.toolPath = path3.resolve(process.cwd(), this.options.cwd || process.cwd(), this.toolPath);
       }
       this.toolPath = yield which(this.toolPath, true);
-      return new Promise((resolve4, reject) => __awaiter6(this, void 0, void 0, function* () {
+      return new Promise((resolve5, reject) => __awaiter6(this, void 0, void 0, function* () {
         this._debug(`exec tool: ${this.toolPath}`);
         this._debug("arguments:");
         for (const arg of this.args) {
@@ -44333,7 +44333,7 @@ var ToolRunner = class extends events.EventEmitter {
           if (error63) {
             reject(error63);
           } else {
-            resolve4(exitCode);
+            resolve5(exitCode);
           }
         });
         if (this.options.input) {
@@ -44456,11 +44456,11 @@ var ExecState = class _ExecState extends events.EventEmitter {
 // ../../node_modules/.pnpm/@actions+exec@3.0.0/node_modules/@actions/exec/lib/exec.js
 var __awaiter7 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -44476,7 +44476,7 @@ var __awaiter7 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -46515,11 +46515,11 @@ var SearchState = class {
 // ../../node_modules/.pnpm/@actions+glob@0.7.0/node_modules/@actions/glob/lib/internal-globber.js
 var __awaiter8 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -46535,7 +46535,7 @@ var __awaiter8 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -46548,14 +46548,14 @@ var __asyncValues = function(o2) {
   }, i3);
   function verb(n2) {
     i3[n2] = o2[n2] && function(v2) {
-      return new Promise(function(resolve4, reject) {
-        v2 = o2[n2](v2), settle2(resolve4, reject, v2.done, v2.value);
+      return new Promise(function(resolve5, reject) {
+        v2 = o2[n2](v2), settle2(resolve5, reject, v2.done, v2.value);
       });
     };
   }
-  function settle2(resolve4, reject, d2, v2) {
+  function settle2(resolve5, reject, d2, v2) {
     Promise.resolve(v2).then(function(v3) {
-      resolve4({ value: v3, done: d2 });
+      resolve5({ value: v3, done: d2 });
     }, reject);
   }
 };
@@ -46752,11 +46752,11 @@ var DefaultGlobber = class _DefaultGlobber {
 // ../../node_modules/.pnpm/@actions+glob@0.7.0/node_modules/@actions/glob/lib/glob.js
 var __awaiter9 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -46772,7 +46772,7 @@ var __awaiter9 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -46820,11 +46820,11 @@ var CacheReadDeniedMessagePrefix = "cache read denied:";
 // ../../node_modules/.pnpm/@actions+cache@6.3.0/node_modules/@actions/cache/lib/internal/cacheUtils.js
 var __awaiter10 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -46840,7 +46840,7 @@ var __awaiter10 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -46853,14 +46853,14 @@ var __asyncValues2 = function(o2) {
   }, i3);
   function verb(n2) {
     i3[n2] = o2[n2] && function(v2) {
-      return new Promise(function(resolve4, reject) {
-        v2 = o2[n2](v2), settle2(resolve4, reject, v2.done, v2.value);
+      return new Promise(function(resolve5, reject) {
+        v2 = o2[n2](v2), settle2(resolve5, reject, v2.done, v2.value);
       });
     };
   }
-  function settle2(resolve4, reject, d2, v2) {
+  function settle2(resolve5, reject, d2, v2) {
     Promise.resolve(v2).then(function(v3) {
-      resolve4({ value: v3, done: d2 });
+      resolve5({ value: v3, done: d2 });
     }, reject);
   }
 };
@@ -47843,9 +47843,9 @@ function isStreamComplete(stream2) {
   if (stream2.readable === false) {
     return Promise.resolve();
   }
-  return new Promise((resolve4) => {
+  return new Promise((resolve5) => {
     const handler2 = () => {
-      resolve4();
+      resolve5();
       stream2.removeListener("close", handler2);
       stream2.removeListener("end", handler2);
       stream2.removeListener("error", handler2);
@@ -48000,8 +48000,8 @@ var NodeHttpClient = class {
       headers: request2.headers.toJSON({ preserveCase: true }),
       ...request2.requestOverrides
     };
-    return new Promise((resolve4, reject) => {
-      const req = isInsecure ? http2.request(options, resolve4) : https2.request(options, resolve4);
+    return new Promise((resolve5, reject) => {
+      const req = isInsecure ? http2.request(options, resolve5) : https2.request(options, resolve5);
       req.once("error", (err2) => {
         reject(new RestError(err2.message, { code: err2.code ?? RestError.REQUEST_SEND_ERROR, request: request2 }));
       });
@@ -48085,7 +48085,7 @@ function getDecodedResponseStream(stream2, headers) {
   return stream2;
 }
 function streamToText(stream2) {
-  return new Promise((resolve4, reject) => {
+  return new Promise((resolve5, reject) => {
     const buffer3 = [];
     stream2.on("data", (chunk) => {
       if (Buffer.isBuffer(chunk)) {
@@ -48095,7 +48095,7 @@ function streamToText(stream2) {
       }
     });
     stream2.on("end", () => {
-      resolve4(Buffer.concat(buffer3).toString("utf8"));
+      resolve5(Buffer.concat(buffer3).toString("utf8"));
     });
     stream2.on("error", (e2) => {
       if (e2 && e2?.name === "AbortError") {
@@ -48190,7 +48190,7 @@ function calculateRetryDelay(retryAttempt, config2) {
 // ../../node_modules/.pnpm/@typespec+ts-http-runtime@0.3.8/node_modules/@typespec/ts-http-runtime/dist/esm/util/helpers.js
 var StandardAbortMessage = "The operation was aborted.";
 function delay(delayInMs, value, options) {
-  return new Promise((resolve4, reject) => {
+  return new Promise((resolve5, reject) => {
     let timer = void 0;
     let onAborted = void 0;
     const rejectOnAbort = () => {
@@ -48213,7 +48213,7 @@ function delay(delayInMs, value, options) {
     }
     timer = setTimeout(() => {
       removeListeners();
-      resolve4(value);
+      resolve5(value);
     }, delayInMs);
     if (options?.abortSignal) {
       options.abortSignal.addEventListener("abort", onAborted);
@@ -49016,7 +49016,7 @@ var AbortError2 = class extends Error {
 // ../../node_modules/.pnpm/@azure+core-util@1.14.0/node_modules/@azure/core-util/dist/esm/createAbortablePromise.js
 function createAbortablePromise(buildPromise, options) {
   const { cleanupBeforeAbort, abortSignal, abortErrorMsg } = options ?? {};
-  return new Promise((resolve4, reject) => {
+  return new Promise((resolve5, reject) => {
     function rejectOnAbort() {
       reject(new AbortError2(abortErrorMsg ?? "The operation was aborted."));
     }
@@ -49034,7 +49034,7 @@ function createAbortablePromise(buildPromise, options) {
     try {
       buildPromise((x2) => {
         removeListeners();
-        resolve4(x2);
+        resolve5(x2);
       }, (x2) => {
         removeListeners();
         reject(x2);
@@ -49051,8 +49051,8 @@ var StandardAbortMessage2 = "The delay was aborted.";
 function delay2(timeInMs, options) {
   let token;
   const { abortSignal, abortErrorMsg } = options ?? {};
-  return createAbortablePromise((resolve4) => {
-    token = setTimeout(resolve4, timeInMs);
+  return createAbortablePromise((resolve5) => {
+    token = setTimeout(resolve5, timeInMs);
   }, {
     cleanupBeforeAbort: () => clearTimeout(token),
     abortSignal,
@@ -54303,21 +54303,21 @@ var Matcher = class {
    * @returns {string}
    */
   toString(separator, includeNamespace = true) {
-    const sep10 = separator || this.separator;
-    const isDefault = sep10 === this.separator && includeNamespace === true;
+    const sep11 = separator || this.separator;
+    const isDefault = sep11 === this.separator && includeNamespace === true;
     if (isDefault) {
       if (this._pathStringCache !== null) {
         return this._pathStringCache;
       }
       const result = this.path.map(
         (n2) => n2.namespace ? `${n2.namespace}:${n2.tag}` : n2.tag
-      ).join(sep10);
+      ).join(sep11);
       this._pathStringCache = result;
       return result;
     }
     return this.path.map(
       (n2) => includeNamespace && n2.namespace ? `${n2.namespace}:${n2.tag}` : n2.tag
-    ).join(sep10);
+    ).join(sep11);
   }
   /**
    * Get path as array of tag names.
@@ -55836,8 +55836,8 @@ function readStopNodeData(xmlData, tagName, i3) {
           const nextLt = xmlData.indexOf("<", i3 + 1);
           if (nextLt === -1 || nextLt > nextGt) {
             const exp = xmlData.substring(i3 + 1, nextGt);
-            const sep10 = exp.search(/\s/);
-            const name7 = sep10 === -1 ? exp : exp.substring(0, sep10);
+            const sep11 = exp.search(/\s/);
+            const name7 = sep11 === -1 ? exp : exp.substring(0, sep11);
             if (name7 === tagName && exp[exp.length - 1] !== "/") openTagCount++;
             i3 = nextGt;
           }
@@ -57141,7 +57141,7 @@ var BufferScheduler = class {
    *
    */
   async do() {
-    return new Promise((resolve4, reject) => {
+    return new Promise((resolve5, reject) => {
       this.readable.on("data", (data) => {
         data = typeof data === "string" ? Buffer.from(data, this.encoding) : data;
         this.appendUnresolvedData(data);
@@ -57169,11 +57169,11 @@ var BufferScheduler = class {
         if (this.isStreamEnd && this.executingOutgoingHandlers === 0) {
           if (this.unresolvedLength > 0 && this.unresolvedLength < this.bufferSize) {
             const buffer3 = this.shiftBufferFromUnresolvedDataArray();
-            this.outgoingHandler(() => buffer3.getReadableStream(), buffer3.size, this.offset).then(resolve4).catch(reject);
+            this.outgoingHandler(() => buffer3.getReadableStream(), buffer3.size, this.offset).then(resolve5).catch(reject);
           } else if (this.unresolvedLength >= this.bufferSize) {
             return;
           } else {
-            resolve4();
+            resolve5();
           }
         }
       });
@@ -57285,8 +57285,8 @@ var NativeCRC64 = (() => {
     NativeCRC642 = NativeCRC642 || {};
     var Module4 = typeof NativeCRC642 != "undefined" ? NativeCRC642 : {};
     var readyPromiseResolve2, readyPromiseReject2;
-    Module4["ready"] = new Promise(function(resolve4, reject) {
-      readyPromiseResolve2 = resolve4;
+    Module4["ready"] = new Promise(function(resolve5, reject) {
+      readyPromiseResolve2 = resolve5;
       readyPromiseReject2 = reject;
     });
     ["_malloc", "_free", "_emscripten_bind_VoidPtr___destroy___0", "_emscripten_bind_Crc64Hash_Crc64Hash_0", "_emscripten_bind_Crc64Hash_OnAppend_2", "_emscripten_bind_Crc64Hash_OnFinal_3", "_emscripten_bind_Crc64Hash___destroy___0", "_fflush", "onRuntimeInitialized"].forEach((prop) => {
@@ -59688,7 +59688,7 @@ function getURLQueries(url4) {
   return queries;
 }
 async function delay3(timeInMs, aborter, abortError) {
-  return new Promise((resolve4, reject) => {
+  return new Promise((resolve5, reject) => {
     let timeout;
     const abortHandler = () => {
       if (timeout !== void 0) {
@@ -59700,7 +59700,7 @@ async function delay3(timeInMs, aborter, abortError) {
       if (aborter !== void 0) {
         aborter.removeEventListener("abort", abortHandler);
       }
-      resolve4();
+      resolve5();
     };
     timeout = setTimeout(resolveHandler, timeInMs);
     if (aborter !== void 0) {
@@ -77478,7 +77478,7 @@ var AvroReadableFromStream = class extends AvroReadable {
       this._position += chunk.length;
       return this.toUint8Array(chunk);
     } else {
-      return new Promise((resolve4, reject) => {
+      return new Promise((resolve5, reject) => {
         const cleanUp = () => {
           this._readable.removeListener("readable", readableCallback);
           this._readable.removeListener("error", rejectCallback);
@@ -77493,7 +77493,7 @@ var AvroReadableFromStream = class extends AvroReadable {
           if (callbackChunk) {
             this._position += callbackChunk.length;
             cleanUp();
-            resolve4(this.toUint8Array(callbackChunk));
+            resolve5(this.toUint8Array(callbackChunk));
           }
         };
         const rejectCallback = () => {
@@ -78139,8 +78139,8 @@ var Poller = class {
     this.stopped = true;
     this.pollProgressCallbacks = [];
     this.operation = operation;
-    this.promise = new Promise((resolve4, reject) => {
-      this.resolve = resolve4;
+    this.promise = new Promise((resolve5, reject) => {
+      this.resolve = resolve5;
       this.reject = reject;
     });
     this.promise.catch(() => {
@@ -78545,8 +78545,8 @@ var Batch = class {
       return Promise.resolve();
     }
     this.parallelExecute();
-    return new Promise((resolve4, reject) => {
-      this.emitter.on("finish", resolve4);
+    return new Promise((resolve5, reject) => {
+      this.emitter.on("finish", resolve5);
       this.emitter.on("error", (error63) => {
         this.state = BatchStates.Error;
         reject(error63);
@@ -78593,12 +78593,12 @@ import util3 from "node:util";
 async function streamToBuffer(stream2, buffer3, offset, end, encoding) {
   let pos = 0;
   const count = end - offset;
-  return new Promise((resolve4, reject) => {
+  return new Promise((resolve5, reject) => {
     const timeout = setTimeout(() => reject(new Error(`The operation cannot be completed in timeout.`)), REQUEST_TIMEOUT);
     stream2.on("readable", () => {
       if (pos >= count) {
         clearTimeout(timeout);
-        resolve4();
+        resolve5();
         return;
       }
       let chunk = stream2.read();
@@ -78617,7 +78617,7 @@ async function streamToBuffer(stream2, buffer3, offset, end, encoding) {
       if (pos < count) {
         reject(new Error(`Stream drains before getting enough data needed. Data read: ${pos}, data need: ${count}`));
       }
-      resolve4();
+      resolve5();
     });
     stream2.on("error", (msg) => {
       clearTimeout(timeout);
@@ -78626,7 +78626,7 @@ async function streamToBuffer(stream2, buffer3, offset, end, encoding) {
   });
 }
 async function readStreamToLocalFile(rs, file2) {
-  return new Promise((resolve4, reject) => {
+  return new Promise((resolve5, reject) => {
     const ws = fs6.createWriteStream(file2);
     rs.on("error", (err2) => {
       reject(err2);
@@ -78634,7 +78634,7 @@ async function readStreamToLocalFile(rs, file2) {
     ws.on("error", (err2) => {
       reject(err2);
     });
-    ws.on("close", resolve4);
+    ws.on("close", resolve5);
     rs.pipe(ws);
   });
 }
@@ -79546,7 +79546,7 @@ var BlobClient = class _BlobClient extends StorageClient2 {
    * @returns The SAS URI consisting of the URI to the resource represented by this client, followed by the generated SAS token.
    */
   generateSasUrl(options) {
-    return new Promise((resolve4) => {
+    return new Promise((resolve5) => {
       if (!(this.credential instanceof StorageSharedKeyCredential)) {
         throw new RangeError("Can only generate the SAS when the client is initialized with a shared key credential");
       }
@@ -79557,7 +79557,7 @@ var BlobClient = class _BlobClient extends StorageClient2 {
         versionId: this._versionId,
         ...options
       }, this.credential).toString();
-      resolve4(appendToURLQuery(this.url, sas));
+      resolve5(appendToURLQuery(this.url, sas));
     });
   }
   /**
@@ -79596,7 +79596,7 @@ var BlobClient = class _BlobClient extends StorageClient2 {
    * @returns The SAS URI consisting of the URI to the resource represented by this client, followed by the generated SAS token.
    */
   generateUserDelegationSasUrl(options, userDelegationKey) {
-    return new Promise((resolve4) => {
+    return new Promise((resolve5) => {
       const sas = generateBlobSASQueryParameters({
         containerName: this._containerName,
         blobName: this._name,
@@ -79604,7 +79604,7 @@ var BlobClient = class _BlobClient extends StorageClient2 {
         versionId: this._versionId,
         ...options
       }, userDelegationKey, this.accountName).toString();
-      resolve4(appendToURLQuery(this.url, sas));
+      resolve5(appendToURLQuery(this.url, sas));
     });
   }
   /**
@@ -81361,11 +81361,11 @@ var RateLimitError = class extends Error {
 // ../../node_modules/.pnpm/@actions+cache@6.3.0/node_modules/@actions/cache/lib/internal/uploadUtils.js
 var __awaiter11 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -81381,7 +81381,7 @@ var __awaiter11 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -81505,11 +81505,11 @@ import * as util4 from "util";
 // ../../node_modules/.pnpm/@actions+cache@6.3.0/node_modules/@actions/cache/lib/internal/requestUtils.js
 var __awaiter12 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -81525,7 +81525,7 @@ var __awaiter12 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -81555,7 +81555,7 @@ function isRetryableStatusCode(statusCode) {
 }
 function sleep(milliseconds) {
   return __awaiter12(this, void 0, void 0, function* () {
-    return new Promise((resolve4) => setTimeout(resolve4, milliseconds));
+    return new Promise((resolve5) => setTimeout(resolve5, milliseconds));
   });
 }
 function retry(name_1, method_1, getStatusCode_1) {
@@ -81630,11 +81630,11 @@ function retryHttpClientResponse(name_1, method_1) {
 // ../../node_modules/.pnpm/@actions+cache@6.3.0/node_modules/@actions/cache/lib/internal/downloadUtils.js
 var __awaiter13 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -81650,7 +81650,7 @@ var __awaiter13 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -81929,8 +81929,8 @@ function downloadCacheStorageSDK(archiveLocation, archivePath, options) {
 }
 var promiseWithTimeout = (timeoutMs, promise2) => __awaiter13(void 0, void 0, void 0, function* () {
   let timeoutHandle;
-  const timeoutPromise = new Promise((resolve4) => {
-    timeoutHandle = setTimeout(() => resolve4("timeout"), timeoutMs);
+  const timeoutPromise = new Promise((resolve5) => {
+    timeoutHandle = setTimeout(() => resolve5("timeout"), timeoutMs);
   });
   return Promise.race([promise2, timeoutPromise]).then((result) => {
     clearTimeout(timeoutHandle);
@@ -82054,11 +82054,11 @@ function getUserAgentString2() {
 // ../../node_modules/.pnpm/@actions+cache@6.3.0/node_modules/@actions/cache/lib/internal/cacheHttpClient.js
 var __awaiter14 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -82074,7 +82074,7 @@ var __awaiter14 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -82951,11 +82951,11 @@ function maskSecretUrls(body3) {
 // ../../node_modules/.pnpm/@actions+cache@6.3.0/node_modules/@actions/cache/lib/internal/shared/cacheTwirpClient.js
 var __awaiter15 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -82971,7 +82971,7 @@ var __awaiter15 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -83100,7 +83100,7 @@ var CacheServiceClient = class {
   }
   sleep(milliseconds) {
     return __awaiter15(this, void 0, void 0, function* () {
-      return new Promise((resolve4) => setTimeout(resolve4, milliseconds));
+      return new Promise((resolve5) => setTimeout(resolve5, milliseconds));
     });
   }
   getExponentialRetryTimeMilliseconds(attempt) {
@@ -83125,11 +83125,11 @@ import { existsSync as existsSync3, writeFileSync as writeFileSync2 } from "fs";
 import * as path9 from "path";
 var __awaiter16 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -83145,7 +83145,7 @@ var __awaiter16 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -83339,11 +83339,11 @@ function createTar(archiveFolder, sourceDirectories, compressionMethod) {
 // ../../node_modules/.pnpm/@actions+cache@6.3.0/node_modules/@actions/cache/lib/cache.js
 var __awaiter17 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -83359,7 +83359,7 @@ var __awaiter17 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -83826,11 +83826,11 @@ var httpClient = __toESM(require_lib(), 1);
 var import_undici2 = __toESM(require_undici(), 1);
 var __awaiter18 = function(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve4) {
-      resolve4(value);
+    return value instanceof P2 ? value : new P2(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve4, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -83846,7 +83846,7 @@ var __awaiter18 = function(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -93526,7 +93526,7 @@ var recursive = /* @__PURE__ */ new WeakMap();
 var NONE = 0;
 var ASSUMED = 1;
 var PROVEN = 2;
-function isRecursive(inst, stack, resolve4) {
+function isRecursive(inst, stack, resolve5) {
   const cached2 = recursive.get(inst);
   if (cached2 !== void 0)
     return cached2 ? PROVEN : NONE;
@@ -93536,7 +93536,7 @@ function isRecursive(inst, stack, resolve4) {
   let result = NONE;
   const check2 = (child2) => {
     if (result !== PROVEN && child2?._zod) {
-      const answer = isRecursive(child2, stack, resolve4);
+      const answer = isRecursive(child2, stack, resolve5);
       if (answer > result)
         result = answer;
     }
@@ -93547,7 +93547,7 @@ function isRecursive(inst, stack, resolve4) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
       if (spread && !desc.enumerable)
         continue;
-      const child2 = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve4) : NONE;
+      const child2 = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve5) : NONE;
       if (child2 > answer)
         answer = child2;
     }
@@ -93611,7 +93611,7 @@ function isRecursive(inst, stack, resolve4) {
       break;
     // `$ZodLazy` caches its inner on the def, so a resolved edge is followed exactly
     case "lazy": {
-      const inner = def._cachedInner ?? (resolve4 ? inst._zod.innerType : void 0);
+      const inner = def._cachedInner ?? (resolve5 ? inst._zod.innerType : void 0);
       merge3(inner ? isRecursive(inner, stack, false) : ASSUMED);
       break;
     }
@@ -108726,7 +108726,7 @@ async function runWithConcurrency(tasks, options = {}) {
     const batchResults = await Promise.allSettled(batch.map((fn) => fn()));
     results.push(...batchResults);
     if (delayMs > 0 && i3 + concurrency < tasks.length) {
-      await new Promise((resolve4) => setTimeout(resolve4, delayMs));
+      await new Promise((resolve5) => setTimeout(resolve5, delayMs));
     }
   }
   return results;
@@ -109400,8 +109400,8 @@ function buildPatchContext(patches) {
 }
 
 // ../../packages/core/dist/production/resilience.js
-import { existsSync as existsSync5, readFileSync as readFileSync2 } from "node:fs";
-import { join as join7 } from "node:path";
+import { lstatSync, readFileSync as readFileSync2, realpathSync, statSync as statSync2 } from "node:fs";
+import { resolve as resolve3, sep as sep9 } from "node:path";
 
 // ../../packages/core/dist/production/diff-lines.js
 var TEST_PATH = /(?:^|\/)(?:__tests__|tests?|mocks?|fixtures?)\/|\.(?:test|spec)\.[^/]+$/i;
@@ -109476,32 +109476,57 @@ function productionFinding(input2) {
 
 // ../../packages/core/dist/production/resilience.js
 var RESILIENCE_SCAN_SOURCE = "resilience-scan";
-var NETWORK_CALL = /\b(?:fetch\s*\(|axios\.|http\.Get\s*\(|http\.Client|requests\.(?:get|post|put|patch|delete)|httpx\.|got\s*\(|ky\s*\(|undici|grpc\.|Webhook)/;
-var QUEUE_OR_WORKER = /\b(?:BullMQ|bullmq|Queue\s*\(|Worker\s*\(|consumer|prefetch|concurrency|p-limit|Promise\.all\s*\()/;
-var RETRY_LOOP = /\b(?:retry|retries|attempts)\b/i;
+var SOURCE_FILE = /\.(?:[cm]?[jt]sx?|py|go|java|rb|rs|kt|cs)$/i;
+var MAX_CHECKOUT_BYTES = 512e3;
+var NETWORK_CALL = /\b(?:fetch\s*\(|axios\.|http\.Get\s*\(|http\.Client\b|requests\.(?:get|post|put|patch|delete)|httpx\.|got\s*\(|ky\s*\()/;
+var GRPC_CALL = /\b(?:grpc\.(?:Dial|NewClient)\s*\(|\.(?:Invoke|NewStream)\s*\()/;
+var QUEUE_OR_WORKER = /\b(?:BullMQ|bullmq|new\s+Queue\s*\(|new\s+Worker\s*\()/;
+var RETRY_CODE = /\b(?:retry|retries|maxAttempts|attempts)\b/i;
 var BACKOFF = /\b(?:backoff|exponential|jitter|Retry-After)\b/i;
-var TIMEOUT = /\b(?:AbortSignal\.timeout|signal\s*:|timeout(?:Ms|MS)?\s*[:=]|context\.WithTimeout|WithDeadline|readTimeout|connectTimeout)/;
+var TIMEOUT = /\b(?:AbortSignal\.timeout|timeout(?:Ms|MS)?\s*[:=]|context\.WithTimeout|WithDeadline|withDeadlineAfter|deadlineMs|DeadlineClientInterceptor|readTimeout|connectTimeout)/;
 var UNBOUNDED_PARALLEL = /\bPromise\.all\s*\(\s*[A-Za-z_$][\w$]*\.map\s*\(/;
-var UNBOUNDED_QUEUE = /\b(?:new\s+Queue|queue\s*=\s*\[\s*\]|channel\s+of)\b/;
+function isSourcePath(file2) {
+  return SOURCE_FILE.test(file2) && !isTestPath(file2);
+}
+function addsIntegration(text2) {
+  return NETWORK_CALL.test(text2) || GRPC_CALL.test(text2) || QUEUE_OR_WORKER.test(text2) || RETRY_CODE.test(text2);
+}
 function isResilienceApplicable(diff) {
   for (const file2 of parseProductionDiff(diff)) {
-    if (file2.isDeleted || isTestPath(file2.path))
+    if (file2.isDeleted || !isSourcePath(file2.path))
       continue;
-    if (NETWORK_CALL.test(file2.addedText) || QUEUE_OR_WORKER.test(file2.addedText))
+    if (addsIntegration(file2.addedText))
       return true;
   }
   return false;
 }
+function readCheckoutFile(repoDir, relativePath) {
+  if (!relativePath || relativePath.includes("\0") || relativePath.startsWith("/") || relativePath.includes("..")) {
+    return void 0;
+  }
+  try {
+    const root = realpathSync(repoDir);
+    const candidate = resolve3(root, relativePath);
+    const link = lstatSync(candidate);
+    if (!link.isFile() && !link.isSymbolicLink())
+      return void 0;
+    const real = realpathSync(candidate);
+    if (real !== root && !real.startsWith(root.endsWith(sep9) ? root : root + sep9))
+      return void 0;
+    const info3 = statSync2(real);
+    if (!info3.isFile() || info3.size > MAX_CHECKOUT_BYTES)
+      return void 0;
+    return readFileSync2(real, "utf8");
+  } catch {
+    return void 0;
+  }
+}
 function fileCorpus(file2, repoDir) {
   const parts2 = [file2.newSideText];
   if (repoDir) {
-    const full = join7(repoDir, file2.path);
-    if (existsSync5(full)) {
-      try {
-        parts2.push(readFileSync2(full, "utf8"));
-      } catch {
-      }
-    }
+    const checkout = readCheckoutFile(repoDir, file2.path);
+    if (checkout)
+      parts2.push(checkout);
   }
   return parts2.join("\n");
 }
@@ -109513,28 +109538,31 @@ function scanResilience(diff, repoDir) {
     return [];
   const findings = [];
   for (const file2 of parseProductionDiff(diff)) {
-    if (file2.isDeleted || isTestPath(file2.path))
+    if (file2.isDeleted || !isSourcePath(file2.path))
+      continue;
+    if (!addsIntegration(file2.addedText))
       continue;
     const corpus = fileCorpus(file2, repoDir);
-    if (NETWORK_CALL.test(file2.addedText) && !TIMEOUT.test(corpus)) {
+    const networkAdded = NETWORK_CALL.test(file2.addedText) || GRPC_CALL.test(file2.addedText);
+    if (networkAdded && !TIMEOUT.test(corpus)) {
       findings.push(productionFinding({
         severity: "medium",
         category: "resilience",
         file: file2.path,
-        line: firstAddedMatch(file2, NETWORK_CALL),
+        line: firstAddedMatch(file2, NETWORK_CALL) ?? firstAddedMatch(file2, GRPC_CALL),
         ruleId: "missing-timeout",
-        trigger: "The diff adds a network call and neither the hunk, the rest of the file, nor the checkout shows an effective timeout.",
+        trigger: "The diff adds a network call and neither the hunk, the rest of the file, nor the checkout shows an effective timeout or deadline.",
         impact: "A slow dependency can hold the request, worker, or connection until the platform default, which is often minutes.",
         suggestion: "Set an overall timeout or deadline on the client. A bound configured on the shared client outside this hunk is enough.",
         source: RESILIENCE_SCAN_SOURCE
       }));
     }
-    if (RETRY_LOOP.test(file2.addedText) && !BACKOFF.test(corpus)) {
+    if (RETRY_CODE.test(file2.addedText) && !BACKOFF.test(corpus)) {
       findings.push(productionFinding({
         severity: "medium",
         category: "resilience",
         file: file2.path,
-        line: firstAddedMatch(file2, RETRY_LOOP),
+        line: firstAddedMatch(file2, RETRY_CODE),
         ruleId: "retry-without-backoff",
         trigger: "The diff adds retries and the file shows no backoff, jitter, or Retry-After handling.",
         impact: "Immediate retries amplify load on a dependency that is already failing.",
@@ -109542,12 +109570,12 @@ function scanResilience(diff, repoDir) {
         source: RESILIENCE_SCAN_SOURCE
       }));
     }
-    if (RETRY_LOOP.test(file2.addedText) && /\b(?:POST|PUT|PATCH|DELETE|insert|create|charge|pay)\b/i.test(file2.addedText) && !/\bidempoten/i.test(corpus)) {
+    if (RETRY_CODE.test(file2.addedText) && /\b(?:POST|PUT|PATCH|DELETE)\b/.test(file2.addedText) && !/\bidempoten/i.test(corpus)) {
       findings.push(productionFinding({
         severity: "medium",
         category: "resilience",
         file: file2.path,
-        line: firstAddedMatch(file2, RETRY_LOOP),
+        line: firstAddedMatch(file2, RETRY_CODE),
         ruleId: "retry-non-idempotent",
         trigger: "The diff retries a write and the file shows no idempotency key or equivalent guard.",
         impact: "A timeout after the server accepted the write can duplicate the effect.",
@@ -109565,19 +109593,6 @@ function scanResilience(diff, repoDir) {
         trigger: "The diff maps an unbounded list through Promise.all with no concurrency limit in the file.",
         impact: "A large input opens one outbound call or task per item and can exhaust sockets or workers.",
         suggestion: "Cap concurrency with a pool, semaphore, or p-limit.",
-        source: RESILIENCE_SCAN_SOURCE
-      }));
-    }
-    if (UNBOUNDED_QUEUE.test(file2.addedText) && !/\b(?:max(?:Len|Size|Queue)|limit|bounded)\b/i.test(corpus)) {
-      findings.push(productionFinding({
-        severity: "low",
-        category: "resilience",
-        file: file2.path,
-        line: firstAddedMatch(file2, UNBOUNDED_QUEUE),
-        ruleId: "unbounded-queue",
-        trigger: "The diff adds an in-memory queue or channel and the file shows no size bound.",
-        impact: "Producers can grow the queue without backpressure until the process runs out of memory.",
-        suggestion: "Bound the queue and reject or slow producers when it is full.",
         source: RESILIENCE_SCAN_SOURCE
       }));
     }
@@ -109893,6 +109908,10 @@ FINDINGS:
   LINE: [line number or "N/A"]
   MESSAGE: [H<n>: description linking to the hypothesis]
   SUGGESTION: [verification step from the hypothesis]
+  TRIGGER: [condition that makes the issue real]
+  IMPACT: [concrete production effect]
+  INVARIANT: [property that must hold, for logic bugs]
+  TEST: [test case that would cover the invariant]
 
 ## Rules
 - STATUS is PASSED only when you find zero hypotheses (the code looks clean)
@@ -110183,31 +110202,49 @@ function parseSecurityTrace(source, path11, missingGuard, sink) {
     sink: parsed.sink
   };
 }
+var FINDING_FIELD = /^(SEVERITY|CATEGORY|FILE|LINE|MESSAGE|SUGGESTION|TRIGGER|IMPACT|INVARIANT|TEST|REACHABILITY|EXPLOITABILITY|SOURCE|PATH|MISSING_GUARD|SINK):\s*(.*)$/i;
 function parseFindingsBlock(text2) {
   const findings = [];
-  const findingPattern = /- SEVERITY:\s*(\S+)\s*\n\s*CATEGORY:\s*(\S+)\s*\n\s*FILE:\s*(.+?)\s*\n\s*LINE:\s*(.+?)\s*\n\s*MESSAGE:\s*(.+?)\s*\n\s*SUGGESTION:\s*(.+?)(?:\s*\n\s*TRIGGER:\s*(.+?))?(?:\s*\n\s*IMPACT:\s*(.+?))?(?:\s*\n\s*INVARIANT:\s*(.+?))?(?:\s*\n\s*TEST:\s*(.+?))?(?:\s*\n\s*REACHABILITY:\s*(\S+))?(?:\s*\n\s*EXPLOITABILITY:\s*(\S+))?(?:\s*\n\s*SOURCE:\s*(\S+))?(?:\s*\n\s*PATH:\s*(\S+))?(?:\s*\n\s*MISSING_GUARD:\s*(\S+))?(?:\s*\n\s*SINK:\s*(\S+))?(?=\n\s*- SEVERITY:|\n*$)/gis;
-  let match2 = findingPattern.exec(text2);
-  while (match2 !== null) {
-    const rawSeverity = match2[1]?.toLowerCase();
+  const blocks2 = text2.split(/\n(?=\s*- SEVERITY:)/i);
+  for (const block of blocks2) {
+    if (!/SEVERITY:/i.test(block))
+      continue;
+    const fields = /* @__PURE__ */ new Map();
+    let current;
+    for (const rawLine of block.split("\n")) {
+      const line2 = rawLine.replace(/^\s*-\s*/, "");
+      const labeled = FINDING_FIELD.exec(line2.trim());
+      if (labeled?.[1]) {
+        current = labeled[1].toUpperCase();
+        fields.set(current, labeled[2]?.trim() ?? "");
+        continue;
+      }
+      if (current && line2.trim()) {
+        fields.set(current, `${fields.get(current) ?? ""} ${line2.trim()}`.trim());
+      }
+    }
+    const rawSeverity = fields.get("SEVERITY")?.toLowerCase();
+    if (!rawSeverity || !fields.get("CATEGORY") || !fields.get("FILE"))
+      continue;
     const severity = VALID_SEVERITIES.has(rawSeverity) ? rawSeverity : "info";
-    const lineStr = match2[4]?.trim();
-    const line = lineStr === "N/A" ? void 0 : parseInt(lineStr, 10) || void 0;
-    const triggerCondition = match2[7]?.trim();
-    const impact = match2[8]?.trim();
-    const invariant = match2[9]?.trim();
-    const suggestedTest = match2[10]?.trim();
-    const rawReachability = match2[11]?.trim().toLowerCase();
-    const rawLensExploitability = match2[12]?.trim().toLowerCase();
+    const lineStr = fields.get("LINE")?.trim();
+    const line = !lineStr || lineStr === "N/A" ? void 0 : parseInt(lineStr, 10) || void 0;
+    const rawReachability = fields.get("REACHABILITY")?.trim().toLowerCase();
+    const rawLensExploitability = fields.get("EXPLOITABILITY")?.trim().toLowerCase();
     const reachability = REACHABILITY_VALUES.includes(rawReachability ?? "") ? rawReachability : void 0;
     const lensExploitability = LENS_EXPLOITABILITY_VALUES.includes(rawLensExploitability ?? "") ? rawLensExploitability : void 0;
-    const securityTrace = parseSecurityTrace(match2[13], match2[14], match2[15], match2[16]);
+    const securityTrace = parseSecurityTrace(fields.get("SOURCE"), fields.get("PATH"), fields.get("MISSING_GUARD"), fields.get("SINK"));
+    const triggerCondition = fields.get("TRIGGER");
+    const impact = fields.get("IMPACT");
+    const invariant = fields.get("INVARIANT");
+    const suggestedTest = fields.get("TEST");
     findings.push({
       severity,
-      category: match2[2]?.trim().toLowerCase(),
-      file: match2[3]?.trim(),
+      category: fields.get("CATEGORY")?.trim().toLowerCase() ?? "",
+      file: fields.get("FILE")?.trim() ?? "",
       line,
-      message: match2[5]?.trim(),
-      suggestion: match2[6]?.trim(),
+      message: fields.get("MESSAGE")?.trim() ?? "",
+      suggestion: fields.get("SUGGESTION")?.trim(),
       source: "ai",
       ...triggerCondition ? { triggerCondition } : {},
       ...impact ? { impact } : {},
@@ -110217,7 +110254,6 @@ function parseFindingsBlock(text2) {
       ...lensExploitability ? { lensExploitability } : {},
       ...securityTrace ? { securityTrace } : {}
     });
-    match2 = findingPattern.exec(text2);
   }
   return findings;
 }
@@ -110677,7 +110713,7 @@ async function runDegradable(state3, opts, fn) {
 import { execFileSync } from "node:child_process";
 import { readFileSync as readFileSync3, unlinkSync, writeFileSync as writeFileSync3 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join as join8 } from "node:path";
+import { join as join7 } from "node:path";
 var CODEX_DEFAULT_MODEL = "gpt-5.4";
 var CLAUDE_DEFAULT_MODEL = "sonnet";
 var CODEX_TIMEOUT_MS = 24e4;
@@ -110895,7 +110931,7 @@ ${prompt}` : prompt;
     command: "copilot",
     available: detectCLI("copilot"),
     generate(prompt, _systemPrompt, _cliModel, env) {
-      const tmpFile = join8(tmpdir(), `ghagga-prompt-${process.pid}-${Date.now()}.txt`);
+      const tmpFile = join7(tmpdir(), `ghagga-prompt-${process.pid}-${Date.now()}.txt`);
       try {
         writeFileSync3(tmpFile, prompt, "utf8");
         return execFileSync("copilot", ["-p", `Read and analyze the file at ${tmpFile} and provide a code review`], { ...CLI_EXEC_OPTIONS, ...env ? { env } : {} }).trim();
@@ -110931,7 +110967,7 @@ ${prompt}` : prompt;
 
 ${prompt}` : prompt;
       const model = cliModel ?? CODEX_DEFAULT_MODEL;
-      const outFile = join8(tmpdir(), `ghagga-codex-${process.pid}-${Date.now()}.txt`);
+      const outFile = join7(tmpdir(), `ghagga-codex-${process.pid}-${Date.now()}.txt`);
       const useStdin = fullPrompt.length > STDIN_THRESHOLD;
       const args2 = ["exec", "--model", model, "--output-last-message", outFile];
       if (useStdin) {
@@ -111181,7 +111217,7 @@ function privateGatewayAllowed() {
 var defaultResolveAll = (hostname3) => dnsLookup(hostname3, { all: true });
 var DNS_RESOLUTION_TIMEOUT_MS = 1e4;
 function resolveWithDeadline(work, signal, timeoutMs) {
-  return new Promise((resolve4, reject) => {
+  return new Promise((resolve5, reject) => {
     if (signal?.aborted) {
       reject(new Error("gateway host DNS resolution aborted"));
       return;
@@ -111211,7 +111247,7 @@ function resolveWithDeadline(work, signal, timeoutMs) {
         return;
       settled = true;
       cleanup();
-      resolve4(addresses);
+      resolve5(addresses);
     }, (err2) => {
       if (settled)
         return;
@@ -111311,7 +111347,7 @@ async function pinnedFetch(rawUrl, init2) {
     // Preserve TLS SNI explicitly (https only; ignored for http).
     servername: isHttps ? pin.hostname : void 0
   };
-  return new Promise((resolve4, reject) => {
+  return new Promise((resolve5, reject) => {
     if (init2.signal?.aborted) {
       reject(new Error("request aborted"));
       return;
@@ -111322,7 +111358,7 @@ async function pinnedFetch(rawUrl, init2) {
       res.on("end", () => {
         const bodyText = Buffer.concat(chunks).toString("utf8");
         const status = res.statusCode ?? 0;
-        resolve4({
+        resolve5({
           ok: status >= 200 && status < 300,
           status,
           text: async () => bodyText,
@@ -111691,14 +111727,14 @@ function removeUndefinedEntries(record3) {
 async function delay4(delayInMs, options) {
   if (delayInMs == null) return;
   const signal = options?.abortSignal;
-  return new Promise((resolve4, reject) => {
+  return new Promise((resolve5, reject) => {
     if (signal?.aborted) {
       reject(createAbortError());
       return;
     }
     const timeoutId = setTimeout(() => {
       cleanup();
-      resolve4();
+      resolve5();
     }, delayInMs);
     const cleanup = () => {
       clearTimeout(timeoutId);
@@ -113313,7 +113349,7 @@ function createProviderExecutedToolFactory({ id, inputSchema, outputSchema, supp
     supportsDeferredResults
   });
 }
-async function resolve3(value) {
+async function resolve4(value) {
   if (typeof value === "function") value = value();
   return value;
 }
@@ -115346,7 +115382,7 @@ function compileBinaryFieldPaths(paths) {
   }
   return root;
 }
-function join9(parts2, length) {
+function join8(parts2, length) {
   const bytes = new Uint8Array(length);
   let at2 = 0;
   for (const part of parts2) {
@@ -115418,7 +115454,7 @@ function createJsonBinaryFieldScanner(paths, minBytes = DEFAULT_BINARY_FIELD_MIN
     const tail = chars && chars - 1;
     if (padding === (4 - chars) % 4 && !(bits & (1 << (4 - chars) * 2) - 1) && total + tail >= minBytes) {
       const group = rest();
-      const bytes = join9([...segments, segment.subarray(0, at2)], total + tail);
+      const bytes = join8([...segments, segment.subarray(0, at2)], total + tail);
       for (let index = 0; index < tail; index++) bytes[total + index] = group >> 16 - 8 * index;
       const placeholder = `[binary data: ${bytes.length} bytes; ref ${crypto.getRandomValues(/* @__PURE__ */ new Uint32Array(2)).join("-")}]`;
       binaries.set(placeholder, bytes);
@@ -115500,7 +115536,7 @@ function createJsonBinaryFieldScanner(paths, minBytes = DEFAULT_BINARY_FIELD_MIN
   const finish = () => {
     if (mode === BLOB) restore();
     return {
-      text: new TextDecoder().decode(join9([...pieces, piece.subarray(0, pieceLength)], size)),
+      text: new TextDecoder().decode(join8([...pieces, piece.subarray(0, pieceLength)], size)),
       binaries
     };
   };
@@ -116471,7 +116507,7 @@ var OpenAICompatibleChatLanguageModel = class OpenAICompatibleChatLanguageModel2
         path: "/chat/completions",
         modelId: this.modelId
       }),
-      headers: combineHeaders(await resolve3(this.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.config.headers), options.headers),
       body: transformedBody,
       failedResponseHandler: this.failedResponseHandler,
       successfulResponseHandler: createJsonResponseHandler(OpenAICompatibleChatResponseSchema),
@@ -116507,7 +116543,7 @@ var OpenAICompatibleChatLanguageModel = class OpenAICompatibleChatLanguageModel2
         path: "/chat/completions",
         modelId: this.modelId
       }),
-      headers: combineHeaders(await resolve3(this.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.config.headers), options.headers),
       body: body3,
       failedResponseHandler: this.failedResponseHandler,
       successfulResponseHandler: createEventSourceResponseHandler(this.chunkSchema),
@@ -117025,7 +117061,7 @@ var OpenAICompatibleCompletionLanguageModel = class OpenAICompatibleCompletionLa
         path: "/completions",
         modelId: this.modelId
       }),
-      headers: combineHeaders(await resolve3(this.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.config.headers), options.headers),
       body: args2,
       failedResponseHandler: this.failedResponseHandler,
       successfulResponseHandler: createJsonResponseHandler(openaiCompatibleCompletionResponseSchema),
@@ -117066,7 +117102,7 @@ var OpenAICompatibleCompletionLanguageModel = class OpenAICompatibleCompletionLa
         path: "/completions",
         modelId: this.modelId
       }),
-      headers: combineHeaders(await resolve3(this.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.config.headers), options.headers),
       body: body3,
       failedResponseHandler: this.failedResponseHandler,
       successfulResponseHandler: createEventSourceResponseHandler(this.chunkSchema),
@@ -117257,7 +117293,7 @@ var OpenAICompatibleEmbeddingModel = class OpenAICompatibleEmbeddingModel2 {
         path: "/embeddings",
         modelId: this.modelId
       }),
-      headers: combineHeaders(await resolve3(this.config.headers), headers),
+      headers: combineHeaders(await resolve4(this.config.headers), headers),
       body: {
         model: this.modelId,
         input: values,
@@ -117343,7 +117379,7 @@ var OpenAICompatibleImageModel = class OpenAICompatibleImageModel2 {
       path: isEditing ? "/images/edits" : "/images/generations",
       modelId: this.modelId
     });
-    const requestHeaders = combineHeaders(await resolve3(this.config.headers), headers);
+    const requestHeaders = combineHeaders(await resolve4(this.config.headers), headers);
     if (isEditing) {
       const { value: response2, responseHeaders: responseHeaders2 } = await postFormDataToApi({
         url: url4,
@@ -117420,7 +117456,7 @@ var OpenAICompatibleImageModel = class OpenAICompatibleImageModel2 {
         validateUrl: true,
         trustedOrigin: options.url,
         credentialedOrigin: options.url,
-        headers: combineHeaders(await resolve3(this.config.headers), options.headers),
+        headers: combineHeaders(await resolve4(this.config.headers), options.headers),
         abortSignal: options.abortSignal,
         fetch: this.config.fetch,
         successfulResponseHandler: createBinaryResponseHandler(),
@@ -119106,7 +119142,7 @@ var GatewayFetchMetadata = class {
       const { value } = await getFromApi({
         url: `${this.config.baseURL}/config`,
         validateUrl: false,
-        headers: this.config.headers ? await resolve3(this.config.headers) : void 0,
+        headers: this.config.headers ? await resolve4(this.config.headers) : void 0,
         successfulResponseHandler: createJsonResponseHandler(gatewayAvailableModelsResponseSchema),
         failedResponseHandler: createJsonErrorResponseHandler({
           errorSchema: z4.any(),
@@ -119122,7 +119158,7 @@ var GatewayFetchMetadata = class {
   async getCredits() {
     try {
       const baseUrl2 = new URL(this.config.baseURL);
-      const headers = this.config.headers ? await resolve3(this.config.headers) : void 0;
+      const headers = this.config.headers ? await resolve4(this.config.headers) : void 0;
       const url4 = new URL("/v1/credits", baseUrl2.origin);
       const teamIdOrSlug = getTeamIdOrSlug(headers);
       if (teamIdOrSlug) url4.searchParams.set(teamIdOrSlug.startsWith("team_") ? "teamId" : "slug", teamIdOrSlug);
@@ -119196,7 +119232,7 @@ var GatewaySpendReport = class {
       const { value } = await getFromApi({
         url: `${baseUrl2.origin}/v1/report?${searchParams.toString()}`,
         validateUrl: false,
-        headers: this.config.headers ? await resolve3(this.config.headers) : void 0,
+        headers: this.config.headers ? await resolve4(this.config.headers) : void 0,
         successfulResponseHandler: createJsonResponseHandler(gatewaySpendReportResponseSchema),
         failedResponseHandler: createJsonErrorResponseHandler({
           errorSchema: z4.any(),
@@ -119248,7 +119284,7 @@ var GatewayGenerationInfoFetcher = class {
       const { value } = await getFromApi({
         url: `${baseUrl2.origin}/v1/generation?id=${encodeURIComponent(params.id)}`,
         validateUrl: false,
-        headers: this.config.headers ? await resolve3(this.config.headers) : void 0,
+        headers: this.config.headers ? await resolve4(this.config.headers) : void 0,
         successfulResponseHandler: createJsonResponseHandler(gatewayGenerationInfoResponseSchema),
         failedResponseHandler: createJsonErrorResponseHandler({
           errorSchema: z4.any(),
@@ -119389,13 +119425,13 @@ var GatewayBatch = class {
   async doStartBatch({ requests, providerOptions, headers, abortSignal, webhookUrl }) {
     assertTextBatchRequests(requests);
     const modelId = validateSingleModel(requests);
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     const idempotencyKey = getGatewayBatchIdempotencyKey(providerOptions);
     const forwardedProviderOptions = omitGatewayIdempotencyKey(providerOptions);
     try {
       const { value: responseBody } = await postJsonToApi({
         url: this.getBatchUrl("start"),
-        headers: combineHeaders(resolvedHeaders, headers, { "ai-model-id": modelId }, await resolve3(this.config.o11yHeaders), idempotencyKey != null ? { "idempotency-key": idempotencyKey } : void 0),
+        headers: combineHeaders(resolvedHeaders, headers, { "ai-model-id": modelId }, await resolve4(this.config.o11yHeaders), idempotencyKey != null ? { "idempotency-key": idempotencyKey } : void 0),
         body: withGatewayRequestTelemetryRedaction({
           ...webhookUrl != null && { callbackUrl: webhookUrl },
           requests: requests.map((request2) => ({
@@ -119429,11 +119465,11 @@ var GatewayBatch = class {
   * (`POST {baseURL}/batch/status`).
   */
   async doGetBatchStatus({ batchId, headers, abortSignal }) {
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { value: responseBody } = await postJsonToApi({
         url: this.getBatchUrl("status"),
-        headers: combineHeaders(resolvedHeaders, headers, await resolve3(this.config.o11yHeaders)),
+        headers: combineHeaders(resolvedHeaders, headers, await resolve4(this.config.o11yHeaders)),
         body: { batchId },
         successfulResponseHandler: createJsonResponseHandler(gatewayBatchStatusResponseSchema),
         failedResponseHandler: createJsonErrorResponseHandler({
@@ -119457,11 +119493,11 @@ var GatewayBatch = class {
   * server-side. The route responds 400 while the batch is non-terminal.
   */
   async doGetBatchResults({ batchId, headers, abortSignal }) {
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { value: lines } = await postJsonToApi({
         url: this.getBatchUrl("results"),
-        headers: combineHeaders(resolvedHeaders, headers, await resolve3(this.config.o11yHeaders)),
+        headers: combineHeaders(resolvedHeaders, headers, await resolve4(this.config.o11yHeaders)),
         body: { batchId },
         successfulResponseHandler: createJsonLinesResponseHandler(gatewayBatchItemResultLineSchema, { maxLineBytes: this.config.maxLineBytes }),
         failedResponseHandler: createJsonErrorResponseHandler({
@@ -119479,11 +119515,11 @@ var GatewayBatch = class {
   }
   /** Requests cancellation; status and partial results remain separate reads. */
   async doCancelBatch({ batchId, headers, abortSignal }) {
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { value: responseBody } = await postJsonToApi({
         url: this.getBatchUrl("cancel"),
-        headers: combineHeaders(resolvedHeaders, headers, await resolve3(this.config.o11yHeaders)),
+        headers: combineHeaders(resolvedHeaders, headers, await resolve4(this.config.o11yHeaders)),
         body: { batchId },
         successfulResponseHandler: createJsonResponseHandler(gatewayBatchStatusResponseSchema),
         failedResponseHandler: createJsonErrorResponseHandler({
@@ -119669,11 +119705,11 @@ var GatewayLanguageModel = class GatewayLanguageModel2 {
   async doGenerate(options) {
     const { args: args2, warnings } = await this.getArgs(options);
     const { abortSignal } = options;
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { responseHeaders, value: responseBody, rawValue: rawResponse } = await postJsonToApi({
         url: this.getUrl(),
-        headers: combineHeaders(resolvedHeaders, options.headers, this.getModelConfigHeaders(this.modelId, false), await resolve3(this.config.o11yHeaders)),
+        headers: combineHeaders(resolvedHeaders, options.headers, this.getModelConfigHeaders(this.modelId, false), await resolve4(this.config.o11yHeaders)),
         body: args2,
         successfulResponseHandler: createJsonResponseHandler(z4.any()),
         failedResponseHandler: createJsonErrorResponseHandler({
@@ -119699,11 +119735,11 @@ var GatewayLanguageModel = class GatewayLanguageModel2 {
   async doStream(options) {
     const { args: args2, warnings } = await this.getArgs(options);
     const { abortSignal } = options;
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { value: response, responseHeaders } = await postJsonToApi({
         url: this.getUrl(),
-        headers: combineHeaders(resolvedHeaders, options.headers, this.getModelConfigHeaders(this.modelId, true), await resolve3(this.config.o11yHeaders)),
+        headers: combineHeaders(resolvedHeaders, options.headers, this.getModelConfigHeaders(this.modelId, true), await resolve4(this.config.o11yHeaders)),
         body: args2,
         successfulResponseHandler: createEventSourceResponseHandler(z4.any()),
         failedResponseHandler: createJsonErrorResponseHandler({
@@ -119794,11 +119830,11 @@ var GatewayEmbeddingModel = class GatewayEmbeddingModel2 {
     return this.config.provider;
   }
   async doEmbed({ values, dimensions, headers, abortSignal, providerOptions }) {
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { responseHeaders, value: responseBody, rawValue } = await postJsonToApi({
         url: this.getUrl(),
-        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve3(this.config.o11yHeaders)),
+        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve4(this.config.o11yHeaders)),
         body: withGatewayRequestTelemetryRedaction({
           values,
           dimensions,
@@ -119893,11 +119929,11 @@ var GatewayImageModel = class GatewayImageModel2 {
       else delete requestProviderOptions.gateway;
       if (Object.keys(requestProviderOptions).length === 0) requestProviderOptions = void 0;
     }
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { responseHeaders, value: responseBody } = await postJsonToApi({
         url: this.getUrl(),
-        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve3(this.config.o11yHeaders)),
+        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve4(this.config.o11yHeaders)),
         body: withGatewayRequestTelemetryRedaction({
           prompt,
           n: n2,
@@ -120006,11 +120042,11 @@ var GatewayVideoModel = class {
   }
   async doGenerate(options) {
     const { headers, abortSignal } = options;
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { responseHeaders, value: responseBody } = await postJsonToApi({
         url: this.getUrl(),
-        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve3(this.config.o11yHeaders), { accept: "text/event-stream" }),
+        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve4(this.config.o11yHeaders), { accept: "text/event-stream" }),
         body: withGatewayRequestTelemetryRedaction(this.buildRequestBody(options)),
         successfulResponseHandler: async ({ response, url: url4, requestBodyValues }) => {
           if (response.body == null) throw new APICallError({
@@ -120092,11 +120128,11 @@ var GatewayVideoModel = class {
   }
   async doStart(options) {
     const { headers, abortSignal, webhookUrl } = options;
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { responseHeaders, value: responseBody } = await postJsonToApi({
         url: this.getStartUrl(),
-        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve3(this.config.o11yHeaders)),
+        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve4(this.config.o11yHeaders)),
         body: withGatewayRequestTelemetryRedaction({
           ...this.buildRequestBody(options),
           ...webhookUrl && { callbackUrl: webhookUrl }
@@ -120124,11 +120160,11 @@ var GatewayVideoModel = class {
     }
   }
   async doStatus({ operation, abortSignal, headers }) {
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { responseHeaders, value: responseBody } = await postJsonToApi({
         url: this.getStatusUrl(),
-        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve3(this.config.o11yHeaders)),
+        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve4(this.config.o11yHeaders)),
         body: { operation },
         successfulResponseHandler: createJsonResponseHandler(gatewayVideoStatusResponseSchema),
         failedResponseHandler: createJsonErrorResponseHandler({
@@ -120418,11 +120454,11 @@ var GatewayDecisionModel = class {
       ...providerOptions,
       gateway: gatewayOptions
     };
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { responseHeaders, value: responseBody, rawValue } = await postJsonToApi({
         url: this.getUrl(),
-        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve3(this.config.o11yHeaders)),
+        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve4(this.config.o11yHeaders)),
         body: withGatewayRequestTelemetryRedaction({
           stateParts,
           questions,
@@ -120519,11 +120555,11 @@ var GatewayExtractionModel = class {
       modelType: "extraction",
       allowReferences: true
     });
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { responseHeaders, value: responseBody, rawValue } = await postJsonToApi({
         url: this.getUrl(),
-        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve3(this.config.o11yHeaders)),
+        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve4(this.config.o11yHeaders)),
         body: withGatewayRequestTelemetryRedaction({
           stateParts,
           fields,
@@ -120668,11 +120704,11 @@ var GatewayRerankingModel = class {
     return this.config.provider;
   }
   async doRerank({ documents, query, topN, headers, abortSignal, providerOptions }) {
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { responseHeaders, value: responseBody, rawValue } = await postJsonToApi({
         url: this.getUrl(),
-        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve3(this.config.o11yHeaders)),
+        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve4(this.config.o11yHeaders)),
         body: withGatewayRequestTelemetryRedaction({
           documents,
           query,
@@ -120776,11 +120812,11 @@ var GatewayTranscriptionModel = class {
     return this.config.provider;
   }
   async doGenerate({ audio, mediaType, providerOptions, timestampGranularities, headers, abortSignal }) {
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { responseHeaders, value: responseBody, rawValue } = await postJsonToApi({
         url: this.getUrl(),
-        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve3(this.config.o11yHeaders)),
+        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve4(this.config.o11yHeaders)),
         body: withGatewayRequestTelemetryRedaction({
           audio: audio instanceof Uint8Array ? convertUint8ArrayToBase64(audio) : audio,
           mediaType,
@@ -120827,7 +120863,7 @@ var GatewayTranscriptionModel = class {
   }
   async doStream(options) {
     const currentDate = this.config._internal?.currentDate?.() ?? /* @__PURE__ */ new Date();
-    const headers = combineHeaders(await resolve3(this.config.headers ?? {}), options.headers ?? {}, this.getModelConfigHeaders(), await resolve3(this.config.o11yHeaders));
+    const headers = combineHeaders(await resolve4(this.config.headers ?? {}), options.headers ?? {}, this.getModelConfigHeaders(), await resolve4(this.config.o11yHeaders));
     const authMethod = await parseAuthMethod(headers);
     const startFrame = withGatewayRequestTelemetryRedaction({
       type: TRANSCRIPTION_STREAM_START_FRAME_TYPE,
@@ -121044,11 +121080,11 @@ var GatewaySpeechModel = class {
     return this.config.provider;
   }
   async doGenerate({ text: text2, voice, outputFormat, instructions, speed, language, providerOptions, headers, abortSignal }) {
-    const resolvedHeaders = this.config.headers ? await resolve3(this.config.headers) : void 0;
+    const resolvedHeaders = this.config.headers ? await resolve4(this.config.headers) : void 0;
     try {
       const { responseHeaders, value: responseBody, rawValue } = await postJsonToApi({
         url: this.getUrl(),
-        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve3(this.config.o11yHeaders)),
+        headers: combineHeaders(resolvedHeaders, headers ?? {}, this.getModelConfigHeaders(), await resolve4(this.config.o11yHeaders)),
         body: withGatewayRequestTelemetryRedaction({
           text: text2,
           ...voice && { voice },
@@ -121084,7 +121120,7 @@ var GatewaySpeechModel = class {
   }
   async doStream(options) {
     const currentDate = this.config._internal?.currentDate?.() ?? /* @__PURE__ */ new Date();
-    const headers = combineHeaders(await resolve3(this.config.headers ?? {}), options.headers ?? {}, this.getModelConfigHeaders(), await resolve3(this.config.o11yHeaders));
+    const headers = combineHeaders(await resolve4(this.config.headers ?? {}), options.headers ?? {}, this.getModelConfigHeaders(), await resolve4(this.config.o11yHeaders));
     const authMethod = await parseAuthMethod(headers);
     const startFrame = withGatewayRequestTelemetryRedaction({
       type: SPEECH_STREAM_START_FRAME_TYPE,
@@ -122603,7 +122639,7 @@ function createGateway(options = {}) {
 }
 var gateway = createGateway();
 async function getGatewayAuthToken(options) {
-  const resolvedApiKey = typeof options.apiKey === "string" || options.apiKey == null ? options.apiKey : await resolve3(options.apiKey);
+  const resolvedApiKey = typeof options.apiKey === "string" || options.apiKey == null ? options.apiKey : await resolve4(options.apiKey);
   if (options.apiKey != null && typeof options.apiKey !== "string" && (typeof resolvedApiKey !== "string" || !resolvedApiKey.trim())) throw new LoadAPIKeyError({ message: "AI Gateway API key must be a non-empty string." });
   const apiKey = loadOptionalSetting({
     settingValue: resolvedApiKey,
@@ -124385,7 +124421,7 @@ async function parseToolCall({ toolCall, tools, repairToolCall, refineToolInput,
 }
 async function waitForPromiseWithAbortSignal({ promise: promise2, abortSignal }) {
   if (abortSignal == null) return await promise2;
-  return await new Promise((resolve4, reject) => {
+  return await new Promise((resolve5, reject) => {
     const cleanup = () => {
       abortSignal.removeEventListener("abort", onAbort);
     };
@@ -124395,7 +124431,7 @@ async function waitForPromiseWithAbortSignal({ promise: promise2, abortSignal })
     };
     Promise.resolve(promise2).then((value) => {
       cleanup();
-      resolve4(value);
+      resolve5(value);
     }).catch((error63) => {
       cleanup();
       reject(error63);
@@ -125198,11 +125234,11 @@ var DefaultSteering = class {
       id,
       message: userMessage,
       reason: this.endReason
-    }) : new Promise((resolve4) => {
+    }) : new Promise((resolve5) => {
       target.push({
         id,
         message: userMessage,
-        resolve: resolve4
+        resolve: resolve5
       });
     });
     this.outcomes.set(id, outcome);
@@ -125248,7 +125284,7 @@ var DefaultSteering = class {
         const taken = this.taken;
         this.taken = [];
         const delivered = [];
-        for (const { id, message, resolve: resolve4 } of taken) if (isSent({
+        for (const { id, message, resolve: resolve5 } of taken) if (isSent({
           message,
           sentMessages
         })) {
@@ -125256,13 +125292,13 @@ var DefaultSteering = class {
             id,
             message
           });
-          resolve4({
+          resolve5({
             type: "delivered",
             id,
             message,
             stepNumber
           });
-        } else resolve4({
+        } else resolve5({
           type: "not-delivered",
           id,
           message,
@@ -125284,7 +125320,7 @@ var DefaultSteering = class {
         this.endReason = reason;
         this.interruptRequested = false;
         this.onInterrupt = void 0;
-        for (const { id, message, resolve: resolve4 } of notDelivered) resolve4({
+        for (const { id, message, resolve: resolve5 } of notDelivered) resolve5({
           type: "not-delivered",
           id,
           message,
@@ -127062,7 +127098,7 @@ var OpenAISpeechTranslationModel = class OpenAISpeechTranslationModel2 {
       feature: "outputAudioFormat",
       details: "The OpenAI Realtime translation API always outputs 24kHz 16-bit PCM audio and does not accept an output audio format."
     });
-    const headers = combineHeaders(await resolve3(this.config.headers), options.headers);
+    const headers = combineHeaders(await resolve4(this.config.headers), options.headers);
     const sessionUpdate = buildOpenAIRealtimeSpeechTranslationSession({ targetLanguage: options.targetLanguage });
     return {
       request: { body: sessionUpdate },
@@ -127362,7 +127398,7 @@ var DecisionOpenAIModel = class DecisionOpenAIModel2 {
         path: "/decisions",
         modelId: this.modelId
       }),
-      headers: combineHeaders(await resolve3(this.config.headers), headers),
+      headers: combineHeaders(await resolve4(this.config.headers), headers),
       body: {
         model: this.modelId,
         safety_identifier: openaiOptions?.safetyIdentifier,
@@ -130236,8 +130272,8 @@ async function raceWithTimeout(promise2, timeoutMs) {
     value
   }));
   try {
-    const raced = await Promise.race([wrapped, new Promise((resolve4) => {
-      timer = setTimeout(() => resolve4({ timedOut: true }), timeoutMs);
+    const raced = await Promise.race([wrapped, new Promise((resolve5) => {
+      timer = setTimeout(() => resolve5({ timedOut: true }), timeoutMs);
     })]);
     if (raced.timedOut) wrapped.catch(() => {
     });
@@ -131343,7 +131379,7 @@ var OpenAIChatLanguageModel = class OpenAIChatLanguageModel2 {
     });
     const { responseHeaders, value: response, rawValue: rawResponse } = await postJsonToApi({
       url: url4,
-      headers: combineHeaders(await resolve3(this.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.config.headers), options.headers),
       body: body3,
       failedResponseHandler: openaiFailedResponseHandler,
       successfulResponseHandler: createJsonResponseHandler(openaiChatResponseSchema),
@@ -131423,7 +131459,7 @@ var OpenAIChatLanguageModel = class OpenAIChatLanguageModel2 {
     });
     const { responseHeaders, value: response } = await postJsonToApi({
       url: url4,
-      headers: combineHeaders(await resolve3(this.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.config.headers), options.headers),
       body: body3,
       failedResponseHandler: openaiFailedResponseHandler,
       successfulResponseHandler: createEventSourceResponseHandler(openaiChatChunkSchema),
@@ -131831,7 +131867,7 @@ var OpenAICompletionLanguageModel = class OpenAICompletionLanguageModel2 {
         path: "/completions",
         modelId: this.config.requestModelId ?? this.modelId
       }),
-      headers: combineHeaders(await resolve3(this.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.config.headers), options.headers),
       body: args2,
       failedResponseHandler: openaiFailedResponseHandler,
       successfulResponseHandler: createJsonResponseHandler(openaiCompletionResponseSchema),
@@ -131874,7 +131910,7 @@ var OpenAICompletionLanguageModel = class OpenAICompletionLanguageModel2 {
     });
     const { responseHeaders, value: response } = await postJsonToApi({
       url: url4,
-      headers: combineHeaders(await resolve3(this.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.config.headers), options.headers),
       body: body3,
       failedResponseHandler: openaiFailedResponseHandler,
       successfulResponseHandler: createEventSourceResponseHandler(openaiCompletionChunkSchema),
@@ -132031,7 +132067,7 @@ var OpenAIEmbeddingModel = class OpenAIEmbeddingModel2 {
         path: "/embeddings",
         modelId: this.modelId
       }),
-      headers: combineHeaders(await resolve3(this.config.headers), headers),
+      headers: combineHeaders(await resolve4(this.config.headers), headers),
       body: {
         model: this.modelId,
         input: values,
@@ -132091,7 +132127,7 @@ var OpenAIFiles = class {
     return fileId;
   }
   async getHeaders(headers) {
-    return combineHeaders(await resolve3(this.config.headers), headers);
+    return combineHeaders(await resolve4(this.config.headers), headers);
   }
   async uploadFile({ data, mediaType, filename, abortSignal, headers, providerOptions }) {
     let openaiOptions;
@@ -132487,7 +132523,7 @@ var OpenAIImageModel = class OpenAIImageModel2 {
           path: "/images/edits",
           modelId: this.modelId
         }),
-        headers: combineHeaders(await resolve3(this.config.headers), headers),
+        headers: combineHeaders(await resolve4(this.config.headers), headers),
         formData: convertToFormData({
           model: this.modelId,
           prompt,
@@ -132557,7 +132593,7 @@ var OpenAIImageModel = class OpenAIImageModel2 {
         path: "/images/generations",
         modelId: this.modelId
       }),
-      headers: combineHeaders(await resolve3(this.config.headers), headers),
+      headers: combineHeaders(await resolve4(this.config.headers), headers),
       body: {
         model: this.modelId,
         prompt,
@@ -137735,7 +137771,7 @@ var OpenAIResponsesLanguageModel = class OpenAIResponsesLanguageModel2 {
     const approvalRequestIdToDummyToolCallIdFromPrompt = extractApprovalRequestIdToToolCallIdMapping(options.prompt);
     const { responseHeaders, value: response, rawValue: rawResponse } = await postJsonToApi({
       url: url4,
-      headers: combineHeaders(await resolve3(this.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.config.headers), options.headers),
       body: body3,
       failedResponseHandler: openaiFailedResponseHandler,
       successfulResponseHandler: createJsonResponseHandler(openaiResponsesResponseSchema),
@@ -138249,7 +138285,7 @@ var OpenAIResponsesLanguageModel = class OpenAIResponsesLanguageModel2 {
     });
     const { responseHeaders, value: response } = await postJsonToApi({
       url: url4,
-      headers: combineHeaders(await resolve3(this.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.config.headers), options.headers),
       body: withOpenAIResponseRedaction({
         ...body3,
         stream: true
@@ -139515,7 +139551,7 @@ var OpenAIBatch = class {
     formData.append("expires_after[seconds]", String(inputFileExpiresAfterSeconds));
     const { value: uploadedFile } = await postToApi({
       url: this.getUrl("/files"),
-      headers: combineHeaders(await resolve3(this.options.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.options.config.headers), options.headers),
       body: {
         content: formData,
         values: {
@@ -139536,7 +139572,7 @@ var OpenAIBatch = class {
     });
     const { value: batch } = await postJsonToApi({
       url: this.getUrl("/batches"),
-      headers: combineHeaders(await resolve3(this.options.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.options.config.headers), options.headers),
       body: {
         input_file_id: uploadedFile.id,
         endpoint: openaiBatchEndpoint,
@@ -139582,7 +139618,7 @@ var OpenAIBatch = class {
   async doCancelBatch(options) {
     await postJsonToApi({
       url: this.getUrl(`/batches/${encodeURIComponent(options.batchId)}/cancel`),
-      headers: combineHeaders(await resolve3(this.options.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.options.config.headers), options.headers),
       body: {},
       failedResponseHandler: openaiFailedResponseHandler,
       successfulResponseHandler: createJsonResponseHandler(openaiBatchResponseSchema),
@@ -139597,7 +139633,7 @@ var OpenAIBatch = class {
     if (options.cursor != null) url4.searchParams.set("after", options.cursor);
     const { value: page } = await getFromApi({
       url: url4.toString(),
-      headers: combineHeaders(await resolve3(this.options.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.options.config.headers), options.headers),
       failedResponseHandler: openaiFailedResponseHandler,
       successfulResponseHandler: createJsonResponseHandler(openaiBatchListResponseSchema),
       abortSignal: options.abortSignal,
@@ -139633,7 +139669,7 @@ var OpenAIBatch = class {
   async retrieveBatch(options) {
     const { value: batch } = await getFromApi({
       url: this.getUrl(`/batches/${encodeURIComponent(options.batchId)}`),
-      headers: combineHeaders(await resolve3(this.options.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.options.config.headers), options.headers),
       failedResponseHandler: openaiFailedResponseHandler,
       successfulResponseHandler: createJsonResponseHandler(openaiBatchResponseSchema),
       abortSignal: options.abortSignal,
@@ -139646,7 +139682,7 @@ var OpenAIBatch = class {
     for (const fileId of fileIds) {
       const { value: lines } = await getFromApi({
         url: this.getUrl(`/files/${encodeURIComponent(fileId)}/content`),
-        headers: combineHeaders(await resolve3(this.options.config.headers), options.headers),
+        headers: combineHeaders(await resolve4(this.options.config.headers), options.headers),
         failedResponseHandler: openaiFailedResponseHandler,
         successfulResponseHandler: createJsonLinesResponseHandler(openaiBatchResultLineSchema, { maxLineBytes: this.options.maxLineBytes }),
         abortSignal: options.abortSignal,
@@ -140385,7 +140421,7 @@ var OpenAIRealtimeModelLive = class {
     const session = buildOpenAILiveSessionConfig(sessionConfig, this.modelId, "webrtc");
     const { value } = await postJsonToApi({
       url: `${this.config.baseURL}/live/sessions`,
-      headers: await resolve3(this.config.headers),
+      headers: await resolve4(this.config.headers),
       body: {
         session,
         transport: {
@@ -140807,7 +140843,7 @@ var OpenAIRealtimeModel = class {
     const response = await fetchFn(url4, {
       method: "POST",
       headers: {
-        ...await resolve3(this.config.headers),
+        ...await resolve4(this.config.headers),
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
@@ -140977,7 +141013,7 @@ var OpenAISpeechModel = class OpenAISpeechModel2 {
         path: "/audio/speech",
         modelId: this.modelId
       }),
-      headers: combineHeaders(await resolve3(this.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.config.headers), options.headers),
       body: requestBody,
       failedResponseHandler: openaiFailedResponseHandler,
       successfulResponseHandler: createBinaryResponseHandler(),
@@ -141239,7 +141275,7 @@ var OpenAITranscriptionModel = class OpenAITranscriptionModel2 {
         path: "/audio/transcriptions",
         modelId: this.modelId
       }),
-      headers: combineHeaders(await resolve3(this.config.headers), options.headers),
+      headers: combineHeaders(await resolve4(this.config.headers), options.headers),
       formData,
       failedResponseHandler: openaiFailedResponseHandler,
       successfulResponseHandler: createJsonResponseHandler(openaiTranscriptionResponseSchema),
@@ -141311,7 +141347,7 @@ var OpenAITranscriptionModel = class OpenAITranscriptionModel2 {
       feature: "providerOptions.openai.streaming.delay",
       details: `OpenAI streaming transcription with ${this.modelId} does not support delay.`
     });
-    const headers = combineHeaders(await resolve3(this.config.headers), options.headers);
+    const headers = combineHeaders(await resolve4(this.config.headers), options.headers);
     const sessionUpdate = buildOpenAIRealtimeTranscriptionSession({
       modelId: this.modelId,
       inputAudioFormat: options.inputAudioFormat,
@@ -141525,7 +141561,7 @@ var OpenAISkills = class {
     }
     const { value: response } = await postFormDataToApi({
       url: this.config.url({ path: "/skills" }),
-      headers: combineHeaders(await resolve3(this.config.headers)),
+      headers: combineHeaders(await resolve4(this.config.headers)),
       formData,
       failedResponseHandler: openaiFailedResponseHandler,
       successfulResponseHandler: createJsonResponseHandler(openaiSkillResponseSchema),
@@ -144149,7 +144185,7 @@ function mergeEnhanceResult(findings, enhanceResult) {
 // ../../packages/core/dist/memory/sqlite.js
 var import_fts5_sql_bundle = __toESM(require_dist7(), 1);
 import { createHash as createHash3 } from "node:crypto";
-import { existsSync as existsSync6, mkdirSync, readFileSync as readFileSync4, writeFileSync as writeFileSync4 } from "node:fs";
+import { existsSync as existsSync5, mkdirSync, readFileSync as readFileSync4, writeFileSync as writeFileSync4 } from "node:fs";
 import { dirname as dirname5 } from "node:path";
 
 // ../../packages/core/dist/memory/decay.js
@@ -144639,7 +144675,7 @@ var SqliteMemoryStorage = class _SqliteMemoryStorage {
   static async create(filePath, options) {
     const SQL = await initSqlJs();
     let db;
-    if (existsSync6(filePath)) {
+    if (existsSync5(filePath)) {
       const buffer3 = readFileSync4(filePath);
       db = new SQL.Database(buffer3);
     } else {
@@ -145248,7 +145284,7 @@ var SqliteMemoryStorage = class _SqliteMemoryStorage {
    */
   _writeToDisk() {
     const dir = dirname5(this.filePath);
-    if (!existsSync6(dir)) {
+    if (!existsSync5(dir)) {
       mkdirSync(dir, { recursive: true });
     }
     const data = this.db.export();
@@ -145421,16 +145457,16 @@ var ToolRegistry = class {
 var toolRegistry = new ToolRegistry();
 
 // ../../packages/core/dist/tools/plugins/actionlint.js
-import { existsSync as existsSync7 } from "node:fs";
-import { dirname as dirname6, join as join10 } from "node:path";
+import { existsSync as existsSync6 } from "node:fs";
+import { dirname as dirname6, join as join9 } from "node:path";
 import { fileURLToPath } from "node:url";
 var ACTIONLINT_VERSION = "1.7.12";
 var ACTIONLINT_BIN = "/usr/local/bin/actionlint";
 var WORKFLOW_PATTERN = /(^|\/)\.github\/workflows\/[^/]+\.(yml|yaml)$/;
 function resolveActionlintConfigPath() {
   const here = dirname6(fileURLToPath(import.meta.url));
-  const configPath = join10(here, "..", "actionlint.yaml");
-  return existsSync7(configPath) ? configPath : void 0;
+  const configPath = join9(here, "..", "actionlint.yaml");
+  return existsSync6(configPath) ? configPath : void 0;
 }
 function parseActionlintOutput(raw, repoDir) {
   if (raw.timedOut)
@@ -145811,8 +145847,8 @@ var cpdPlugin = {
 };
 
 // ../../packages/core/dist/tools/plugins/gitleaks.js
-import { existsSync as existsSync8, mkdirSync as mkdirSync2, mkdtempSync, readFileSync as readFileSync5, realpathSync, rmSync, statSync as statSync2, symlinkSync } from "node:fs";
-import { dirname as dirname7, join as join11, sep as sep9 } from "node:path";
+import { existsSync as existsSync7, mkdirSync as mkdirSync2, mkdtempSync, readFileSync as readFileSync5, realpathSync as realpathSync2, rmSync, statSync as statSync3, symlinkSync } from "node:fs";
+import { dirname as dirname7, join as join10, sep as sep10 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 var GITLEAKS_VERSION = "8.21.2";
 var GITLEAKS_BIN = "/usr/local/bin/gitleaks";
@@ -145824,12 +145860,12 @@ function reviewTempDir() {
 }
 function resolveGitleaksConfigPath() {
   const here = dirname7(fileURLToPath2(import.meta.url));
-  const configPath = join11(here, "..", "gitleaks-config.toml");
-  return existsSync8(configPath) ? configPath : void 0;
+  const configPath = join10(here, "..", "gitleaks-config.toml");
+  return existsSync7(configPath) ? configPath : void 0;
 }
 function resolveActiveGitleaksConfig(repoDir) {
-  const repoConfig = join11(repoDir, ".gitleaks.toml");
-  if (existsSync8(repoConfig))
+  const repoConfig = join10(repoDir, ".gitleaks.toml");
+  if (existsSync7(repoConfig))
     return repoConfig;
   return resolveGitleaksConfigPath();
 }
@@ -145866,7 +145902,7 @@ function toRepoRelative(file2, repoDir) {
   };
   add(repoDir);
   try {
-    add(realpathSync(repoDir));
+    add(realpathSync2(repoDir));
   } catch {
   }
   for (const root of roots) {
@@ -145919,15 +145955,15 @@ function safeRepoFile(repoDir, rel) {
   const normalized = rel.replace(/\\/g, "/").replace(/^\.\//, "");
   if (normalized.split("/").includes(".."))
     return void 0;
-  const abs = join11(repoDir, normalized);
-  if (!existsSync8(abs))
+  const abs = join10(repoDir, normalized);
+  if (!existsSync7(abs))
     return void 0;
   try {
-    if (!statSync2(abs).isFile())
+    if (!statSync3(abs).isFile())
       return void 0;
-    const repoReal = realpathSync(repoDir);
-    const fileReal = realpathSync(abs);
-    const root = repoReal.endsWith(sep9) ? repoReal : repoReal + sep9;
+    const repoReal = realpathSync2(repoDir);
+    const fileReal = realpathSync2(abs);
+    const root = repoReal.endsWith(sep10) ? repoReal : repoReal + sep10;
     if (fileReal !== repoReal && !fileReal.startsWith(root))
       return void 0;
     return fileReal;
@@ -145981,22 +146017,22 @@ var gitleaksPlugin = {
     const { scoped, targets, changedLines } = gitleaksScanTargets(files, scope);
     let repoRoot = repoDir;
     try {
-      repoRoot = realpathSync(repoDir);
+      repoRoot = realpathSync2(repoDir);
     } catch {
       repoRoot = repoDir;
     }
-    const reportPath = join11(reviewTempDir(), `ghagga-gitleaks-${process.pid}-${Date.now()}.json`);
+    const reportPath = join10(reviewTempDir(), `ghagga-gitleaks-${process.pid}-${Date.now()}.json`);
     let tempTree;
     try {
       let source = repoDir;
       if (scoped) {
-        tempTree = mkdtempSync(join11(reviewTempDir(), "ghagga-gitleaks-"));
+        tempTree = mkdtempSync(join10(reviewTempDir(), "ghagga-gitleaks-"));
         let linked = 0;
         for (const rel of targets) {
           const real = safeRepoFile(repoDir, rel);
           if (!real)
             continue;
-          const dest = join11(tempTree, rel);
+          const dest = join10(tempTree, rel);
           mkdirSync2(dirname7(dest), { recursive: true });
           symlinkSync(real, dest);
           linked++;
@@ -146537,14 +146573,14 @@ var ruffPlugin = {
 };
 
 // ../../packages/core/dist/tools/plugins/semgrep.js
-import { existsSync as existsSync9 } from "node:fs";
-import { dirname as dirname8, join as join12 } from "node:path";
+import { existsSync as existsSync8 } from "node:fs";
+import { dirname as dirname8, join as join11 } from "node:path";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 var SEMGREP_VERSION = "1.90.0";
 function resolveSemgrepRulesPath() {
   const here = dirname8(fileURLToPath3(import.meta.url));
-  const rulesPath = join12(here, "..", "semgrep-rules.yml");
-  return existsSync9(rulesPath) ? rulesPath : void 0;
+  const rulesPath = join11(here, "..", "semgrep-rules.yml");
+  return existsSync8(rulesPath) ? rulesPath : void 0;
 }
 function mapSemgrepSeverity(semgrepSeverity) {
   switch (semgrepSeverity.toUpperCase()) {
@@ -146800,14 +146836,78 @@ var sonarqubePlugin = {
 };
 
 // ../../packages/core/dist/tools/plugins/squawk.js
-import { existsSync as existsSync10 } from "node:fs";
-import { dirname as dirname9, join as join13 } from "node:path";
+import { existsSync as existsSync9 } from "node:fs";
+import { dirname as dirname9, join as join12 } from "node:path";
 import { fileURLToPath as fileURLToPath4 } from "node:url";
+
+// ../../packages/core/dist/production/sql-text.js
+var DOWN_MARKERS = [
+  /^\s*--\s*\+goose\s+Down\b/i,
+  /^\s*--\s*migrate:down\b/i,
+  /^\s*def\s+downgrade\s*\(/i,
+  /^\s*(?:exports\.down|module\.exports\.down)\b/i
+];
+function stripSqlComments(sql) {
+  let out2 = "";
+  let i3 = 0;
+  while (i3 < sql.length) {
+    const ch = sql[i3];
+    const next = sql[i3 + 1];
+    if (ch === "-" && next === "-") {
+      while (i3 < sql.length && sql[i3] !== "\n")
+        i3 += 1;
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      i3 += 2;
+      while (i3 < sql.length && !(sql[i3] === "*" && sql[i3 + 1] === "/"))
+        i3 += 1;
+      i3 += 2;
+      continue;
+    }
+    out2 += ch;
+    i3 += 1;
+  }
+  return out2;
+}
+function isDownSectionMarker(line) {
+  return DOWN_MARKERS.some((marker7) => marker7.test(line));
+}
+function normalizeSqlIdent(raw) {
+  const trimmed = raw.trim();
+  const unquoted = trimmed.startsWith('"') && trimmed.endsWith('"') || trimmed.startsWith("`") && trimmed.endsWith("`") || trimmed.startsWith("[") && trimmed.endsWith("]") ? trimmed.slice(1, -1) : trimmed;
+  const parts2 = unquoted.split(".");
+  return (parts2[parts2.length - 1] ?? unquoted).replace(/["`[\]]/g, "").toLowerCase();
+}
+var IDENT = '(?:"[^"]+"|`[^`]+`|\\[[^\\]]+\\]|[A-Za-z_][\\w$]*)';
+var QUALIFIED = `${IDENT}(?:\\.${IDENT})?`;
+function tableNamedBy(statement) {
+  const sql = statement.replace(/\s+/g, " ");
+  const index = new RegExp(String.raw`\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?${QUALIFIED}\s+ON\s+(?:ONLY\s+)?(${QUALIFIED})`, "i").exec(sql);
+  if (index?.[1])
+    return normalizeSqlIdent(index[1]);
+  const alter = new RegExp(String.raw`\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(${QUALIFIED})`, "i").exec(sql);
+  if (alter?.[1])
+    return normalizeSqlIdent(alter[1]);
+  const drop = new RegExp(String.raw`\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(${QUALIFIED})`, "i").exec(sql);
+  if (drop?.[1])
+    return normalizeSqlIdent(drop[1]);
+  return void 0;
+}
+function createdTableNames(text2) {
+  const names = /* @__PURE__ */ new Set();
+  const pattern = new RegExp(String.raw`\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(${QUALIFIED})`, "gi");
+  for (const match2 of text2.matchAll(pattern)) {
+    if (match2[1])
+      names.add(normalizeSqlIdent(match2[1]));
+  }
+  return names;
+}
 
 // ../../packages/core/dist/production/migrations.js
 var MIGRATION_SCAN_SOURCE = "migration-scan";
 var MIGRATION_PATH = /(?:^|\/)(?:migrations?|migrate|alembic\/versions|db\/migrate|prisma\/migrations|drizzle)(?:\/|$)/i;
-var SQL_FILE = /\.sql$/i;
+var MIGRATION_SOURCE = /\.(?:sql|py|rb|ts|js|go)$/i;
 var DOWN_MIGRATION = /(?:^|\/)(?:down\.sql|.+\.down\.sql|.+_down\.sql|down\/)/i;
 var INITIAL_NAME = /(?:^|\/)(?:0000|0001)[_-].*(?:init|initial|schema)/i;
 var VOLATILE_DEFAULT = /\bDEFAULT\s+(?:random\s*\(|clock_timestamp\s*\(|nextval\s*\(|gen_random_uuid\s*\(|uuid_generate_v4\s*\()/i;
@@ -146817,50 +146917,56 @@ function isMigrationPath(file2) {
     return false;
   if (DOWN_MIGRATION.test(file2))
     return false;
+  if (!MIGRATION_SOURCE.test(file2))
+    return false;
   if (MIGRATION_PATH.test(file2))
     return true;
-  return SQL_FILE.test(file2) && /migrat/i.test(file2);
+  return /\.sql$/i.test(file2) && /migrat/i.test(file2);
 }
 function detectSqlDialect(file2, text2) {
   const haystack = `${file2}
 ${text2}`.toLowerCase();
   if (/\bsqlite\b/.test(haystack) || file2.endsWith(".sqlite.sql"))
     return "sqlite";
-  if (/\bmysql\b|\bmariadb\b|algorithm\s*=/.test(haystack))
+  if (/\bmysql\b|\bmariadb\b/.test(haystack))
     return "mysql";
-  if (/\bpostgres|\bconcurrently\b|\bnot valid\b|\bjsonb\b|\bserial\b/.test(haystack) || /prisma|drizzle|flyway|liquibase/.test(file2.toLowerCase())) {
+  if (/\bpostgres(?:ql)?\b|\bconcurrently\b|\bnot valid\b|\bjsonb\b/.test(haystack)) {
     return "postgres";
   }
-  if (SQL_FILE.test(file2) || MIGRATION_PATH.test(file2))
-    return "postgres";
   return "generic";
+}
+function upMigrationLines(file2) {
+  const kept = [];
+  let inDown = false;
+  for (const line of file2.lines) {
+    if (!line.added)
+      continue;
+    if (isDownSectionMarker(line.content)) {
+      inDown = true;
+      continue;
+    }
+    if (inDown)
+      continue;
+    const stripped = stripSqlComments(line.content).trimEnd();
+    if (!stripped.trim())
+      continue;
+    kept.push({ ...line, content: stripped });
+  }
+  return kept;
 }
 function isInitialSchema(file2) {
   if (!file2.isNew)
     return false;
   if (INITIAL_NAME.test(file2.path))
     return true;
-  const text2 = file2.addedText;
+  const text2 = upMigrationLines(file2).map((line) => line.content).join("\n");
   if (!text2.trim())
     return false;
   const hasAlter = /\bALTER\s+TABLE\b/i.test(text2);
   const hasDrop = /\bDROP\s+(?:TABLE|COLUMN|INDEX)\b/i.test(text2);
-  const hasRename = /\bRENAME\b/i.test(file2.addedText);
+  const hasRename = /\bALTER\s+TABLE\b[\s\S]*\bRENAME\b/i.test(text2);
   const hasCreate = /\bCREATE\s+(?:TABLE|TYPE|SCHEMA)\b/i.test(text2);
   return hasCreate && !hasAlter && !hasDrop && !hasRename;
-}
-function createdTables(text2) {
-  const names = /* @__PURE__ */ new Set();
-  const pattern = /\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z_][\w.]*)/gi;
-  for (const match2 of text2.matchAll(pattern)) {
-    if (match2[1])
-      names.add(match2[1].toLowerCase());
-  }
-  return names;
-}
-function tableOf(statement) {
-  const match2 = /\b(?:ALTER\s+TABLE|CREATE\s+(?:UNIQUE\s+)?INDEX(?:\s+CONCURRENTLY)?(?:\s+IF\s+NOT\s+EXISTS)?|DROP\s+TABLE(?:\s+IF\s+EXISTS)?)\s+(?:ONLY\s+)?([A-Za-z_][\w.]*)/i.exec(statement);
-  return match2?.[1]?.toLowerCase();
 }
 function splitStatements(file2) {
   const statements = [];
@@ -146873,9 +146979,7 @@ function splitStatements(file2) {
     buffer3 = "";
     startLine = 0;
   };
-  for (const line of file2.lines) {
-    if (!line.added)
-      continue;
+  for (const line of upMigrationLines(file2)) {
     if (!startLine)
       startLine = line.line;
     buffer3 += `${line.content}
@@ -146886,10 +146990,10 @@ function splitStatements(file2) {
   flush();
   return statements;
 }
-function scanStatement(file2, statement, dialect, created, inTransaction) {
+function scanStatement(file2, statement, dialect, created, inTransaction, upText) {
   const sql = statement.text.replace(/\s+/g, " ");
   const findings = [];
-  const table = tableOf(sql);
+  const table = tableNamedBy(sql);
   const existingTable = Boolean(table && !created.has(table));
   const push = (ruleId, severity, trigger, impact, suggestion) => {
     findings.push(productionFinding({
@@ -146907,33 +147011,31 @@ function scanStatement(file2, statement, dialect, created, inTransaction) {
   if (/\bDROP\s+TABLE\b/i.test(sql) && existingTable) {
     push("drop-table", "high", `This migration drops table ${table} while the previous application version may still read it.`, "The running version fails queries against the dropped table during a rolling deploy or rollback.", "Drop the table only after every running version has stopped using it (expand and contract).");
   }
-  if (/\bDROP\s+COLUMN\b/i.test(sql) || /\bALTER\s+TABLE\b[\s\S]*\bDROP\s+COLUMN\b/i.test(sql)) {
-    push("drop-column", "high", "This migration drops a column on a table that already exists.", "The currently running application version can still SELECT or write that column and will error until it is redeployed.", "Stop reading and writing the column in one release, then drop it in a later migration.");
+  if (/\bALTER\s+TABLE\b/i.test(sql) && /\bDROP\s+COLUMN\b/i.test(sql) && existingTable) {
+    push("drop-column", "high", `This migration drops a column on existing table ${table}.`, "The currently running application version can still read or write that column and will error until it is redeployed.", "Stop reading and writing the column in one release, then drop it in a later migration.");
   }
-  if (/\bRENAME\s+(?:COLUMN|TO)\b/i.test(sql) || /\bALTER\s+TABLE\b[\s\S]*\bRENAME\b/i.test(sql)) {
-    push("rename-object", "high", "This migration renames a table or column that the running version may still reference.", "Old application instances keep using the previous name and fail until the deploy finishes.", "Add the new name, dual-write or dual-read, then remove the old name in a later release.");
+  if (/\bALTER\s+TABLE\b/i.test(sql) && /\bRENAME\b/i.test(sql) && existingTable) {
+    push("rename-object", "high", `This migration renames table or column on ${table}, which the running version may still reference.`, "Old application instances keep using the previous name and fail until the deploy finishes.", "Add the new name, dual-write or dual-read, then remove the old name in a later release.");
   }
   if (dialect === "postgres") {
     if (/\bCREATE\s+(?:UNIQUE\s+)?INDEX\b/i.test(sql) && !/\bCONCURRENTLY\b/i.test(sql) && existingTable) {
       push("index-not-concurrent", "medium", `CREATE INDEX on existing table ${table} does not use CONCURRENTLY.`, "PostgreSQL takes a SHARE lock that blocks writes for the duration of the build.", "Use CREATE INDEX CONCURRENTLY outside a transaction, or accept the write lock only on a small table.");
     }
     if (/\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+CONCURRENTLY\b/i.test(sql) && inTransaction) {
-      push("concurrent-index-in-transaction", "medium", "CREATE INDEX CONCURRENTLY appears inside a transaction block.", "PostgreSQL rejects CONCURRENTLY inside a transaction, so the migration fails or the tool wraps it and the concurrent build never runs.", "Run the concurrent index in a non-transactional migration step.");
+      push("concurrent-index-in-transaction", "medium", "CREATE INDEX CONCURRENTLY appears inside a transaction block.", "PostgreSQL rejects CONCURRENTLY inside a transaction, so the migration fails or the concurrent build never runs.", "Run the concurrent index in a non-transactional migration step.");
     }
     if (/\bADD\s+(?:CONSTRAINT\s+\S+\s+)?(?:CHECK|FOREIGN\s+KEY)\b/i.test(sql) && !/\bNOT\s+VALID\b/i.test(sql) && existingTable) {
       push("constraint-without-not-valid", "medium", `A CHECK or FOREIGN KEY is added on existing table ${table} without NOT VALID.`, "PostgreSQL validates every existing row while holding a lock that blocks writes.", "Add the constraint with NOT VALID, then VALIDATE CONSTRAINT in a later step. NOT VALID does not apply to UNIQUE or NOT NULL.");
     }
-    if (/\bADD\s+(?:CONSTRAINT\s+\S+\s+)?UNIQUE\b/i.test(sql) && !/\bNOT\s+VALID\b/i.test(sql)) {
-      if (existingTable && !/\bUSING\s+INDEX\b/i.test(sql)) {
-        push("unique-without-concurrent-index", "medium", `A UNIQUE constraint is added on existing table ${table} without a concurrent unique index.`, "PostgreSQL builds the unique index under an ACCESS EXCLUSIVE lock. NOT VALID does not apply to UNIQUE constraints.", "CREATE UNIQUE INDEX CONCURRENTLY, then ALTER TABLE ... ADD CONSTRAINT ... UNIQUE USING INDEX.");
-      }
+    if (/\bADD\s+(?:CONSTRAINT\s+\S+\s+)?UNIQUE\b/i.test(sql) && existingTable && !/\bUSING\s+INDEX\b/i.test(sql)) {
+      push("unique-without-concurrent-index", "medium", `A UNIQUE constraint is added on existing table ${table} without a concurrent unique index.`, "PostgreSQL builds the unique index under an ACCESS EXCLUSIVE lock. NOT VALID does not apply to UNIQUE constraints.", "CREATE UNIQUE INDEX CONCURRENTLY, then ALTER TABLE ... ADD CONSTRAINT ... UNIQUE USING INDEX.");
     }
     if (/\bADD\s+COLUMN\b/i.test(sql) && VOLATILE_DEFAULT.test(sql)) {
       push("volatile-default", "high", "ADD COLUMN uses a volatile default such as random(), clock_timestamp(), or nextval().", "PostgreSQL rewrites the whole table and holds an ACCESS EXCLUSIVE lock for the rewrite.", "Add the column without a volatile default, backfill in batches, then set the default if needed.");
     } else if (/\bADD\s+COLUMN\b/i.test(sql) && /\bNOT\s+NULL\b/i.test(sql) && !NON_VOLATILE_DEFAULT.test(sql) && existingTable) {
       push("not-null-without-default", "medium", `ADD COLUMN ... NOT NULL without a default on existing table ${table}.`, "PostgreSQL must check every existing row, which locks the table for the scan.", "Add the column as nullable, backfill, then SET NOT NULL after a validated CHECK (col IS NOT NULL) on PostgreSQL 12+.");
     }
-    if (/\bSET\s+NOT\s+NULL\b/i.test(sql) && existingTable && !(/\bCHECK\s*\([^)]*IS\s+NOT\s+NULL/i.test(file2.addedText) && /\bVALIDATE\b/i.test(file2.addedText))) {
+    if (/\bSET\s+NOT\s+NULL\b/i.test(sql) && existingTable && !(/\bCHECK\s*\([^)]*IS\s+NOT\s+NULL/i.test(upText) && /\bVALIDATE\b/i.test(upText))) {
       push("set-not-null", "medium", `SET NOT NULL on existing table ${table} without a validated CHECK (col IS NOT NULL).`, "PostgreSQL scans the table under ACCESS EXCLUSIVE unless a validated CHECK already proves the column is non-null (PostgreSQL 12+).", "Add CHECK (col IS NOT NULL) NOT VALID, validate it, then SET NOT NULL.");
     }
     if (/\bVACUUM\s+FULL\b/i.test(sql) || /\bCLUSTER\b/i.test(sql)) {
@@ -146946,7 +147048,7 @@ function scanStatement(file2, statement, dialect, created, inTransaction) {
     }
   }
   if (dialect === "sqlite") {
-    if (/\bDROP\s+COLUMN\b/i.test(sql) || /\bRENAME\b/i.test(sql)) {
+    if (existingTable && (/\bDROP\s+COLUMN\b/i.test(sql) || /\bALTER\s+TABLE\b/i.test(sql) && /\bRENAME\b/i.test(sql))) {
       push("sqlite-rebuild", "medium", "SQLite DROP COLUMN or RENAME can rebuild the table depending on version and statement.", "The rebuild copies the table and blocks writers until it finishes.", "Confirm the SQLite version supports the in-place form, or run the rebuild when writers are idle.");
     }
   }
@@ -146962,11 +147064,13 @@ function scanMigrations(diff) {
       continue;
     if (isInitialSchema(file2))
       continue;
+    const upLines = upMigrationLines(file2);
+    const upText = upLines.map((line) => line.content).join("\n");
     const dialect = detectSqlDialect(file2.path, file2.addedText);
-    const created = createdTables(file2.addedText);
-    const inTransaction = /\bBEGIN\b/i.test(file2.newSideText) || /\bSTART\s+TRANSACTION\b/i.test(file2.newSideText);
+    const created = createdTableNames(upText);
+    const inTransaction = /\bBEGIN\b/i.test(upText) || /\bSTART\s+TRANSACTION\b/i.test(upText);
     for (const statement of splitStatements(file2)) {
-      for (const finding of scanStatement(file2, statement, dialect, created, inTransaction)) {
+      for (const finding of scanStatement(file2, statement, dialect, created, inTransaction, upText)) {
         const key = `${finding.file}:${finding.line}:${finding.message}`;
         if (seen.has(key))
           continue;
@@ -146977,14 +147081,23 @@ function scanMigrations(diff) {
   }
   return findings;
 }
+function shouldSkipSquawkFile(diff, filePath) {
+  if (DOWN_MIGRATION.test(filePath))
+    return true;
+  const file2 = parseProductionDiff(diff).find((entry) => entry.path === filePath);
+  if (!file2)
+    return false;
+  return isInitialSchema(file2);
+}
 
 // ../../packages/core/dist/tools/plugins/squawk.js
 var SQUAWK_VERSION = "2.77.0";
+var IGNORED_SQUAWK_RULES = /* @__PURE__ */ new Set(["require-lock-timeout", "require-statement-timeout"]);
 var SQUAWK_BIN = "/usr/local/bin/squawk";
 function resolveSquawkConfigPath() {
   const here = dirname9(fileURLToPath4(import.meta.url));
-  const configPath = join13(here, "..", "squawk-config.toml");
-  return existsSync10(configPath) ? configPath : void 0;
+  const configPath = join12(here, "..", "squawk-config.toml");
+  return existsSync9(configPath) ? configPath : void 0;
 }
 function mapSquawkSeverity(level) {
   switch ((level ?? "").toLowerCase()) {
@@ -147002,8 +147115,10 @@ function parseSquawkOutput(raw, repoDir) {
   try {
     const parsed = JSON.parse(raw.stdout);
     const results = Array.isArray(parsed) ? parsed : parsed.results ?? [];
-    return results.map((result) => {
+    return results.flatMap((result) => {
       const rule = result.rule_name ?? "squawk";
+      if (IGNORED_SQUAWK_RULES.has(rule))
+        return [];
       const detail = result.message ?? result.messages?.map((entry) => entry.message ?? entry.note).filter(Boolean).join(" ") ?? "Migration lint finding";
       const file2 = (result.file ?? "unknown").replace(`${repoDir}/`, "");
       return {
@@ -147020,6 +147135,36 @@ function parseSquawkOutput(raw, repoDir) {
     });
   } catch {
     return [];
+  }
+}
+function keepSquawkResultsOnAddedLines(stdout, diff) {
+  try {
+    const parsed = JSON.parse(stdout);
+    if (!Array.isArray(parsed))
+      return stdout;
+    const added = /* @__PURE__ */ new Map();
+    for (const file2 of parseProductionDiff(diff)) {
+      const lines = /* @__PURE__ */ new Set();
+      for (const line of file2.lines) {
+        if (line.added)
+          lines.add(line.line);
+      }
+      added.set(file2.path, lines);
+    }
+    const kept = parsed.filter((result) => {
+      const file2 = result.file ?? "";
+      const line = typeof result.line === "number" ? result.line + 1 : void 0;
+      if (line === void 0)
+        return false;
+      for (const [path11, lines] of added) {
+        if (file2 === path11 || file2.endsWith(`/${path11}`))
+          return lines.has(line);
+      }
+      return false;
+    });
+    return JSON.stringify(kept);
+  } catch {
+    return stdout;
   }
 }
 async function binaryAvailable2(ctx) {
@@ -147058,8 +147203,15 @@ var squawkPlugin = {
       ctx.log("warn", "Squawk is not installed; skipping migration lint");
     }
   },
-  async run(ctx, _repoDir, files, timeout) {
-    const sqlFiles = files.filter((file2) => isMigrationPath(file2) && file2.endsWith(".sql"));
+  async run(ctx, _repoDir, files, timeout, scope) {
+    const diff = scope?.diff;
+    const sqlFiles = files.filter((file2) => {
+      if (!isMigrationPath(file2) || !file2.endsWith(".sql"))
+        return false;
+      if (diff && shouldSkipSquawkFile(diff, file2))
+        return false;
+      return true;
+    });
     if (sqlFiles.length === 0) {
       return { stdout: "[]", stderr: "", exitCode: 0, timedOut: false };
     }
@@ -147072,10 +147224,13 @@ var squawkPlugin = {
     if (configPath)
       args2.push("--config", configPath);
     args2.push(...sqlFiles);
-    return ctx.exec("squawk", args2, {
+    const raw = await ctx.exec("squawk", args2, {
       timeoutMs: timeout,
       allowExitCodes: [1]
     });
+    if (!diff || raw.timedOut)
+      return raw;
+    return { ...raw, stdout: keepSquawkResultsOnAddedLines(raw.stdout, diff) };
   },
   parse: parseSquawkOutput
 };
@@ -147298,7 +147453,7 @@ function createNodeExecutionContext(logger7) {
   };
   return {
     async exec(command, args2, opts) {
-      return new Promise((resolve4, reject) => {
+      return new Promise((resolve5, reject) => {
         const ac = new AbortController();
         let timedOut = false;
         const timer = setTimeout(() => {
@@ -147315,7 +147470,7 @@ function createNodeExecutionContext(logger7) {
         }, (error63, stdout, stderr) => {
           clearTimeout(timer);
           if (timedOut) {
-            resolve4({
+            resolve5({
               stdout: stdout ?? "",
               stderr: stderr ?? "",
               exitCode: -1,
@@ -147326,7 +147481,7 @@ function createNodeExecutionContext(logger7) {
           const exitCode = error63 && "code" in error63 ? error63.code ?? 1 : 0;
           const allowedCodes = [0, ...opts.allowExitCodes ?? []];
           if (error63 && !allowedCodes.includes(exitCode)) {
-            resolve4({
+            resolve5({
               stdout: stdout ?? "",
               stderr: stderr ?? "",
               exitCode,
@@ -147334,7 +147489,7 @@ function createNodeExecutionContext(logger7) {
             });
             return;
           }
-          resolve4({
+          resolve5({
             stdout: stdout ?? "",
             stderr: stderr ?? "",
             exitCode,
@@ -149334,24 +149489,6 @@ function isCriticalOrHigh(finding) {
 function isAiSecurity(finding) {
   return finding.source === "ai" && finding.category.trim().toLowerCase() === "security";
 }
-var PRODUCTION_EVIDENCE_CATEGORIES = /* @__PURE__ */ new Set([
-  "migration",
-  "resilience",
-  "performance",
-  "cicd",
-  "correctness"
-]);
-function isAiProduction(finding) {
-  return finding.source === "ai" && PRODUCTION_EVIDENCE_CATEGORIES.has(finding.category.trim().toLowerCase());
-}
-function hasProductionEvidence(finding) {
-  const trigger = finding.triggerCondition?.trim() || "";
-  const impact = finding.impact?.trim() || "";
-  if (trigger && impact)
-    return true;
-  const text2 = finding.message;
-  return /\btrigger\s*:/i.test(text2) && /\bimpact\s*:/i.test(text2);
-}
 function duplicateKey(finding) {
   const message = finding.message.trim().toLowerCase().replace(/\s+/g, " ");
   const line = typeof finding.line === "number" ? finding.line : "";
@@ -149399,13 +149536,6 @@ function verify(findings) {
         ...finding,
         ledgerStatus: FINDING_LEDGER_STATUS.refuted,
         refuteReason: "missing trace"
-      };
-    }
-    if (isAiProduction(finding) && isCriticalOrHigh(finding) && !hasProductionEvidence(finding)) {
-      return {
-        ...finding,
-        ledgerStatus: FINDING_LEDGER_STATUS.refuted,
-        refuteReason: "missing evidence"
       };
     }
     return finding;
@@ -149662,6 +149792,10 @@ async function finalize2(state3) {
     }
   }
 }
+
+// ../../packages/core/dist/pipeline/gather-context.js
+import { existsSync as existsSync11 } from "node:fs";
+import { join as join13 } from "node:path";
 
 // ../../packages/core/dist/code-intel/context.js
 var DEFAULT_CODE_INTEL_MAX_TOKENS = 1500;
@@ -150000,72 +150134,197 @@ function formatNegativeExamplesPrompt(examples) {
 var CICD_SCAN_SOURCE = "cicd-scan";
 var GITHUB_WORKFLOW = /(?:^|\/)\.github\/workflows\/[^/]+\.(yml|yaml)$/;
 var GITLAB_CI = /(?:^|\/)\.gitlab-ci\.yml$|(?:^|\/)\.gitlab\/.+\.ya?ml$/;
-var TEST_JOB = /\b(test|tests|lint|typecheck|check|coverage|unit|e2e)\b/i;
-var DEPLOY_JOB = /\b(deploy|release|publish|ship)\b/i;
-function removedHas(file2, pattern) {
-  return pattern.test(file2.removedText);
+var TEST_JOB = /^(?:test|tests|lint|typecheck|check|unit|e2e)(?:[-_].*)?$/i;
+var DEPLOY_JOB = /(?:^|[-_])(?:deploy|release|publish|ship)(?:$|[-_])/i;
+var GATE_DEP = /^(?:test|tests|lint|typecheck|check|unit|e2e)(?:[-_].*)?$/i;
+function indentOf(line) {
+  const match2 = /^( *)/.exec(line);
+  return match2?.[1]?.length ?? 0;
 }
-function firstAddedLine(file2, pattern) {
-  return file2.lines.find((line) => line.added && pattern.test(line.content))?.line;
+function githubJobs(file2) {
+  const jobs = [];
+  let inJobs = false;
+  let jobIndent = -1;
+  for (const line of file2.lines) {
+    if (/^jobs:\s*$/.test(line.content)) {
+      inJobs = true;
+      continue;
+    }
+    if (!inJobs)
+      continue;
+    if (line.content.trim() && indentOf(line.content) === 0)
+      break;
+    const header = /^(\s+)([A-Za-z0-9_-]+):\s*$/.exec(line.content);
+    if (!header)
+      continue;
+    const indent = header[1]?.length ?? 0;
+    if (jobIndent < 0)
+      jobIndent = indent;
+    if (indent !== jobIndent || !header[2])
+      continue;
+    jobs.push({
+      name: header[2],
+      start: line.line,
+      end: Number.POSITIVE_INFINITY,
+      headerIndent: indent
+    });
+  }
+  for (let i3 = 0; i3 < jobs.length; i3++) {
+    const next = jobs[i3 + 1];
+    const current = jobs[i3];
+    if (current)
+      current.end = next ? next.start : Number.POSITIVE_INFINITY;
+  }
+  return jobs;
 }
-function windowAround(file2, line, radius = 12) {
-  if (typeof line !== "number")
-    return file2.addedText;
-  return file2.lines.filter((entry) => Math.abs(entry.line - line) <= radius).map((entry) => entry.content).join("\n");
+function gitlabJobs(file2) {
+  const jobs = [];
+  for (const line of file2.lines) {
+    const header = /^([A-Za-z0-9_-]+):\s*$/.exec(line.content);
+    if (!header?.[1])
+      continue;
+    if (["stages", "variables", "include", "workflow", "default"].includes(header[1]))
+      continue;
+    jobs.push({
+      name: header[1],
+      start: line.line,
+      end: Number.POSITIVE_INFINITY,
+      headerIndent: 0
+    });
+  }
+  for (let i3 = 0; i3 < jobs.length; i3++) {
+    const next = jobs[i3 + 1];
+    const current = jobs[i3];
+    if (current)
+      current.end = next ? next.start : Number.POSITIVE_INFINITY;
+  }
+  return jobs;
+}
+function jobAt(jobs, line) {
+  return jobs.find((job) => line > job.start && line < job.end);
+}
+function lineText(file2, line) {
+  return file2.lines.find((entry) => entry.line === line)?.content ?? "";
+}
+function isJobLevelKey(file2, line, job) {
+  const text2 = lineText(file2, line);
+  if (/^\s*-\s/.test(text2))
+    return false;
+  const indent = indentOf(text2);
+  return indent > job.headerIndent && indent <= job.headerIndent + 2;
+}
+function needsTokens(text2) {
+  const match2 = /needs:\s*(?:\[([^\]]*)\]|(.+))?/i.exec(text2);
+  if (!match2)
+    return [];
+  const body3 = `${match2[1] ?? ""} ${match2[2] ?? ""}`;
+  return body3.split(/[,\s]+/).map((token) => token.replace(/['"]/g, "").trim()).filter(Boolean);
+}
+function collectNeeds(lines) {
+  const found = /* @__PURE__ */ new Set();
+  let inNeeds = false;
+  for (const line of lines) {
+    if (/^\s*needs:\s*\[/.test(line) || /^\s*needs:\s+\S/.test(line)) {
+      for (const token of needsTokens(line))
+        found.add(token);
+      inNeeds = false;
+      continue;
+    }
+    if (/^\s*needs:\s*$/.test(line)) {
+      inNeeds = true;
+      continue;
+    }
+    if (inNeeds) {
+      const item = /^\s*-\s*([A-Za-z0-9_-]+)\s*$/.exec(line);
+      if (item?.[1])
+        found.add(item[1]);
+      else if (line.trim() && !/^\s*-/.test(line))
+        inNeeds = false;
+    }
+  }
+  return found;
+}
+function removedGateDeps(file2) {
+  const before = collectNeeds(file2.removedText.split("\n"));
+  const after = collectNeeds(file2.lines.filter((line) => !line.added || line.content).map((line) => line.content));
+  const newSide = collectNeeds(file2.newSideText.split("\n"));
+  const lost = [];
+  for (const dep of before) {
+    if (!GATE_DEP.test(dep))
+      continue;
+    if (newSide.has(dep) || after.has(dep))
+      continue;
+    lost.push(dep);
+  }
+  return lost;
 }
 function scanGithub(file2) {
   const findings = [];
-  const continueLine = firstAddedLine(file2, /continue-on-error:\s*true/i);
-  if (continueLine && TEST_JOB.test(windowAround(file2, continueLine))) {
-    findings.push(productionFinding({
-      severity: "high",
-      category: "cicd",
-      file: file2.path,
-      line: continueLine,
-      ruleId: "gha-continue-on-error",
-      trigger: "The diff adds continue-on-error: true on a workflow that runs tests or checks.",
-      impact: "A failing test or check no longer fails the job, so a broken change can merge or deploy.",
-      suggestion: "Keep test and lint jobs blocking. Use continue-on-error only for advisory scanners.",
-      source: CICD_SCAN_SOURCE
-    }));
+  const jobs = githubJobs(file2);
+  for (const line of file2.lines) {
+    if (!line.added)
+      continue;
+    const job = jobAt(jobs, line.line);
+    if (!job)
+      continue;
+    if (/continue-on-error:\s*true/i.test(line.content) && isJobLevelKey(file2, line.line, job)) {
+      if (!TEST_JOB.test(job.name))
+        continue;
+      findings.push(productionFinding({
+        severity: "medium",
+        category: "cicd",
+        file: file2.path,
+        line: line.line,
+        ruleId: "gha-continue-on-error",
+        trigger: `Job ${job.name} gains job-level continue-on-error: true.`,
+        impact: "A failing test or check job no longer fails the workflow.",
+        suggestion: "Keep test and lint jobs blocking. Leave continue-on-error on advisory steps only.",
+        source: CICD_SCAN_SOURCE
+      }));
+    }
+    if (/^\s*if:\s*always\(\)\s*$/i.test(line.content) && isJobLevelKey(file2, line.line, job)) {
+      if (!DEPLOY_JOB.test(job.name))
+        continue;
+      findings.push(productionFinding({
+        severity: "medium",
+        category: "cicd",
+        file: file2.path,
+        line: line.line,
+        ruleId: "gha-deploy-always",
+        trigger: `Deploy job ${job.name} gains a job-level if: always().`,
+        impact: "Deploy can run after earlier jobs fail.",
+        suggestion: "Run deploy only when its required jobs succeed.",
+        source: CICD_SCAN_SOURCE
+      }));
+    }
   }
-  const alwaysLine = firstAddedLine(file2, /if:\s*always\(\)/i);
-  if (alwaysLine && DEPLOY_JOB.test(windowAround(file2, alwaysLine))) {
+  const lost = removedGateDeps(file2);
+  const deployJob = jobs.find((job) => DEPLOY_JOB.test(job.name));
+  if (lost.length > 0 && deployJob) {
     findings.push(productionFinding({
-      severity: "high",
+      severity: "medium",
       category: "cicd",
       file: file2.path,
-      line: alwaysLine,
-      ruleId: "gha-deploy-always",
-      trigger: "A deploy job gains if: always() while the workflow still defines test jobs.",
-      impact: "Deploy can run after tests fail, so an unverified build can reach production.",
-      suggestion: "Make deploy need the test jobs and run only when those jobs succeed.",
-      source: CICD_SCAN_SOURCE
-    }));
-  }
-  if (removedHas(file2, /^\s*needs:\s*.*\b(test|lint|typecheck|check)\b/im) && DEPLOY_JOB.test(file2.addedText || file2.newSideText)) {
-    findings.push(productionFinding({
-      severity: "high",
-      category: "cicd",
-      file: file2.path,
-      line: firstAddedLine(file2, DEPLOY_JOB) ?? file2.lines.find((line) => line.added)?.line,
+      line: deployJob.start,
       ruleId: "gha-deploy-needs-removed",
-      trigger: "The diff removes a needs: dependency from tests or checks on a deploy workflow.",
-      impact: "Deploy no longer waits for those checks, so a failing test does not block release.",
-      suggestion: "Restore needs: on the deploy job so it waits for the test and check jobs.",
+      trigger: `Deploy job ${deployJob.name} no longer needs ${lost.join(", ")}.`,
+      impact: "Deploy can start without those test or check jobs succeeding.",
+      suggestion: "Keep the test and check jobs in the deploy needs list.",
       source: CICD_SCAN_SOURCE
     }));
   }
-  if (removedHas(file2, /^\s*(test|lint|typecheck|unit|e2e)[\w-]*:\s*$/im)) {
+  const removedJobs = file2.removedText.split("\n").map((line) => /^\s{2}([A-Za-z0-9_-]+):\s*$/.exec(line)?.[1]).filter((name7) => Boolean(name7 && TEST_JOB.test(name7)));
+  const addedTestJob = jobs.some((job) => TEST_JOB.test(job.name));
+  if (removedJobs.length > 0 && !addedTestJob) {
     findings.push(productionFinding({
       severity: "medium",
       category: "cicd",
       file: file2.path,
       line: file2.lines.find((line) => line.added)?.line,
       ruleId: "gha-test-job-removed",
-      trigger: "The diff removes a test, lint, or typecheck job from the workflow.",
+      trigger: `The diff removes test job ${removedJobs.join(", ")} and adds no replacement test job.`,
       impact: "Changes can merge without the automated check that job used to run.",
-      suggestion: "Keep the test gate, or replace it with an equivalent blocking job.",
+      suggestion: "Keep a blocking test job, or rename it without dropping the gate.",
       source: CICD_SCAN_SOURCE
     }));
   }
@@ -150073,44 +150332,52 @@ function scanGithub(file2) {
 }
 function scanGitlab(file2) {
   const findings = [];
-  const allowLine = firstAddedLine(file2, /allow_failure:\s*true/i);
-  if (allowLine && TEST_JOB.test(windowAround(file2, allowLine))) {
-    findings.push(productionFinding({
-      severity: "high",
-      category: "cicd",
-      file: file2.path,
-      line: allowLine,
-      ruleId: "gitlab-allow-failure",
-      trigger: "The diff adds allow_failure: true on a GitLab pipeline that runs tests or checks.",
-      impact: "A failing test job no longer fails the pipeline, so merge is not blocked.",
-      suggestion: "Leave test jobs blocking. Use allow_failure only for advisory jobs.",
-      source: CICD_SCAN_SOURCE
-    }));
+  const jobs = gitlabJobs(file2);
+  for (const line of file2.lines) {
+    if (!line.added)
+      continue;
+    const job = jobAt(jobs, line.line);
+    if (!job)
+      continue;
+    if (/^\s+allow_failure:\s*true\s*$/i.test(line.content) && TEST_JOB.test(job.name)) {
+      findings.push(productionFinding({
+        severity: "medium",
+        category: "cicd",
+        file: file2.path,
+        line: line.line,
+        ruleId: "gitlab-allow-failure",
+        trigger: `Test job ${job.name} gains allow_failure: true.`,
+        impact: "A failing test job no longer fails the pipeline.",
+        suggestion: "Leave test jobs blocking. Use allow_failure only for advisory jobs.",
+        source: CICD_SCAN_SOURCE
+      }));
+    }
+    if (/^\s{2}when:\s*always\s*$/i.test(line.content) && DEPLOY_JOB.test(job.name)) {
+      findings.push(productionFinding({
+        severity: "medium",
+        category: "cicd",
+        file: file2.path,
+        line: line.line,
+        ruleId: "gitlab-deploy-when-always",
+        trigger: `Deploy job ${job.name} gains job-level when: always.`,
+        impact: "Deploy runs even when earlier jobs failed.",
+        suggestion: "Use when: on_success so deploy waits for a passing pipeline.",
+        source: CICD_SCAN_SOURCE
+      }));
+    }
   }
-  if (removedHas(file2, /^\s*needs:\s*$|^\s*-\s*(test|lint|typecheck)\b/im) && DEPLOY_JOB.test(file2.newSideText)) {
+  const lost = removedGateDeps(file2);
+  const deployJob = jobs.find((job) => DEPLOY_JOB.test(job.name));
+  if (lost.length > 0 && deployJob) {
     findings.push(productionFinding({
-      severity: "high",
+      severity: "medium",
       category: "cicd",
       file: file2.path,
-      line: firstAddedLine(file2, DEPLOY_JOB),
+      line: deployJob.start,
       ruleId: "gitlab-deploy-needs-removed",
-      trigger: "The diff removes a needs dependency on tests from a GitLab deploy job.",
-      impact: "Deploy can start without the test jobs succeeding.",
-      suggestion: "Keep needs: on deploy pointing at the test jobs, or keep deploy in a later stage.",
-      source: CICD_SCAN_SOURCE
-    }));
-  }
-  const whenLine = firstAddedLine(file2, /when:\s*always/i);
-  if (whenLine && DEPLOY_JOB.test(windowAround(file2, whenLine))) {
-    findings.push(productionFinding({
-      severity: "high",
-      category: "cicd",
-      file: file2.path,
-      line: whenLine,
-      ruleId: "gitlab-deploy-when-always",
-      trigger: "A GitLab deploy job gains when: always.",
-      impact: "Deploy runs even when earlier test jobs failed.",
-      suggestion: "Use when: on_success so deploy waits for a passing pipeline.",
+      trigger: `Deploy job ${deployJob.name} no longer needs ${lost.join(", ")}.`,
+      impact: "Deploy can start without those test jobs succeeding.",
+      suggestion: "Keep needs on deploy pointing at the test jobs.",
       source: CICD_SCAN_SOURCE
     }));
   }
@@ -150131,12 +150398,16 @@ function scanCicdWeakening(diff) {
 
 // ../../packages/core/dist/production/performance.js
 var PERFORMANCE_SCAN_SOURCE = "performance-scan";
-var UNBOUNDED_QUERY = /\b(?:SELECT\s+\*\s+FROM\s+\w+|findMany\s*\(\s*\{[^}]*\}\s*\)|\.find\(\s*\{\s*\}\s*\)|SELECT\s+.+\s+FROM\s+\w+\s*;)/i;
+var SELECT_STAR = /\bSELECT\s+\*\s+FROM\s+[A-Za-z_][\w.]*/i;
+var HAS_WHERE = /\bWHERE\b/i;
 var HAS_LIMIT = /\b(?:LIMIT|limit|take|pageSize|page_size)\b/;
-var WHOLE_TABLE = /\b(?:findMany\s*\(\s*\)|SELECT\s+\*\s+FROM\s+\w+\s*;|\.all\(\s*\))/;
-var TX_EXTERNAL = /\b(?:transaction|BEGIN|\$transaction)\b[\s\S]{0,400}\b(?:fetch\s*\(|axios\.|http\.|requests\.)/;
-var NEW_CONNECTION = /\b(?:new\s+(?:Pool|Client|PrismaClient)|createConnection\s*\()/;
-var PER_REQUEST_POOL = /\b(?:app\.(?:get|post|use)|handler|router)\b[\s\S]{0,200}\bnew\s+(?:Pool|Client)\b/;
+var FIND_MANY_EMPTY = /\bfindMany\s*\(\s*\)/;
+var TX_EXTERNAL = /\b(?:transaction|BEGIN|\$transaction)\b[\s\S]{0,400}\b(?:fetch\s*\(|axios\.|requests\.)/;
+var NEW_POOL = /\bnew\s+(?:Pool|Client)\s*\(/;
+var HANDLER = /\b(?:function\s+handler|handler\s*\(|app\.(?:get|post|use)\s*\(|router\.)/;
+function isUnfilteredSelect(line) {
+  return SELECT_STAR.test(line) && !HAS_WHERE.test(line) && !HAS_LIMIT.test(line);
+}
 function scanPerformance(diff) {
   const findings = [];
   for (const file2 of parseProductionDiff(diff)) {
@@ -150144,29 +150415,29 @@ function scanPerformance(diff) {
       continue;
     const added = file2.addedText;
     const corpus = file2.newSideText;
-    if (UNBOUNDED_QUERY.test(added) && !HAS_LIMIT.test(corpus)) {
-      const line = file2.lines.find((entry) => entry.added && UNBOUNDED_QUERY.test(entry.content))?.line;
+    const unboundedLine = file2.lines.find((entry) => entry.added && isUnfilteredSelect(entry.content));
+    if (unboundedLine && !HAS_LIMIT.test(corpus)) {
       findings.push(productionFinding({
         severity: "medium",
         category: "performance",
         file: file2.path,
-        line,
+        line: unboundedLine.line,
         ruleId: "unbounded-query",
-        trigger: "The diff adds a query or ORM read and the file shows no LIMIT, take, or page size.",
-        impact: "The call loads every matching row into memory as the table grows.",
-        suggestion: "Add a server-side page size and pagination. Do not add a cache unless the read is proven hot.",
+        trigger: "The diff adds SELECT * with no WHERE filter and no LIMIT.",
+        impact: "The call loads every row into memory as the table grows.",
+        suggestion: "Filter the read and add a server-side page size. Do not add a cache unless the read is proven hot.",
         source: PERFORMANCE_SCAN_SOURCE
       }));
     }
-    if (WHOLE_TABLE.test(added) && !HAS_LIMIT.test(corpus)) {
-      const line = file2.lines.find((entry) => entry.added && WHOLE_TABLE.test(entry.content))?.line;
+    const wholeTable = file2.lines.find((entry) => entry.added && FIND_MANY_EMPTY.test(entry.content));
+    if (wholeTable && !HAS_LIMIT.test(corpus)) {
       findings.push(productionFinding({
         severity: "medium",
         category: "performance",
         file: file2.path,
-        line,
+        line: wholeTable.line,
         ruleId: "whole-table-load",
-        trigger: "The diff loads a table with findMany(), SELECT *, or an equivalent unbounded read.",
+        trigger: "The diff calls findMany() with no take or page size.",
         impact: "Memory and latency grow with table size, including on request paths.",
         suggestion: "Select the needed columns and page the result.",
         source: PERFORMANCE_SCAN_SOURCE
@@ -150174,27 +150445,29 @@ function scanPerformance(diff) {
     }
     if (TX_EXTERNAL.test(corpus) && /\b(?:fetch\s*\(|axios\.|requests\.)/.test(added)) {
       const line = file2.lines.find((entry) => entry.added && /\b(?:fetch\s*\(|axios\.|requests\.)/.test(entry.content))?.line;
-      findings.push(productionFinding({
-        severity: "high",
-        category: "performance",
-        file: file2.path,
-        line,
-        ruleId: "external-call-in-transaction",
-        trigger: "The diff places an external HTTP call inside a database transaction.",
-        impact: "The pooled connection stays checked out for the remote call and can exhaust the pool.",
-        suggestion: "Commit or close the transaction before the external call, or move the call outside.",
-        source: PERFORMANCE_SCAN_SOURCE
-      }));
+      if (line) {
+        findings.push(productionFinding({
+          severity: "high",
+          category: "performance",
+          file: file2.path,
+          line,
+          ruleId: "external-call-in-transaction",
+          trigger: "The diff places an external HTTP call inside a database transaction.",
+          impact: "The pooled connection stays checked out for the remote call and can exhaust the pool.",
+          suggestion: "Commit or close the transaction before the external call, or move the call outside.",
+          source: PERFORMANCE_SCAN_SOURCE
+        }));
+      }
     }
-    if (PER_REQUEST_POOL.test(corpus) || NEW_CONNECTION.test(added) && /\b(?:req|request|handler)\b/.test(corpus)) {
-      const line = file2.lines.find((entry) => entry.added && NEW_CONNECTION.test(entry.content))?.line;
+    const poolLine = file2.lines.find((entry) => entry.added && NEW_POOL.test(entry.content) && /^\s+/.test(entry.content));
+    if (poolLine && HANDLER.test(corpus)) {
       findings.push(productionFinding({
         severity: "medium",
         category: "performance",
         file: file2.path,
-        line,
+        line: poolLine.line,
         ruleId: "pool-per-request",
-        trigger: "The diff constructs a database pool or client on a request path.",
+        trigger: "The diff constructs a database pool or client inside a request handler.",
         impact: "Each request opens connections until the database hits its connection limit.",
         suggestion: "Create one shared pool at process start and reuse it.",
         source: PERFORMANCE_SCAN_SOURCE
@@ -150448,9 +150721,9 @@ function runAisvsStaticScanIfApplicable(input2) {
 }
 
 // ../../packages/core/dist/self-improve/index.js
-import { appendFileSync as appendFileSync2, existsSync as existsSync11, mkdirSync as mkdirSync3, readFileSync as readFileSync6 } from "node:fs";
+import { appendFileSync as appendFileSync2, existsSync as existsSync10, mkdirSync as mkdirSync3, readFileSync as readFileSync6 } from "node:fs";
 async function loadFeedback(storagePath) {
-  if (!existsSync11(storagePath)) {
+  if (!existsSync10(storagePath)) {
     return [];
   }
   const raw = readFileSync6(storagePath, "utf-8").trim();
@@ -151463,6 +151736,15 @@ async function gatherGraphContextSafe(input2, fileList, graph, graphMetadata, em
 }
 
 // ../../packages/core/dist/pipeline/gather-context.js
+function localReviewCheckout() {
+  const workspace = process.env.GITHUB_WORKSPACE;
+  if (workspace && existsSync11(workspace))
+    return workspace;
+  const cwd = process.cwd();
+  if (existsSync11(join13(cwd, ".git")))
+    return cwd;
+  return void 0;
+}
 async function gatherContext(state3) {
   const { input: input2, emit, aiEnabled, fileList, failedSteps } = state3;
   emit({
@@ -151489,7 +151771,7 @@ async function gatherContext(state3) {
   }
   const productionScans = runProductionStaticScans({
     diff: state3.filteredDiff || input2.diff,
-    repoDir: process.env.GITHUB_WORKSPACE || process.cwd()
+    repoDir: localReviewCheckout()
   });
   const productionHits = Object.fromEntries(Object.entries(productionScans).filter(([, result]) => result.findings.length > 0));
   if (Object.keys(productionHits).length > 0) {
@@ -153090,13 +153372,21 @@ function axisCell(value) {
     return "\u2014";
   return sanitizeTableCell(value);
 }
+function findingMessage(finding) {
+  const parts2 = [finding.message];
+  if (finding.invariant)
+    parts2.push(`Invariant: ${finding.invariant}`);
+  if (finding.suggestedTest)
+    parts2.push(`Test: ${finding.suggestedTest}`);
+  return parts2.join(" ");
+}
 function renderFindingRow(finding, withAxes) {
   const emoji3 = SEVERITY_EMOJI[finding.severity] ?? "";
   const severity = sanitizeTableCell(String(finding.severity));
   const category = sanitizeTableCell(String(finding.category));
   const location = sanitizeTableCell(finding.line ? `${finding.file}:${finding.line}` : finding.file);
   const hash2 = fingerprintFinding(finding).slice(0, 12);
-  const message = `${sanitizeTableCell(finding.message)} \`id:${hash2}\``;
+  const message = `${sanitizeTableCell(findingMessage(finding))} \`id:${hash2}\``;
   const axes = withAxes ? `| ${axisCell(finding.reachability)} | ${axisCell(exploitabilityCell(finding))} ` : "";
   return `| ${emoji3} ${severity} | ${category} ${axes}| ${location} | ${message} |
 `;
@@ -153283,7 +153573,7 @@ ${demoteMarkdownHeadings(sanitizeMarkdownText(result.summary, 2e3))}
         const sourceLabel = SOURCE_LABELS[src] ?? sanitizeTableCell(src);
         const category = sanitizeTableCell(String(finding.category));
         const location = sanitizeTableCell(finding.line ? `${finding.file}:${finding.line}` : finding.file);
-        const message = sanitizeTableCell(finding.message);
+        const message = sanitizeTableCell(findingMessage(finding));
         const axes = withAxes ? `| ${axisCell(finding.reachability)} | ${axisCell(exploitabilityCell(finding))} ` : "";
         comment += `| ${emoji3} ${severity} | ${sourceLabel} | ${category} ${axes}| ${location} | ${message} |
 `;
@@ -154961,13 +155251,13 @@ async function Module2(moduleArg = {}) {
       }
       readAsync = /* @__PURE__ */ __name(async (url4) => {
         if (isFileURI(url4)) {
-          return new Promise((resolve4, reject) => {
+          return new Promise((resolve5, reject) => {
             var xhr = new XMLHttpRequest();
             xhr.open("GET", url4, true);
             xhr.responseType = "arraybuffer";
             xhr.onload = () => {
               if (xhr.status == 200 || xhr.status == 0 && xhr.response) {
-                resolve4(xhr.response);
+                resolve5(xhr.response);
                 return;
               }
               reject(xhr.status);
@@ -155163,9 +155453,9 @@ async function Module2(moduleArg = {}) {
     __name(receiveInstantiationResult, "receiveInstantiationResult");
     var info22 = getWasmImports();
     if (Module["instantiateWasm"]) {
-      return new Promise((resolve4, reject) => {
+      return new Promise((resolve5, reject) => {
         Module["instantiateWasm"](info22, (mod, inst) => {
-          resolve4(receiveInstance(mod, inst));
+          resolve5(receiveInstance(mod, inst));
         });
       });
     }
@@ -156498,8 +156788,8 @@ async function Module2(moduleArg = {}) {
   if (runtimeInitialized) {
     moduleRtn = Module;
   } else {
-    moduleRtn = new Promise((resolve4, reject) => {
-      readyPromiseResolve = resolve4;
+    moduleRtn = new Promise((resolve5, reject) => {
+      readyPromiseResolve = resolve5;
       readyPromiseReject = reject;
     });
   }

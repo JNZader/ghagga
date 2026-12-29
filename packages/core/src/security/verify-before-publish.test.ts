@@ -32,7 +32,20 @@ describe('verifyBeforePublish', () => {
     expect(result?.refuteReason).toBeUndefined();
   });
 
-  it('refutes a critical production finding that has no trigger or impact', () => {
+  it('keeps a high performance finding open when trigger and impact are absent', () => {
+    const [result] = verifyBeforePublish([
+      finding({
+        category: 'performance',
+        severity: 'high',
+        securityTrace: undefined,
+        message: 'N+1 query in loop over orders',
+      }),
+    ]);
+    expect(result?.ledgerStatus).toBeUndefined();
+    expect(result?.refuteReason).toBeUndefined();
+  });
+
+  it('keeps a critical resilience finding open when evidence labels are absent', () => {
     const [result] = verifyBeforePublish([
       finding({
         category: 'resilience',
@@ -40,8 +53,8 @@ describe('verifyBeforePublish', () => {
         message: 'Missing timeout on the payment client',
       }),
     ]);
-    expect(result?.ledgerStatus).toBe('refuted');
-    expect(result?.refuteReason).toBe('missing evidence');
+    expect(result?.ledgerStatus).toBeUndefined();
+    expect(result?.refuteReason).toBeUndefined();
   });
 
   it('keeps a critical production finding that states trigger and impact', () => {

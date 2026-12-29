@@ -97,6 +97,86 @@ export const PRODUCTION_FP_CORPUS: readonly ProductionFpCase[] = [
     ]),
   },
   {
+    id: 'fp-quoted-index-on-new-table',
+    label: 'safe',
+    class: 'migration',
+    rationale: 'An index on a table created in the same migration is not an existing-table lock.',
+    diff: changedFileDiff(
+      'migrations/007_audit.sql',
+      ['-- previous'],
+      [
+        '-- postgresql',
+        'CREATE TABLE "AuditLog" (id serial PRIMARY KEY, msg text);',
+        'CREATE INDEX "AuditLog_msg_idx" ON "AuditLog" (msg);',
+        'ALTER TABLE users ADD COLUMN note text;',
+      ],
+    ),
+  },
+  {
+    id: 'fp-down-section-and-comment',
+    label: 'safe',
+    class: 'migration',
+    rationale: 'Down sections and SQL comments are not rollout statements.',
+    diff: addedFileDiff('migrations/008_status.sql', [
+      '-- +goose Up',
+      'ALTER TABLE users ADD COLUMN status text;',
+      '-- TODO: drop column legacy_id in a later release',
+      '-- +goose Down',
+      'ALTER TABLE users DROP COLUMN status;',
+    ]),
+  },
+  {
+    id: 'fp-needs-list-gains-entry',
+    label: 'safe',
+    class: 'cicd',
+    rationale: 'Adding a job to needs does not remove the test dependency.',
+    diff: changedFileDiff(
+      '.github/workflows/ci.yml',
+      ['jobs:', '  deploy:', '    needs: [lint, test]', '    runs-on: ubuntu-latest'],
+      ['jobs:', '  deploy:', '    needs: [lint, test, scripts]', '    runs-on: ubuntu-latest'],
+    ),
+  },
+  {
+    id: 'fp-step-continue-on-error',
+    label: 'safe',
+    class: 'cicd',
+    rationale:
+      'continue-on-error on a coverage upload step does not make the test job non-blocking.',
+    diff: changedFileDiff(
+      '.github/workflows/ci.yml',
+      ['jobs:', '  test:', '    runs-on: ubuntu-latest', '    steps:', '      - run: npm test'],
+      [
+        'jobs:',
+        '  test:',
+        '    runs-on: ubuntu-latest',
+        '    steps:',
+        '      - run: npm test',
+        '      - run: npm run coverage',
+        '        continue-on-error: true',
+      ],
+    ),
+  },
+  {
+    id: 'fp-grpc-deadline',
+    label: 'safe',
+    class: 'resilience',
+    rationale: 'A gRPC call with a deadline interceptor already has a bound.',
+    diff: addedFileDiff('src/rpc.ts', [
+      'import { credentials } from "./grpc-lib";',
+      'const client = new OrdersClient(address, credentials);',
+      'client.getOrder(req, { deadlineMs: 2000 });',
+    ]),
+  },
+  {
+    id: 'fp-select-by-id',
+    label: 'safe',
+    class: 'performance',
+    rationale: 'SELECT * filtered by primary key is not an unbounded table load.',
+    diff: addedFileDiff('src/orders.ts', [
+      "const row = await db.query('SELECT * FROM orders WHERE id = $1', [id]);",
+    ]),
+  },
+  {
     id: 'tp-drop-column',
     label: 'vulnerable',
     class: 'migration',
@@ -115,7 +195,7 @@ export const PRODUCTION_FP_CORPUS: readonly ProductionFpCase[] = [
     diff: changedFileDiff(
       'migrations/005_index.sql',
       ['-- previous'],
-      ['CREATE INDEX users_email_idx ON users (email);'],
+      ['-- postgresql', 'CREATE INDEX users_email_idx ON users (email);'],
     ),
   },
   {
@@ -127,6 +207,7 @@ export const PRODUCTION_FP_CORPUS: readonly ProductionFpCase[] = [
       'migrations/006_fk.sql',
       ['-- previous'],
       [
+        '-- postgresql',
         'ALTER TABLE orders ADD CONSTRAINT orders_user_fk FOREIGN KEY (user_id) REFERENCES users(id);',
       ],
     ),

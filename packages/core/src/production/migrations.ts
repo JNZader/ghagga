@@ -2,8 +2,9 @@
  * Built-in migration risk checks that work without Squawk.
  *
  * Only newly added or changed migration statements are judged. Initial
- * schema creation (a new file that only creates objects) and down
- * migrations are skipped. Dialect rules stay conservative:
+ * schema creation, down migrations, down sections, comments, and non-source
+ * files under a migrations directory are skipped. Dialect-specific lock
+ * rules run only when the dialect is known.
  *
  * - PostgreSQL 11+: ADD COLUMN with a non-volatile DEFAULT is metadata-only.
  * - NOT VALID applies only to CHECK and FOREIGN KEY constraints.
@@ -13,12 +14,18 @@
 import type { ReviewFinding } from '../types.js';
 import { isTestPath, type ProductionDiffFile, parseProductionDiff } from './diff-lines.js';
 import { productionFinding } from './finding.js';
+import {
+  createdTableNames,
+  isDownSectionMarker,
+  stripSqlComments,
+  tableNamedBy,
+} from './sql-text.js';
 
 export const MIGRATION_SCAN_SOURCE = 'migration-scan';
 
 const MIGRATION_PATH =
   /(?:^|\/)(?:migrations?|migrate|alembic\/versions|db\/migrate|prisma\/migrations|drizzle)(?:\/|$)/i;
-const SQL_FILE = /\.sql$/i;
+const MIGRATION_SOURCE = /\.(?:sql|py|rb|ts|js|go)$/i;
 const DOWN_MIGRATION = /(?:^|\/)(?:down\.sql|.+\.down\.sql|.+_down\.sql|down\/)/i;
 const INITIAL_NAME = /(?:^|\/)(?:0000|0001)[_-].*(?:init|initial|schema)/i;
 
@@ -26,56 +33,56 @@ const VOLATILE_DEFAULT =
   /\bDEFAULT\s+(?:random\s*\(|clock_timestamp\s*\(|nextval\s*\(|gen_random_uuid\s*\(|uuid_generate_v4\s*\()/i;
 const NON_VOLATILE_DEFAULT = /\bDEFAULT\b/i;
 
-type Dialect = 'postgres' | 'mysql' | 'sqlite' | 'generic';
+export type SqlDialect = 'postgres' | 'mysql' | 'sqlite' | 'generic';
 
 export function isMigrationPath(file: string): boolean {
   if (isTestPath(file)) return false;
   if (DOWN_MIGRATION.test(file)) return false;
+  if (!MIGRATION_SOURCE.test(file)) return false;
   if (MIGRATION_PATH.test(file)) return true;
-  return SQL_FILE.test(file) && /migrat/i.test(file);
+  return /\.sql$/i.test(file) && /migrat/i.test(file);
 }
 
-export function detectSqlDialect(file: string, text: string): Dialect {
+export function detectSqlDialect(file: string, text: string): SqlDialect {
   const haystack = `${file}\n${text}`.toLowerCase();
   if (/\bsqlite\b/.test(haystack) || file.endsWith('.sqlite.sql')) return 'sqlite';
-  if (/\bmysql\b|\bmariadb\b|algorithm\s*=/.test(haystack)) return 'mysql';
-  if (
-    /\bpostgres|\bconcurrently\b|\bnot valid\b|\bjsonb\b|\bserial\b/.test(haystack) ||
-    /prisma|drizzle|flyway|liquibase/.test(file.toLowerCase())
-  ) {
+  if (/\bmysql\b|\bmariadb\b/.test(haystack)) return 'mysql';
+  if (/\bpostgres(?:ql)?\b|\bconcurrently\b|\bnot valid\b|\bjsonb\b/.test(haystack)) {
     return 'postgres';
   }
-  if (SQL_FILE.test(file) || MIGRATION_PATH.test(file)) return 'postgres';
   return 'generic';
 }
 
-function isInitialSchema(file: ProductionDiffFile): boolean {
+/** Added lines that belong to the up migration, with comments removed. */
+export function upMigrationLines(file: ProductionDiffFile): ProductionDiffFile['lines'] {
+  const kept: ProductionDiffFile['lines'] = [];
+  let inDown = false;
+  for (const line of file.lines) {
+    if (!line.added) continue;
+    if (isDownSectionMarker(line.content)) {
+      inDown = true;
+      continue;
+    }
+    if (inDown) continue;
+    const stripped = stripSqlComments(line.content).trimEnd();
+    if (!stripped.trim()) continue;
+    kept.push({ ...line, content: stripped });
+  }
+  return kept;
+}
+
+export function isInitialSchema(file: ProductionDiffFile): boolean {
   if (!file.isNew) return false;
   if (INITIAL_NAME.test(file.path)) return true;
-  const text = file.addedText;
+  const text = upMigrationLines(file)
+    .map((line) => line.content)
+    .join('\n');
   if (!text.trim()) return false;
   const hasAlter = /\bALTER\s+TABLE\b/i.test(text);
   const hasDrop = /\bDROP\s+(?:TABLE|COLUMN|INDEX)\b/i.test(text);
-  const hasRename = /\bRENAME\b/i.test(file.addedText);
+  const hasRename = /\bALTER\s+TABLE\b[\s\S]*\bRENAME\b/i.test(text);
   const hasCreate = /\bCREATE\s+(?:TABLE|TYPE|SCHEMA)\b/i.test(text);
   return hasCreate && !hasAlter && !hasDrop && !hasRename;
-}
-
-function createdTables(text: string): Set<string> {
-  const names = new Set<string>();
-  const pattern = /\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z_][\w.]*)/gi;
-  for (const match of text.matchAll(pattern)) {
-    if (match[1]) names.add(match[1].toLowerCase());
-  }
-  return names;
-}
-
-function tableOf(statement: string): string | undefined {
-  const match =
-    /\b(?:ALTER\s+TABLE|CREATE\s+(?:UNIQUE\s+)?INDEX(?:\s+CONCURRENTLY)?(?:\s+IF\s+NOT\s+EXISTS)?|DROP\s+TABLE(?:\s+IF\s+EXISTS)?)\s+(?:ONLY\s+)?([A-Za-z_][\w.]*)/i.exec(
-      statement,
-    );
-  return match?.[1]?.toLowerCase();
 }
 
 interface Statement {
@@ -95,8 +102,7 @@ function splitStatements(file: ProductionDiffFile): Statement[] {
     startLine = 0;
   };
 
-  for (const line of file.lines) {
-    if (!line.added) continue;
+  for (const line of upMigrationLines(file)) {
     if (!startLine) startLine = line.line;
     buffer += `${line.content}\n`;
     if (line.content.includes(';')) flush();
@@ -108,13 +114,14 @@ function splitStatements(file: ProductionDiffFile): Statement[] {
 function scanStatement(
   file: ProductionDiffFile,
   statement: Statement,
-  dialect: Dialect,
+  dialect: SqlDialect,
   created: Set<string>,
   inTransaction: boolean,
+  upText: string,
 ): ReviewFinding[] {
   const sql = statement.text.replace(/\s+/g, ' ');
   const findings: ReviewFinding[] = [];
-  const table = tableOf(sql);
+  const table = tableNamedBy(sql);
   const existingTable = Boolean(table && !created.has(table));
 
   const push = (
@@ -149,21 +156,21 @@ function scanStatement(
     );
   }
 
-  if (/\bDROP\s+COLUMN\b/i.test(sql) || /\bALTER\s+TABLE\b[\s\S]*\bDROP\s+COLUMN\b/i.test(sql)) {
+  if (/\bALTER\s+TABLE\b/i.test(sql) && /\bDROP\s+COLUMN\b/i.test(sql) && existingTable) {
     push(
       'drop-column',
       'high',
-      'This migration drops a column on a table that already exists.',
-      'The currently running application version can still SELECT or write that column and will error until it is redeployed.',
+      `This migration drops a column on existing table ${table}.`,
+      'The currently running application version can still read or write that column and will error until it is redeployed.',
       'Stop reading and writing the column in one release, then drop it in a later migration.',
     );
   }
 
-  if (/\bRENAME\s+(?:COLUMN|TO)\b/i.test(sql) || /\bALTER\s+TABLE\b[\s\S]*\bRENAME\b/i.test(sql)) {
+  if (/\bALTER\s+TABLE\b/i.test(sql) && /\bRENAME\b/i.test(sql) && existingTable) {
     push(
       'rename-object',
       'high',
-      'This migration renames a table or column that the running version may still reference.',
+      `This migration renames table or column on ${table}, which the running version may still reference.`,
       'Old application instances keep using the previous name and fail until the deploy finishes.',
       'Add the new name, dual-write or dual-read, then remove the old name in a later release.',
     );
@@ -189,7 +196,7 @@ function scanStatement(
         'concurrent-index-in-transaction',
         'medium',
         'CREATE INDEX CONCURRENTLY appears inside a transaction block.',
-        'PostgreSQL rejects CONCURRENTLY inside a transaction, so the migration fails or the tool wraps it and the concurrent build never runs.',
+        'PostgreSQL rejects CONCURRENTLY inside a transaction, so the migration fails or the concurrent build never runs.',
         'Run the concurrent index in a non-transactional migration step.',
       );
     }
@@ -208,17 +215,18 @@ function scanStatement(
       );
     }
 
-    if (/\bADD\s+(?:CONSTRAINT\s+\S+\s+)?UNIQUE\b/i.test(sql) && !/\bNOT\s+VALID\b/i.test(sql)) {
-      // UNIQUE cannot use NOT VALID. Flag only the lock-heavy form on an existing table.
-      if (existingTable && !/\bUSING\s+INDEX\b/i.test(sql)) {
-        push(
-          'unique-without-concurrent-index',
-          'medium',
-          `A UNIQUE constraint is added on existing table ${table} without a concurrent unique index.`,
-          'PostgreSQL builds the unique index under an ACCESS EXCLUSIVE lock. NOT VALID does not apply to UNIQUE constraints.',
-          'CREATE UNIQUE INDEX CONCURRENTLY, then ALTER TABLE ... ADD CONSTRAINT ... UNIQUE USING INDEX.',
-        );
-      }
+    if (
+      /\bADD\s+(?:CONSTRAINT\s+\S+\s+)?UNIQUE\b/i.test(sql) &&
+      existingTable &&
+      !/\bUSING\s+INDEX\b/i.test(sql)
+    ) {
+      push(
+        'unique-without-concurrent-index',
+        'medium',
+        `A UNIQUE constraint is added on existing table ${table} without a concurrent unique index.`,
+        'PostgreSQL builds the unique index under an ACCESS EXCLUSIVE lock. NOT VALID does not apply to UNIQUE constraints.',
+        'CREATE UNIQUE INDEX CONCURRENTLY, then ALTER TABLE ... ADD CONSTRAINT ... UNIQUE USING INDEX.',
+      );
     }
 
     if (/\bADD\s+COLUMN\b/i.test(sql) && VOLATILE_DEFAULT.test(sql)) {
@@ -247,10 +255,7 @@ function scanStatement(
     if (
       /\bSET\s+NOT\s+NULL\b/i.test(sql) &&
       existingTable &&
-      !(
-        /\bCHECK\s*\([^)]*IS\s+NOT\s+NULL/i.test(file.addedText) &&
-        /\bVALIDATE\b/i.test(file.addedText)
-      )
+      !(/\bCHECK\s*\([^)]*IS\s+NOT\s+NULL/i.test(upText) && /\bVALIDATE\b/i.test(upText))
     ) {
       push(
         'set-not-null',
@@ -290,7 +295,11 @@ function scanStatement(
   }
 
   if (dialect === 'sqlite') {
-    if (/\bDROP\s+COLUMN\b/i.test(sql) || /\bRENAME\b/i.test(sql)) {
+    if (
+      existingTable &&
+      (/\bDROP\s+COLUMN\b/i.test(sql) ||
+        (/\bALTER\s+TABLE\b/i.test(sql) && /\bRENAME\b/i.test(sql)))
+    ) {
       push(
         'sqlite-rebuild',
         'medium',
@@ -314,13 +323,21 @@ export function scanMigrations(diff: string): ReviewFinding[] {
     if (!isMigrationPath(file.path)) continue;
     if (isInitialSchema(file)) continue;
 
+    const upLines = upMigrationLines(file);
+    const upText = upLines.map((line) => line.content).join('\n');
     const dialect = detectSqlDialect(file.path, file.addedText);
-    const created = createdTables(file.addedText);
-    const inTransaction =
-      /\bBEGIN\b/i.test(file.newSideText) || /\bSTART\s+TRANSACTION\b/i.test(file.newSideText);
+    const created = createdTableNames(upText);
+    const inTransaction = /\bBEGIN\b/i.test(upText) || /\bSTART\s+TRANSACTION\b/i.test(upText);
 
     for (const statement of splitStatements(file)) {
-      for (const finding of scanStatement(file, statement, dialect, created, inTransaction)) {
+      for (const finding of scanStatement(
+        file,
+        statement,
+        dialect,
+        created,
+        inTransaction,
+        upText,
+      )) {
         const key = `${finding.file}:${finding.line}:${finding.message}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -337,4 +354,12 @@ export function diffTouchesMigrations(diff: string): boolean {
   return parseProductionDiff(diff).some(
     (file) => !file.isDeleted && isMigrationPath(file.path) && !isInitialSchema(file),
   );
+}
+
+/** True when Squawk should skip this changed migration file. */
+export function shouldSkipSquawkFile(diff: string, filePath: string): boolean {
+  if (DOWN_MIGRATION.test(filePath)) return true;
+  const file = parseProductionDiff(diff).find((entry) => entry.path === filePath);
+  if (!file) return false;
+  return isInitialSchema(file);
 }

@@ -31,6 +31,35 @@ describe('resilience scan', () => {
     ).toBe(false);
   });
 
+  it('does not flag a gRPC import or a call that sets a deadline', () => {
+    const imported = addedFileDiff('src/rpc.ts', ['import client from "grpc-client";']);
+    const deadline = addedFileDiff('src/orders.ts', [
+      'client.getOrder(req, { deadlineMs: 1500 });',
+    ]);
+    expect(scanResilience(imported)).toEqual([]);
+    expect(
+      scanResilience(deadline).some((finding) => finding.message.includes('missing-timeout')),
+    ).toBe(false);
+  });
+
+  it('does not scan documentation files for retry wording', () => {
+    const diff = [
+      addedFileDiff('src/client.ts', ['await fetch("https://example.test", { timeout: 1000 });']),
+      addedFileDiff('docs/guide.md', [
+        'The client retries failed requests. Use POST to create orders.',
+      ]),
+    ].join('\n');
+    expect(scanResilience(diff).every((finding) => finding.file !== 'docs/guide.md')).toBe(true);
+  });
+
+  it('does not read a checkout path that escapes the review directory', () => {
+    const diff = addedFileDiff('src/billing.ts', [
+      'await fetch("https://payments.example/charge");',
+    ]);
+    const findings = scanResilience(diff, '/tmp/ghagga-review-root');
+    expect(findings.some((finding) => finding.message.includes('missing-timeout'))).toBe(true);
+  });
+
   it('flags a fetch with no timeout in the file', () => {
     const diff = addedFileDiff('src/billing.ts', [
       'await fetch("https://payments.example/charge");',

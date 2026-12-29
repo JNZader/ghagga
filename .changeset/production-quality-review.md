@@ -5,4 +5,4 @@
 "ghagga-forge": minor
 ---
 
-Extend per-PR review with production-quality checks: risky migrations, a conditional resilience lens, concrete performance findings, CI/CD gate weakening, and evidence requirements that stay out of the security check.
+Extend per-PR review with production-quality checks: risky migrations, a conditional resilience lens, concrete performance findings, and CI/CD gate weakening. Missing trigger or impact labels do not hide a finding.
